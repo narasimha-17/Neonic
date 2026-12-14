@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { mark } from './Brand.jsx';
-import { tips } from '../data/workspace.js';
+import { tips } from '../data/tips.js';
 
 const KEY = 'neonic-tips';
 
@@ -21,14 +21,26 @@ export function useTips(section) {
 
   useEffect(() => { if (!seen.includes(section)) setTip(section); }, [section]);
 
-  const close = () => {
-    const next = [...new Set([...seen, tip])];
-    setSeen(next);
+  const markSeen = (id) => setSeen((list) => {
+    const next = [...new Set([...list, id])];
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* it will show again next time */ }
+    return next;
+  });
+
+  const close = () => {
+    markSeen(tip);
     setTip(null);
   };
 
-  return { tip, show: () => setTip(section), close };
+  /* Forgets which cards you have seen, but not that you have had the tour. */
+  const reset = () => {
+    const next = seen.filter((id) => id === 'tour');
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage can be blocked */ }
+    setSeen(next);
+    setTip(section);
+  };
+
+  return { tip, seen, markSeen, show: () => setTip(section), close, reset };
 }
 
 /* The card's picture: an example conversation. It illustrates the section, so screen readers skip it. */
@@ -75,10 +87,20 @@ function Scene({ talk, art: [from, to] }) {
 }
 
 export default function TipCard({ id, onClose }) {
-  const { eyebrow, title, text, points, talk, art } = tips[id];
+  const { art, cards } = tips[id];
+  const [page, setPage] = useState(0);
   const ref = useRef(null);
+  const next = useRef(null);
+  const { eyebrow, title, text, points, talk } = cards[page];
+  const last = page === cards.length - 1;
 
   useEffect(() => { if (!ref.current.open) ref.current.showModal(); }, []);
+
+  /* The button pressed may be gone on the new card, so keep the keyboard on the main one. */
+  const turn = (to) => {
+    setPage(to);
+    next.current.focus({ preventScroll: true });
+  };
 
   return (
     <dialog
@@ -87,17 +109,33 @@ export default function TipCard({ id, onClose }) {
       aria-labelledby="ws-tip-title"
       onClose={onClose}
       onClick={(event) => { if (event.target === ref.current) ref.current.close(); }}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowRight' && !last) turn(page + 1);
+        if (event.key === 'ArrowLeft' && page > 0) turn(page - 1);
+      }}
     >
       <div className="ws-tip-card">
-        <Scene talk={talk} art={art} />
+        <Scene key={page} talk={talk} art={art} />
         <div className="ws-tip-body">
-          <p className="ws-tip-eyebrow">{eyebrow}</p>
-          <h2 id="ws-tip-title">{title}</h2>
-          <p className="ws-tip-text">{text}</p>
-          <ul>
-            {points.map(([name, point]) => <li key={name}><Icon name={name} /><span>{point}</span></li>)}
-          </ul>
-          <button type="button" className="ws-tip-done" autoFocus onClick={() => ref.current.close()}>Got it</button>
+          <div aria-live="polite">
+            <p className="ws-tip-eyebrow">{eyebrow}</p>
+            <h2 id="ws-tip-title">{title}</h2>
+            <p className="ws-tip-text">{text}</p>
+            <ul>
+              {points.map(([name, point]) => <li key={point}><Icon name={name} /><span>{point}</span></li>)}
+            </ul>
+          </div>
+          <div className="ws-tip-foot">
+            <div className="ws-tip-dots">
+              {cards.map((card, i) => (
+                <button key={card.title} type="button" aria-label={`Card ${i + 1} of ${cards.length}: ${card.title}`} aria-current={i === page ? 'step' : undefined} onClick={() => turn(i)} />
+              ))}
+            </div>
+            <span className="ws-grow" />
+            {!last && <button type="button" className="ws-tip-skip" onClick={() => ref.current.close()}>Skip</button>}
+            {page > 0 && <button type="button" className="ws-tip-back" onClick={() => turn(page - 1)}>Back</button>}
+            <button ref={next} type="button" className="ws-tip-done" autoFocus onClick={() => (last ? ref.current.close() : turn(page + 1))}>{last ? 'Got it' : 'Next'}</button>
+          </div>
         </div>
       </div>
     </dialog>

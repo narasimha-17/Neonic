@@ -1,5 +1,6 @@
 import Icon from './Icon.jsx';
 import CodeBlock from './CodeBlock.jsx';
+import SampleImage from './SampleImage.jsx';
 import { Mark } from './Brand.jsx';
 
 /* Renders **bold** and `code`. With `stream`, words fade in one by one. */
@@ -44,6 +45,22 @@ function Block({ block, stream, enter }) {
           <p className="doc-meta">{block.meta}</p>
           {block.lines.map((line) => <p key={line}>{line}</p>)}
         </div>
+      );
+    case 'table':
+      return (
+        <div className={cls('table')}>
+          <table>
+            <thead><tr>{block.head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
+            <tbody>{block.rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{rich(cell)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      );
+    case 'image':
+      return (
+        <figure className={cls('picture')}>
+          <SampleImage art={block.art} label={block.label} />
+          <figcaption><Icon name="image" />{block.note}</figcaption>
+        </figure>
       );
     case 'bars': {
       const max = Math.max(...block.data.map(([, value]) => value));

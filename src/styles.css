@@ -322,6 +322,15 @@ button { cursor: pointer; }
 .file-chip button { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border: 0; border-radius: 6px; background: var(--surface-2); }
 .file-chip button .icon { width: 13px; height: 13px; }
 .msg-modes { font-size: 12px; color: var(--faint); }
+.table { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.table th, .table td { padding: 8px 14px; text-align: left; vertical-align: top; }
+.table th { color: var(--faint); font-weight: 550; }
+.table td { border-top: 1px solid var(--line); }
+.picture { max-width: 440px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; }
+.picture svg { display: block; width: 100%; height: auto; }
+.picture figcaption { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--faint); }
+.picture figcaption .icon { flex: none; width: 15px; height: 15px; }
 
 /* Hero prompt bar */
 .ask { max-width: 760px; margin: 34px auto 0; }
@@ -417,10 +426,7 @@ button { cursor: pointer; }
 
 /* ================= Use cases ================= */
 
-/* ================= Pricing + CTA ================= */
-.pricing { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 40px 44px; }
-.pricing h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); }
-.pricing p:last-child { margin-top: 10px; color: var(--muted); max-width: 560px; }
+/* ================= CTA ================= */
 
 .finale { position: relative; overflow: hidden; isolation: isolate; margin-top: 72px; background: var(--finale-bg); color: var(--finale-text); }
 .finale-art { position: absolute; z-index: -1; left: 50%; top: 0; height: 100%; width: auto; max-width: none; transform: translateX(-50%); }
@@ -547,7 +553,6 @@ button { cursor: pointer; }
   .empty { justify-content: flex-start; gap: 14px; }
   .empty > img { display: none; }
   .why-list li { padding: 24px 22px; }
-  .pricing { flex-direction: column; align-items: flex-start; padding: 28px 24px; }
   .footer-grid { grid-template-columns: repeat(2, 1fr); }
   .footer-base { flex-direction: column; }
 }

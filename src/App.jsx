@@ -19,6 +19,12 @@ export default function App() {
     else setNotice(notices[key]);
   }, []);
 
+  /* Payments don't exist yet, so a paid plan explains that instead of taking any. */
+  const choosePlan = useCallback((plan) => setNotice({
+    title: `${plan.name} isn’t on sale yet`,
+    body: 'Payments aren’t set up, so nothing was charged. You can try the demo in the meantime.'
+  }), []);
+
   /* Scroll to the demo chat and send a prompt, or just put the cursor in its composer. */
   const goToDemo = useCallback((prompt, file, modes) => {
     document.getElementById('demo').scrollIntoView();
@@ -37,7 +43,7 @@ export default function App() {
         <Why />
         <HowItWorks />
         <UseCases />
-        <Pricing onStart={() => goToDemo()} />
+        <Pricing onChoose={choosePlan} onMore={() => openNotice('contact')} />
         <Finale />
       </main>
       <Footer onNotice={openNotice} />

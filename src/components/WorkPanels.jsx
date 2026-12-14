@@ -179,9 +179,13 @@ function Compare() {
   );
 }
 
+/* These pages are about your own work, so the demo chat is left out. */
+const OWN_WORK = ['activity', 'insights', 'sessions'];
+
 const PAGES = { integrations: Integrations, activity: Activity, insights: Insights, sessions: Sessions, context: SharedContext, compare: Compare, group: GroupChat, brainstorm: Brainstorm, workspaces: Workspaces, voice: VoiceAgents, workflows: Workflows };
 
 export default function WorkPanel({ view, ...props }) {
   const Current = PAGES[view];
-  return <Current {...props} />;
+  const shown = OWN_WORK.includes(view) ? { ...props, chats: props.chats.filter((chat) => !chat.demo) } : props;
+  return <Current {...shown} />;
 }

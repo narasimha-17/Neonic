@@ -1,3 +1,4 @@
+import Plans from './Plans.jsx';
 import Reveal, { spotlight } from './Reveal.jsx';
 import SectionHead from './SectionHead.jsx';
 import Icon from './Icon.jsx';
@@ -66,18 +67,14 @@ export function HowItWorks() {
   );
 }
 
-export function Pricing({ onStart }) {
+export function Pricing({ onChoose, onMore }) {
   return (
-    <section className="section section-slim" id="pricing" aria-labelledby="pricing-title">
+    <section className="section" id="pricing" aria-labelledby="pricing-title">
       <div className="container">
-        <Reveal className="pricing card">
-          <div>
-            <p className="eyebrow">Pricing</p>
-            <h2 id="pricing-title">Plans are on the way.</h2>
-            <p>Pricing hasn’t been announced yet. In the meantime, you can explore the interactive demo, no sign-up needed.</p>
-          </div>
-          <button className="btn btn-ghost" type="button" onClick={onStart}>Try the demo</button>
-        </Reveal>
+        <SectionHead eyebrow="Pricing" id="pricing-title" title="Choose your plan.">
+          Start free, and move up when you need more agents and workflows. Paid plans aren’t on sale yet.
+        </SectionHead>
+        <Reveal><Plans onChoose={onChoose} onMore={onMore} /></Reveal>
       </div>
     </section>
   );

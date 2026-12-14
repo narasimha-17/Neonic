@@ -1,5 +1,6 @@
 /* Copy and sample data for the signed-in workspace (app.html). */
 import { demos, showcase } from './content.js';
+import { autonomyAgents } from './agents.js';
 
 /* Made-up details for trying things out. example.com and 555-01xx numbers are reserved for this. */
 export const demoUser = { first: 'Alex', last: 'Demo', email: 'demo@example.com', dial: '+1', phone: '555 0100' };
@@ -27,6 +28,9 @@ export const library = [
  * Only `real` steps do anything in this preview; the rest need services that aren't connected.
  */
 export const workflowSteps = {
+  /* The agents' own jobs. */
+  ...Object.fromEntries(autonomyAgents.map((agent) => [agent.id, { label: agent.step, icon: agent.icon, real: true, agent: agent.id }])),
+  record: { label: 'Save the result', icon: 'doc', real: true, result: 'Saved in past runs' },
   notes: { label: 'Save the call notes', icon: 'doc', real: true, result: 'Saved in past runs' },
   team: { label: 'Tell the team in Group chat', icon: 'users', real: true, sends: true, result: 'Posted in “Autonomy updates”' },
   calendar: { label: 'Add it to Google Calendar', icon: 'clock', sends: true },
@@ -104,8 +108,10 @@ export const sections = [
   {
     id: 'autonomy', label: 'Autonomy', view: 'workflows',
     items: [
+      { heading: 'Agents' },
+      ...autonomyAgents.map((agent) => ({ label: agent.label, icon: agent.icon, agent: agent.id })),
+      { heading: 'Workflows' },
       { label: 'My workflows', icon: 'branch', view: 'workflows' },
-      { heading: 'New from template' },
       ...workflowTemplates.map((flow) => ({ label: flow.label, icon: flow.icon, flow }))
     ]
   },
@@ -153,91 +159,6 @@ export const sections = [
     projects: true
   }
 ];
-
-/*
- * One tip card for each section, shown the first time it is opened. The card's picture is an example
- * conversation (`talk`) on a two-colour background (`art`). In `talk`, `you` speaks on the right;
- * `code`, `steps`, `choices` and `voice` draw those things; any other name is the one replying.
- */
-export const tips = {
-  chat: {
-    eyebrow: 'Welcome', title: 'Neonic', art: ['#c9d9ff', '#ffdcc8'],
-    text: 'One place to chat, build, create and learn, with your own voice agent and workflows.',
-    points: [['layers', 'Pick a section at the top of the sidebar. Its features are listed underneath'], ['bolt', 'Type / for prompts, or @ to choose Quark or Pico']],
-    talk: [
-      ['you', 'Plan a quick dinner for two'],
-      ['Neonic', 'Lemon garlic pasta with greens. About 20 minutes.'],
-      ['you', 'Make it vegetarian'],
-      ['Neonic', 'Already is. Add chickpeas if you want it more filling.']
-    ]
-  },
-  voice: {
-    eyebrow: 'Meet', title: 'Genie', icon: 'wave', art: ['#e4d3ff', '#ffd9ea'],
-    text: 'A voice agent for your business. It greets callers and replies with the answers you give it.',
-    points: [['users', 'Start from a template, then change the answers to yours'], ['mic', 'Try it in a test call. Phone lines aren’t connected in this preview']],
-    talk: [
-      ['voice', 'Test call'],
-      ['Genie', 'Thank you for calling. How can I help you?'],
-      ['you', 'What time do you open?'],
-      ['Genie', 'We are open Monday to Saturday, 9 am to 6 pm.']
-    ]
-  },
-  autonomy: {
-    eyebrow: 'Meet', title: 'Autonomy', icon: 'loop', art: ['#d9c8ff', '#fff0b8'],
-    text: 'Workflows that go through a job’s steps for you, asking first as often as you choose.',
-    points: [['branch', 'Pick a template, then add, reorder or remove its steps'], ['clock', 'Press Run, or let it start when a Genie test call ends. Email and calendar steps are simulated']],
-    talk: [
-      ['you', 'After a booking call, follow it up'],
-      ['Autonomy', 'Here is what I will do:'],
-      ['steps', [['Save the call notes', 'done'], ['Add it to the calendar', 'ask'], ['Send a confirmation', 'next']]],
-      ['you', 'Approve']
-    ]
-  },
-  build: {
-    eyebrow: 'Tips for', title: 'Build', icon: 'code', art: ['#c4e8f0', '#d5ddff'],
-    text: 'Help with code, from reading it to fixing it.',
-    points: [['bug', 'Paste the error along with the code that raised it'], ['braces', 'Say which language you want, and what goes in and comes out']],
-    talk: [
-      ['you', 'Why does this crash on an empty list?'],
-      ['code', 'average = sum(prices) / len(prices)'],
-      ['Neonic', 'An empty list has length 0, so this divides by zero. Check for it first.'],
-      ['code', 'average = sum(prices) / len(prices) if prices else 0']
-    ]
-  },
-  create: {
-    eyebrow: 'Tips for', title: 'Create', icon: 'image', art: ['#ffd0e2', '#ffedc2'],
-    text: 'Drafts, ideas and pictures.',
-    points: [['pen', 'Say who it is for and how long it should be'], ['clip', 'Attach a picture or a file to work from. Nothing is uploaded']],
-    talk: [
-      ['you', 'Invite the team to lunch on Friday'],
-      ['Neonic', 'Hi all, lunch is on Friday at 1 pm. Tell me by Thursday if you can join.'],
-      ['you', 'Make it warmer'],
-      ['Neonic', 'Hi everyone! Let’s take a proper break together on Friday at 1 pm.']
-    ]
-  },
-  learn: {
-    eyebrow: 'Tips for', title: 'Learn', icon: 'cap', art: ['#ffdfb0', '#cfe2ff'],
-    text: 'Explanations, questions and quizzes.',
-    points: [['bulb', 'Say what you already know, so the explanation starts in the right place'], ['tasks', 'Ask to be quizzed to check that it stuck']],
-    talk: [
-      ['you', 'Quiz me on photosynthesis'],
-      ['Neonic', 'Which gas do plants take in?'],
-      ['choices', [['Oxygen', false], ['Carbon dioxide', true], ['Nitrogen', false]]],
-      ['Neonic', 'Correct. They give out oxygen.']
-    ]
-  },
-  work: {
-    eyebrow: 'Tips for', title: 'Work', icon: 'tasks', art: ['#c5ecd8', '#f5ebcb'],
-    text: 'Keep track of what you have done and set up how you like to work.',
-    points: [['share', 'Put your role and goals in Shared context'], ['folder', 'Make a project to keep related chats together']],
-    talk: [
-      ['you', 'Help me plan my week'],
-      ['Neonic', 'Start with what has a deadline:'],
-      ['steps', [['Monday: finish the report', 'done'], ['Wednesday: team review', 'next'], ['Friday: plan ahead', 'next']]],
-      ['you', 'Move the review to Thursday']
-    ]
-  }
-};
 
 /* Shown on the Integrations page. None of them is connected. */
 export const integrations = [

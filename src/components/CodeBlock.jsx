@@ -3,7 +3,8 @@ import Icon from './Icon.jsx';
 
 const KEYWORDS = {
   python: 'def|return|if|else|elif|for|in|is|None|True|False|import|from|class|not|and|or',
-  javascript: 'function|return|let|const|var|if|else|new|for|of|await|async'
+  javascript: 'function|return|let|const|var|if|else|new|for|of|await|async',
+  sql: 'SELECT|FROM|JOIN|ON|WHERE|GROUP|BY|ORDER|LIMIT|AS|SUM|DESC'
 };
 const CLASSES = ['', 't-com', 't-str', 't-key', 't-num', 't-fn'];
 

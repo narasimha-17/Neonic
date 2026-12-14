@@ -1,0 +1,40 @@
+/* The plan cards, on the home page and in Settings. */
+.plans-wrap { container-type: inline-size; }
+.plans { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@container (min-width: 520px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 960px) { .plans { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* --lit is 1 on the card in focus and 0 on the others; everything that changes follows it. */
+.plan { --lit: 0; position: relative; isolation: isolate; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 26px; background: var(--panel); text-align: left; box-shadow: 0 26px 50px -34px var(--shadow); transition: translate .3s var(--ease); }
+[data-theme='dark'] .plan { background: #101016; }
+.plan.featured { --lit: 1; }
+.plans:has(.plan:is(:hover, :focus-within)) .plan { --lit: 0; }
+.plans:has(.plan:is(:hover, :focus-within)) .plan:is(:hover, :focus-within) { --lit: 1; translate: 0 -4px; }
+
+.plan-glow { position: absolute; z-index: -1; top: 0; right: 0; left: 0; height: 290px; opacity: var(--lit); transition: opacity .35s; background:
+  radial-gradient(62% 24% at 50% 0%, rgba(92, 136, 255, .72), transparent),
+  radial-gradient(38% 30% at 0% 68%, rgba(255, 112, 52, .82), transparent),
+  radial-gradient(38% 30% at 100% 68%, rgba(255, 112, 52, .82), transparent),
+  radial-gradient(84% 24% at 50% 62%, rgba(255, 196, 64, .55), transparent); }
+[data-theme='dark'] .plan-glow { filter: saturate(1.1) brightness(.75); }
+
+.plan-head { display: flex; flex-direction: column; gap: 10px; padding: 22px 22px 20px; border-bottom: 1px solid color-mix(in srgb, var(--line) calc((1 - var(--lit)) * 100%), transparent); }
+.plan-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; min-height: 26px; }
+.plan-name h3 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: color-mix(in srgb, var(--text) calc(var(--lit) * 100%), transparent); }
+.plan-name span { padding: 2px 10px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel-glass); font-size: 11.5px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.plan-price { display: flex; align-items: center; gap: 12px; }
+.plan-price b { font-size: 38px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; color: var(--text); }
+.plan-price span { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.plan-text { min-height: 2.9em; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.plan-button { display: grid; place-items: center; min-height: 50px; margin-top: 6px; border: 1px solid var(--line-2); border-radius: 13px; font-size: 15px; font-weight: 550; background: color-mix(in srgb, var(--text) calc(var(--lit) * 100%), var(--surface-2)); color: color-mix(in srgb, var(--bg) calc(var(--lit) * 100%), var(--text)); box-shadow: 0 10px 18px -14px var(--shadow); transition: background-color .25s, color .25s, scale .2s var(--ease); }
+.plan-button:active { scale: .98; }
+
+.plan ul { display: flex; flex: 1; flex-direction: column; gap: 12px; margin: 0; padding: 22px 22px 6px; list-style: none; }
+.plan li { display: flex; gap: 12px; font-size: 14px; line-height: 1.4; color: var(--body-text); }
+.plan li i { display: grid; flex: none; margin-top: 1px; color: var(--text); }
+.plan li i .icon { grid-area: 1 / 1; width: 18px; height: 18px; transition: opacity .25s; }
+.plan .plan-icon { opacity: var(--lit); }
+.plan .plan-tick { opacity: calc(1 - var(--lit)); }
+.plan-more { align-self: flex-start; margin: 10px 14px 16px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; font-size: 13.5px; color: var(--faint); }
+.plan-more:hover { color: var(--text); text-decoration: underline; }
+.plan-note { margin-top: 18px; font-size: 13px; color: var(--faint); text-align: center; }

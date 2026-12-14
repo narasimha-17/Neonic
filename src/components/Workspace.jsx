@@ -2,14 +2,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import useConversation from '../hooks/useConversation.js';
 import useSaved from '../hooks/useSaved.js';
+import useSettings, { names } from '../hooks/useSettings.js';
 import { replyFor } from '../lib/reply.js';
-import { demoUser, library, models, sections } from '../data/workspace.js';
+import { library, models, sections } from '../data/workspace.js';
+import { autonomyAgents } from '../data/agents.js';
 import Brand, { Mark } from './Brand.jsx';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
+import Settings from './Settings.jsx';
 import WorkPanel from './WorkPanels.jsx';
 import TipCard, { useTips } from './TipCard.jsx';
+import Tour from './Tour.jsx';
 import { Message } from './Messages.jsx';
 import { FilesArt, GenerateArt, ImageLogo, SECTION_LOGOS, UploadArt, VoiceArt } from './WorkspaceArt.jsx';
 import '../workspace.css';
@@ -143,10 +147,18 @@ export default function Workspace() {
   const { messages, send, clear, load } = useConversation();
   const [text, setText] = useState('');
   const [before, setBefore] = useState(null);
-  const [model, setModel] = useState(models[0]);
+  const [settings, updateSettings] = useSettings();
+  const model = models.find((item) => item.id === settings.model) || models[0];
+  const { call } = names(settings);
+  const { enterSends } = settings;
+  const [prefs, setPrefs] = useState(null); /* the open section of Settings, or null */
+  const [rest, setRest] = useState(false); /* the break reminder is showing */
   const [modes, setModes] = useState([]);
   const [section, setSection] = useState(sections[0]);
   const tips = useTips(section.id);
+  const [replay, setReplay] = useState(false);
+  /* The guided tour follows the welcome card the first time; Help can start it again. */
+  const touring = replay || (!tips.tip && tips.seen.includes('chat') && !tips.seen.includes('tour'));
   const saved = useSaved();
   const { context, workspaces, workspaceId, setProjects, setChats, setContext, setGroups, setIdeas, setWorkspaces, setWorkspaceId, setAgents, setWorkflows } = saved;
   /* Lists and pages show only what belongs to the workspace you are in. */
@@ -165,8 +177,6 @@ export default function Workspace() {
   const [collapsed, setCollapsed] = useState(false);
   const [flyout, setFlyout] = useState(false); /* the other sections, beside the closed bar */
   const [pointed, setPointed] = useState(0);
-  const [enterSends, setEnterSends] = useState(true);
-  const [nickname, setNickname] = useState('');
   const [notice, setNotice] = useState('');
   const [dragging, setDragging] = useState(false);
   const attachments = useAttachments(() => setNotice(`You can attach up to ${MAX_FILES} files at a time.`));
@@ -206,7 +216,9 @@ export default function Workspace() {
       const old = list.find((chat) => chat.id === current);
       /* Reopening a chat is not a change to it. */
       const updated = old && old.messages.length === messages.length ? old.updated : Date.now();
-      const entry = { id: current, title, projectId, workspaceId: old ? old.workspaceId : workspaceId, messages, updated };
+      /* A chat keeps its name, and the demo stays a demo until you add to it. */
+      const demo = old?.demo && old.messages.length === messages.length;
+      const entry = { id: current, title: old?.title ?? title, projectId, workspaceId: old ? old.workspaceId : workspaceId, messages, updated, ...(demo && { demo }) };
       return old ? list.map((chat) => (chat.id === current ? entry : chat)) : [entry, ...list].slice(0, 60);
     });
   }, [messages]);
@@ -216,6 +228,13 @@ export default function Workspace() {
     const timer = setTimeout(() => setNotice(''), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    setRest(false);
+    if (!settings.breakMinutes) return undefined;
+    const timer = setInterval(() => setRest(true), settings.breakMinutes * 60000);
+    return () => clearInterval(timer);
+  }, [settings.breakMinutes]);
 
   useEffect(() => {
     if (!drawer) return undefined;
@@ -257,7 +276,7 @@ export default function Workspace() {
   if (command?.[1] === '/') {
     menu = library.filter((item) => offer(item.title)).map((item) => ({ label: item.title, note: item.prompt, run: () => fill(item.prompt) }));
   } else if (command?.[1] === '@') {
-    menu = models.filter((item) => offer(item.label)).map((item) => ({ label: item.label, note: item.note, run: () => { setModel(item); setText(''); } }));
+    menu = models.filter((item) => offer(item.label)).map((item) => ({ label: item.label, note: item.note, run: () => { updateSettings({ model: item.id }); setText(''); } }));
   }
 
   const onKeyDown = (event) => {
@@ -355,7 +374,7 @@ export default function Workspace() {
   };
 
   const workspaceCounts = (id) => {
-    const count = (list, word) => { const n = list.filter(inWorkspace(id)).length; return `${n} ${word}${n === 1 ? '' : 's'}`; };
+    const count = (list, word) => { const n = list.filter(inWorkspace(id)).filter((item) => !item.demo).length; return `${n} ${word}${n === 1 ? '' : 's'}`; };
     return `${count(saved.chats, 'chat')} · ${count(saved.projects, 'project')}`;
   };
 
@@ -375,11 +394,52 @@ export default function Workspace() {
     setDrawer(false);
   };
 
+  const startTour = () => {
+    setView(null);
+    setCollapsed(false);
+    setReplay(true);
+  };
+
+  const endTour = () => {
+    tips.markSeen('tour');
+    setReplay(false);
+    setDrawer(false);
+  };
+
+  /* A new agent from its template. */
+  const createAutonomyAgent = (agent) => createWorkflow({ name: agent.label, kind: agent.id, trigger: 'manual', steps: [...agent.flow], inputs: {} });
+
+  /* The sidebar opens the agent of that kind you made last, or makes your first one. */
+  const openAutonomyAgent = (kind) => {
+    const mine = saved.workflows.filter(inWorkspace(workspaceId)).findLast((item) => item.kind === kind);
+    if (!mine) { createAutonomyAgent(autonomyAgents.find((agent) => agent.id === kind)); return; }
+    setFlowId(mine.id);
+    setView('workflows');
+    setDrawer(false);
+  };
+  const openKind = view === 'workflows' ? saved.workflows.find((item) => item.id === flowId)?.kind : null;
+
+  const openSettings = (id) => {
+    setDrawer(false);
+    setPrefs(id);
+  };
+
+  const closeSettings = () => {
+    setPrefs(null);
+    document.querySelector('.ws-trigger')?.focus();
+  };
+
+  const deleteChats = () => {
+    setChats([]);
+    newChat(null);
+  };
+
   const toggleMode = (name) => setModes((on) => TOGGLES.map(([key]) => key).filter((key) => (key === name ? !on.includes(key) : on.includes(key))));
 
   const runFeature = (item) => {
     if (item.template) { createAgent(item.template); return; }
     if (item.flow) { createWorkflow(item.flow); return; }
+    if (item.agent) { openAutonomyAgent(item.agent); return; }
     if (item.view) { setView(item.view); setAgentId(null); setFlowId(null); setDrawer(false); return; }
     if (item.prompt) { fill(item.prompt); return; }
     setView(null);
@@ -400,7 +460,7 @@ export default function Workspace() {
       setSection(item);
       /* Genie and Autonomy are pages: choosing one opens it, choosing another section leaves it. */
       if (item.view) { setView(item.view); setAgentId(null); setFlowId(null); }
-      else if (view === 'voice' || view === 'workflows') setView(null);
+      else if (['voice', 'workflows'].includes(view)) setView(null);
     };
     return (
       <button key={item.id} type="button" aria-pressed={section.id === item.id} aria-label={item.label} title={item.label} onClick={open}>
@@ -411,7 +471,7 @@ export default function Workspace() {
   };
 
   return (
-    <div className={`ws${drawer ? ' ws-drawer' : ''}${collapsed ? ' ws-collapsed' : ''}`}>
+    <div className={`ws${drawer ? ' ws-drawer' : ''}${collapsed ? ' ws-collapsed' : ''}${settings.largeText ? ' ws-large' : ''}${settings.wrapCode ? ' ws-wrap' : ''}`}>
       <aside className="ws-side" aria-label="Workspace">
         <div className="ws-side-head">
           <Brand href="index.html" />
@@ -465,7 +525,7 @@ export default function Workspace() {
             <button
               key={item.label}
               type="button"
-              aria-current={item.view && view === item.view ? 'page' : undefined}
+              aria-current={(item.view && view === item.view && !openKind) || (item.agent && openKind === item.agent) ? 'page' : undefined}
               title={item.label}
               onClick={() => runFeature(item)}
             >
@@ -527,7 +587,7 @@ export default function Workspace() {
           {!found.length && <p className="ws-empty">{listed.length ? 'No chats match.' : 'Your chats show up here.'}</p>}
         </div>
 
-        <ProfileMenu nickname={nickname} onNickname={setNickname} enterSends={enterSends} onEnterSends={setEnterSends} />
+        <ProfileMenu onTour={startTour} settings={settings} onSettings={openSettings} />
       </aside>
       <button type="button" className="ws-scrim" aria-label="Close sidebar" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} />
 
@@ -569,10 +629,11 @@ export default function Workspace() {
             flowId={flowId}
             onFlow={setFlowId}
             onFlowTemplate={createWorkflow}
+            onAgentTemplate={createAutonomyAgent}
             topic={saved.topic}
             setTopic={saved.setTopic}
             onFill={fill}
-            me={nickname.trim() || demoUser.first}
+            me={call}
             workspaces={workspaces}
             workspaceId={workspaceId}
             counts={workspaceCounts}
@@ -594,7 +655,7 @@ export default function Workspace() {
             <div className="ws-column">
               {chatting ? messages.map((message) => <Message key={message.id} {...message} />) : (
                 <div className="ws-home">
-                  <h1>Hi, {nickname.trim() || demoUser.first}!<span>How can I assist you today?</span></h1>
+                  <h1>{settings.greet ? `Hi, ${call}!` : 'Hi there!'}<span>How can I assist you today?</span></h1>
                 </div>
               )}
             </div>
@@ -604,95 +665,91 @@ export default function Workspace() {
             <div className="ws-column">
               {notice && <p className="ws-notice" role="status">{notice}</p>}
 
-              <div className="ws-box">
-                <div className="ws-boxhead">
-                  <Popover
-                    label={`Model: ${model.label}`}
-                    trigger={<><Mark width="20" height="16" />{model.label}<Icon name="chevron" /></>}
-                  >
-                    {(close) => models.map((item) => (
-                      <button key={item.id} type="button" className="ws-option" aria-pressed={model.id === item.id} onClick={() => { setModel(item); close(); }}>
+              <form className="ws-composer" onSubmit={submit}>
+                {menu.length > 0 && (
+                  <div className="ws-menu" role="listbox" aria-label={command[1] === '/' ? 'Prompts' : 'Models'}>
+                    {menu.map((item, i) => (
+                      <button key={item.label} type="button" role="option" aria-selected={i === pointed} className="ws-option" onClick={item.run}>
                         <span><b>{item.label}</b><small>{item.note}</small></span>
-                        {model.id === item.id && <Icon name="check" />}
                       </button>
                     ))}
-                  </Popover>
-                  <span className="ws-grow" />
-                  {TOGGLES.map(([name, icon]) => (
-                    <button
-                      key={name}
-                      type="button"
-                      className="ws-ghost"
-                      aria-label={name}
-                      title={name}
-                      aria-pressed={modes.includes(name)}
-                      onClick={() => toggleMode(name)}
+                  </div>
+                )}
+                {attachments.files.length > 0 && (
+                  <ul className="ws-files">
+                    {attachments.files.map((file) => (
+                      <li key={file.id}>
+                        {file.kind === 'image' ? <img src={file.url} alt="" /> : <Icon name={file.kind === 'audio' ? 'mic' : 'doc'} />}
+                        <span>{file.name}</span>
+                        {file.kind === 'audio' && <audio controls src={file.url} aria-label={`Play ${file.name}`} />}
+                        <button type="button" aria-label={`Remove ${file.name}`} onClick={() => attachments.remove(file.id)}><Icon name="close" /></button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <label className="sr-only" htmlFor="ws-message">Message Neonic</label>
+                <textarea
+                  ref={inputRef}
+                  id="ws-message"
+                  rows="2"
+                  maxLength="1000"
+                  placeholder={project ? `Ask about ${project.name}…` : 'Type / for prompts, @ for models'}
+                  value={text}
+                  onChange={(event) => { setText(event.target.value); setBefore(null); setPointed(0); }}
+                  onKeyDown={onKeyDown}
+                />
+                <div className="ws-tools">
+                  <button type="button" className="icon-btn" aria-label="Attach a file" title="Attach a file" onClick={() => fileRef.current.click()}><Icon name="clip" /></button>
+                  <div className="ws-controls">
+                    <Popover
+                      label={`Model: ${model.label}`}
+                      trigger={<><Mark width="20" height="16" /><b>{model.label}</b><Icon name="chevron" /></>}
                     >
-                      <Icon name={icon} /><span>{name}</span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="ws-ghost"
-                    aria-label={before === null ? 'Improve Prompt' : 'Undo improvement'}
-                    title={before === null ? 'Improve Prompt' : 'Undo improvement'}
-                    disabled={!text.trim() || Boolean(command)}
-                    onClick={improve}
-                  >
-                    <Icon name="wand" /><span>{before === null ? 'Improve' : 'Undo'}</span>
-                  </button>
-                </div>
-
-                <form className="ws-composer" onSubmit={submit}>
-                  {menu.length > 0 && (
-                    <div className="ws-menu" role="listbox" aria-label={command[1] === '/' ? 'Prompts' : 'Models'}>
-                      {menu.map((item, i) => (
-                        <button key={item.label} type="button" role="option" aria-selected={i === pointed} className="ws-option" onClick={item.run}>
+                      {(close) => models.map((item) => (
+                        <button key={item.id} type="button" className="ws-option" aria-pressed={model.id === item.id} onClick={() => { updateSettings({ model: item.id }); close(); }}>
                           <span><b>{item.label}</b><small>{item.note}</small></span>
+                          {model.id === item.id && <Icon name="check" />}
                         </button>
                       ))}
-                    </div>
-                  )}
-                  {attachments.files.length > 0 && (
-                    <ul className="ws-files">
-                      {attachments.files.map((file) => (
-                        <li key={file.id}>
-                          {file.kind === 'image' ? <img src={file.url} alt="" /> : <Icon name={file.kind === 'audio' ? 'mic' : 'doc'} />}
-                          <span>{file.name}</span>
-                          {file.kind === 'audio' && <audio controls src={file.url} aria-label={`Play ${file.name}`} />}
-                          <button type="button" aria-label={`Remove ${file.name}`} onClick={() => attachments.remove(file.id)}><Icon name="close" /></button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <label className="sr-only" htmlFor="ws-message">Message Neonic</label>
-                  <textarea
-                    ref={inputRef}
-                    id="ws-message"
-                    rows="2"
-                    maxLength="1000"
-                    placeholder={project ? `Ask about ${project.name}…` : 'Type / for prompts, @ for models'}
-                    value={text}
-                    onChange={(event) => { setText(event.target.value); setBefore(null); setPointed(0); }}
-                    onKeyDown={onKeyDown}
-                  />
-                  <div className="ws-tools">
-                    <button type="button" className="icon-btn" aria-label="Attach a file" title="Attach a file" onClick={() => fileRef.current.click()}><Icon name="clip" /></button>
-                    <span className="ws-grow" />
+                    </Popover>
+                    {TOGGLES.map(([name, icon]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        className="ws-ghost"
+                        aria-label={name}
+                        title={name}
+                        aria-pressed={modes.includes(name)}
+                        onClick={() => toggleMode(name)}
+                      >
+                        <Icon name={icon} /><span>{name}</span>
+                      </button>
+                    ))}
                     <button
                       type="button"
-                      className={`icon-btn ws-record${recorder.recording ? ' on' : ''}`}
-                      aria-label={recorder.recording ? 'Stop recording' : 'Record a voice memo'}
-                      title={recorder.recording ? 'Stop recording' : 'Record a voice memo'}
-                      onClick={recorder.toggle}
+                      className="ws-ghost"
+                      aria-label={before === null ? 'Improve Prompt' : 'Undo improvement'}
+                      title={before === null ? 'Improve Prompt' : 'Undo improvement'}
+                      disabled={!text.trim() || Boolean(command)}
+                      onClick={improve}
                     >
-                      <Icon name={recorder.recording ? 'stop' : 'mic'} />
-                      {recorder.recording && <span>{clock(recorder.seconds)}</span>}
+                      <Icon name="wand" /><span>{before === null ? 'Improve' : 'Undo'}</span>
                     </button>
-                    <button className="ws-send" type="submit" aria-label="Send message" disabled={!canSend}><Icon name="up" /></button>
                   </div>
-                </form>
-              </div>
+                  <span className="ws-grow" />
+                  <button
+                    type="button"
+                    className={`icon-btn ws-record${recorder.recording ? ' on' : ''}`}
+                    aria-label={recorder.recording ? 'Stop recording' : 'Record a voice memo'}
+                    title={recorder.recording ? 'Stop recording' : 'Record a voice memo'}
+                    onClick={recorder.toggle}
+                  >
+                    <Icon name={recorder.recording ? 'stop' : 'mic'} />
+                    {recorder.recording && <span>{clock(recorder.seconds)}</span>}
+                  </button>
+                  <button className="ws-send" type="submit" aria-label="Send message" disabled={!canSend}><Icon name="up" /></button>
+                </div>
+              </form>
 
               <p className="ws-note">AI can make mistakes. Please double-check responses. Replies in this preview are scripted.</p>
             </div>
@@ -736,6 +793,27 @@ export default function Workspace() {
         <input ref={audioRef} data-kind="audio" type="file" accept="audio/*" hidden onChange={pick} />
       </main>
       {tips.tip && <TipCard key={tips.tip} id={tips.tip} onClose={tips.close} />}
+      {prefs && (
+        <Settings
+          section={prefs}
+          onSection={setPrefs}
+          onClose={closeSettings}
+          settings={settings}
+          update={updateSettings}
+          saved={saved}
+          onTour={() => { setPrefs(null); startTour(); }}
+          onTips={() => { setPrefs(null); setView(null); tips.reset(); }}
+          onIntegrations={() => { setPrefs(null); setSection(sections.find((item) => item.id === 'work')); setView('integrations'); }}
+          onDeleteChats={deleteChats}
+        />
+      )}
+      {rest && (
+        <div className="ws-rest" role="status">
+          <p><b>Time for a short break?</b> Look away from the screen and stretch for a minute.</p>
+          <button type="button" className="ws-pill" onClick={() => setRest(false)}>OK</button>
+        </div>
+      )}
+      {touring && <Tour onStep={(step) => setDrawer(Boolean(step.side) && window.matchMedia('(max-width: 900px)').matches)} onClose={endTour} />}
     </div>
   );
 }

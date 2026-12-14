@@ -1,6 +1,6 @@
 /*
  * All site copy and demo conversations. Edit here; the components render it.
- * Reply block types: p, ul, ol, code, think, doc, bars. Inside text, **bold** and `code` work.
+ * Reply block types: p, ul, ol, code, think, doc, bars, table, image. Inside text, **bold** and `code` work.
  */
 
 /* Fill these in when they exist. Empty values show a "not set up yet" notice. */

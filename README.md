@@ -21,8 +21,13 @@ npm run preview   # serve the built files locally
 | `src/components/WorkPanels.jsx` | Integrations, Activity, Insights, Sessions, Shared context, Compare responses |
 | `src/components/TeamPanels.jsx` | Group chat, Brainstorm, Workspaces |
 | `src/components/VoiceAgents.jsx`, `src/lib/agent.js` | Genie, the voice agent: templates, editor and a test call spoken by the browser. No phone line or AI model yet |
-| `src/components/Workflows.jsx` | Autonomy, the workflows section. Only call notes and Group chat posts are real; other steps are simulated |
-| `src/components/TipCard.jsx` | Tip cards shown on the first visit to each section; their text is in `src/data/workspace.js` |
+| `src/components/Workflows.jsx` | Autonomy: the editor for workflows and agents. Agent jobs, saved results and Group chat posts are real; other steps are simulated |
+| `src/components/TipCard.jsx` | Tip cards shown on the first visit to each section; their text is in `src/data/tips.js` |
+| `src/data/demoChat.js` | The ready-made conversation added once to Recent chats |
+| `src/components/Tour.jsx` | The guided tour after the welcome card, and again from Help |
+| `src/lib/agents.js`, `src/data/agents.js` | The five Autonomy agent templates. They follow fixed rules; no AI model or web access |
+| `src/components/Settings.jsx`, `src/hooks/useSettings.js` | The Settings window: profile, appearance, privacy and so on, saved in the browser |
+| `src/components/Plans.jsx`, `src/data/plans.js`, `src/plans.css` | The plan cards on the home page and in Settings. Proposed prices; no payments |
 | `src/hooks/useSaved.js` | What the workspace saves in the browser. Replace with server calls when accounts exist |
 | `src/lib/reply.js` | Scripted replies. Replace with an API call to connect a real model |
 | `src/lib/streams.js` | Hero ribbon artwork |
@@ -39,4 +44,4 @@ npm run preview   # serve the built files locally
 - `app.html` is not protected: anyone with the address can open it. Require a real session before putting private data there.
 - Quark and Pico are names in a menu only. No model is connected to either, and their descriptions are placeholders.
 - Privacy Policy and Terms are drafts and need review (`src/components/LegalPage.jsx`).
-- No pricing has been announced, so the pricing section says so.
+- The prices are proposed. Decide run and AI usage allowances, add payments, and enforce the plan limits (nothing enforces them now).
