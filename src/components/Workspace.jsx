@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import useConversation from '../hooks/useConversation.js';
 import useSaved from '../hooks/useSaved.js';
 import useSettings, { names } from '../hooks/useSettings.js';
-import { replyFor } from '../lib/reply.js';
+import { answer } from '../lib/chat.js';
 import { library, models, sections } from '../data/workspace.js';
 import { autonomyAgents } from '../data/agents.js';
 import Brand, { Mark } from './Brand.jsx';
@@ -258,7 +258,7 @@ export default function Workspace() {
     const names = attachments.files.map((file) => file.name).join(', ') || undefined;
     const question = prompt || 'Here is a file.';
     if (!chatting) setCurrent(Date.now());
-    send(question, replyFor(question, names, modes), names, { modes });
+    send(question, answer(question, names, modes), names, { modes });
     setText('');
     setBefore(null);
     attachments.clear();
@@ -751,7 +751,7 @@ export default function Workspace() {
                 </div>
               </form>
 
-              <p className="ws-note">AI can make mistakes. Please double-check responses. Replies in this preview are scripted.</p>
+              <p className="ws-note">AI can make mistakes. Please double-check responses.{chats.find((chat) => chat.id === current)?.demo && ' This demo chat is scripted.'}</p>
             </div>
           </div>
 

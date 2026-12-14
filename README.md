@@ -30,7 +30,8 @@ npm run preview   # serve the built files locally
 | `src/components/Settings.jsx`, `src/hooks/useSettings.js` | The Settings window: profile, appearance, privacy and so on, saved in the browser |
 | `src/components/Plans.jsx`, `src/data/plans.js`, `src/plans.css` | The plan cards on the home page and in Settings. Proposed prices; no payments |
 | `src/hooks/useSaved.js` | What the workspace saves in the browser. Replace with server calls when accounts exist |
-| `src/lib/reply.js` | Scripted replies. Replace with an API call to connect a real model |
+| `api/chat.js`, `src/lib/chat.js` | The workspace chat’s real replies: a Vercel function holds the key and calls the API; the page shows what comes back |
+| `src/lib/reply.js` | Scripted replies, used where `/api/chat` doesn’t exist (such as local development) |
 | `src/lib/streams.js` | Hero ribbon artwork |
 | `src/lib/aurora.js` | Animated waves behind the login card |
 | `src/styles.css` | Styling. Light and dark theme colours are at the top |
@@ -38,7 +39,9 @@ npm run preview   # serve the built files locally
 
 ## Before launch
 
-- The chat is a front-end demonstration. No AI model is connected, and Think and Search do nothing yet.
+- Set `AGNOCODE_API_KEY` in the Vercel project’s environment variables (and `NeonicAPIURL` if the API moves), then redeploy. Never put the key in `src/`. `npm run dev` doesn’t run `api/`, so replies are scripted there.
+- `/api/chat` has no sign-in or rate limit: anyone who finds it can spend your API usage. Add a limit before sharing the site widely.
+- Only the workspace chat asks the model, one message at a time: earlier turns and attached files aren’t sent. The home page demo, group chat and compare are still scripted, and Think and Search do nothing yet.
 - Add the contact email and social profile URLs in `links` in `src/data/content.js`.
 - `login.html` is a preview of sign up / sign in. No account system is connected; connect one in `src/components/LoginPage.jsx`. The demo account (`demo@example.com`) opens the workspace.
 - Projects and chats are saved only in the browser (`localStorage`, key `neonic-workspace`). Move them to a server when accounts exist.

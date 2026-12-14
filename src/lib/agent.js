@@ -33,8 +33,8 @@ export function parseAnswers(text) {
   });
 }
 
-/* {business} in a greeting or answer stands for the business's name. */
-export const named = (text, agent) => text.replaceAll('{business}', agent.business.trim() || languageOf(agent.language).business || 'our business');
+/* {business} in a greeting or answer stands for the business's name, spelled for the language if you gave a spelling. */
+export const named = (text, agent) => text.replaceAll('{business}', agent.businessIn?.[agent.language]?.trim() || agent.business.trim() || languageOf(agent.language).business || 'our business');
 
 export function answerFor(agent, question) {
   const heard = new Set(words(question));

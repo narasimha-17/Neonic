@@ -240,6 +240,13 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
             </select>
             {indian && <small>The example lines need checking by someone who speaks {language.name}.</small>}
           </label>
+          {indian && (
+            <label>
+              Business name in {language.name}
+              <small>Optional. If the voice says your business name wrong or skips it, spell it here in {language.name} letters. Calls in {language.name} use this spelling.</small>
+              <input type="text" lang={lang} maxLength="60" value={agent.businessIn?.[language.id] || ''} onChange={(event) => change('businessIn', { ...agent.businessIn, [language.id]: event.target.value })} />
+            </label>
+          )}
           {styles && (
             <label>
               Speaking style

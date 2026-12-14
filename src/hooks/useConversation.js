@@ -3,12 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reducedMotion() ? 0 : ms));
 
-/* Show any half-played answer in full before starting something new. */
-const settle = (message) => (message.role === 'ai'
+/* Shown for a reply that was still on its way when its chat was closed. */
+const LOST = [{ type: 'p', text: 'The reply didn’t arrive because you left this chat. Please ask again.' }];
+
+/* Show any half-played answer in full before starting something new. One still on its way is left alone. */
+const settle = (message) => (message.role === 'ai' && !message.pending
   ? { ...message, typing: false, shown: message.blocks.length }
   : message);
 
-/* Plays scripted question-and-answer exchanges into a message list. */
+/* Plays question-and-answer exchanges into a message list. `blocks` is a reply, or a promise of one. */
 export default function useConversation() {
   const [messages, setMessages] = useState([]);
   const run = useRef(0);
@@ -22,6 +25,17 @@ export default function useConversation() {
     const answerId = ++nextId.current;
     const stream = !reducedMotion();
     const update = (changes) => setMessages((list) => list.map((m) => (m.id === answerId ? { ...m, ...changes } : m)));
+
+    if (typeof blocks.then === 'function') {
+      const waiting = { id: answerId, role: 'ai', blocks: [], shown: 0, typing: true, stream, pending: id };
+      setMessages((list) => [...(fresh ? [] : list.map(settle)), question, waiting]);
+      const reply = await blocks;
+      /* Filled in even if another message has been sent meanwhile. */
+      setMessages((list) => list.map(({ pending, ...m }) => (pending === id
+        ? { ...m, blocks: reply, shown: reply.length, typing: false }
+        : { ...m, ...(pending && { pending }) })));
+      return;
+    }
 
     setMessages((list) => [...(fresh ? [] : list.map(settle)), question]);
     await wait(350);
@@ -47,7 +61,7 @@ export default function useConversation() {
     run.current += 1;
     /* New messages must not reuse the ids of the ones being brought back. */
     nextId.current = Math.max(nextId.current, ...list.map((m) => m.id));
-    setMessages(list.map((m) => ({ ...settle(m), stream: false })));
+    setMessages(list.map(({ pending, ...m }) => ({ ...settle(m), ...(pending && { blocks: LOST, shown: LOST.length, typing: false }), stream: false })));
   }, []);
 
   return { messages, send, clear, load };
