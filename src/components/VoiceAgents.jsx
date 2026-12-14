@@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
 import { Nothing, Page } from './Page.jsx';
 import { answerFor, named, parseAnswers } from '../lib/agent.js';
 import { agentTemplates } from '../data/workspace.js';
+import { languageOf, languages, linesIn, stylesOf } from '../data/languages.js';
 import { WorkflowRun } from './Workflows.jsx';
 
 /*
@@ -10,13 +11,21 @@ import { WorkflowRun } from './Workflows.jsx';
  * talking. There is no phone line and no AI model behind it.
  */
 
+const LINES = ['greeting', 'answers', 'fallback'];
+const templateOf = (agent) => agentTemplates.find((item) => item.label === agent.template) || agentTemplates[0];
+/* True when the lines are still an example exactly as given, so changing language can't lose any work. */
+const EXAMPLES = languages.flatMap(({ id }) => (stylesOf(id) ? stylesOf(id).map((style) => [id, style.id]) : [[id]]));
+const untouched = (agent) => EXAMPLES.some(([language, dialect]) => {
+  const example = linesIn(templateOf(agent), language, dialect);
+  return LINES.every((key) => agent[key] === example[key]);
+});
+
 function useVoices() {
   const [voices, setVoices] = useState([]);
   useEffect(() => {
     const speech = window.speechSynthesis;
     if (!speech) return undefined;
-    /* On-device voices only: the others would send what the agent says to a server. */
-    const load = () => setVoices(speech.getVoices().filter((voice) => voice.localService));
+    const load = () => setVoices([...speech.getVoices()]);
     load();
     speech.addEventListener('voiceschanged', load);
     return () => speech.removeEventListener('voiceschanged', load);
@@ -24,7 +33,7 @@ function useVoices() {
   return voices;
 }
 
-function TestCall({ agent, voice, workflows, ...runProps }) {
+function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
   const [after, setAfter] = useState(null); /* what was asked in the call that just ended */
   const [lines, setLines] = useState(null); /* null until a call starts */
   const [text, setText] = useState('');
@@ -36,6 +45,9 @@ function TestCall({ agent, voice, workflows, ...runProps }) {
   const nextId = useRef(0);
   const logRef = useRef(null);
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const language = languageOf(agent.language);
+  const indian = language.id !== 'en';
+  const lang = indian ? language.id : undefined;
 
   const hush = () => {
     recognition.current?.abort();
@@ -98,7 +110,7 @@ function TestCall({ agent, voice, workflows, ...runProps }) {
     if (listening) { recognition.current.stop(); return; }
     hush(); /* so the agent does not hear itself */
     const next = new Recognition();
-    next.lang = voice?.lang || navigator.language;
+    next.lang = indian ? `${language.id}-IN` : voice?.lang || navigator.language;
     next.onresult = (event) => hear(event.results[0][0].transcript);
     next.onerror = (event) => { if (event.error !== 'aborted') setProblem('I couldn’t hear you. Check the microphone, or type instead.'); };
     next.onend = () => setListening(false);
@@ -121,11 +133,11 @@ function TestCall({ agent, voice, workflows, ...runProps }) {
           <p className="ws-call-state" role="status">{listening ? 'Listening…' : speaking ? 'Speaking…' : 'Your turn: ask as a caller would.'}</p>
           <div className="ws-call-log" role="log" aria-label="Call transcript" tabIndex="0" ref={logRef}>
             {lines.map((item) => (
-              <p key={item.id} data-from={item.from}><small>{item.from === 'agent' ? agent.name || 'Agent' : 'Caller'}</small>{item.text}</p>
+              <p key={item.id} data-from={item.from} lang={lang}><small>{item.from === 'agent' ? agent.name || 'Agent' : 'Caller'}</small>{item.text}</p>
             ))}
           </div>
           <form className="ws-compare-form" onSubmit={submit}>
-            <input type="text" aria-label="What the caller says" placeholder="Type what a caller says" maxLength="300" value={text} onChange={(event) => setText(event.target.value)} />
+            <input type="text" lang={lang} aria-label="What the caller says" placeholder={language.ask || 'Type what a caller says'} maxLength="300" value={text} onChange={(event) => setText(event.target.value)} />
             <button type="submit" className="ws-pill" disabled={!text.trim()}>Send</button>
           </form>
           <div className="ws-call-buttons">
@@ -142,7 +154,11 @@ function TestCall({ agent, voice, workflows, ...runProps }) {
       })}
       {problem && <p className="ws-notice" role="alert">{problem}</p>}
       <p className="ws-call-note">
-        {!voice && 'No on-device voice was found, so replies show as text only. '}
+        {!voice && !indian && 'No on-device voice was found, so replies show as text only. '}
+        {!voice && indian && (canGoOnline
+          ? `To hear ${language.name}, tick “Use an online ${language.name} voice” under Voice. Until then replies show as text only. `
+          : `This browser has no ${language.name} voice, so replies show as text only. Microsoft Edge, connected to the internet, offers online voices for more Indian languages. `)}
+        {voice && !voice.localService && 'The online voice sends what the agent says to the browser’s maker. '}
         {Recognition ? 'Speak uses your browser’s speech recognition, which may send the audio to the browser’s maker. Typing stays on this device.' : 'This browser can’t take speech, so type what the caller says.'}
       </p>
     </section>
@@ -186,7 +202,29 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
     );
   }
 
-  const voice = voices.find((item) => item.name === agent.voice) || voices.find((item) => item.lang.startsWith(navigator.language.slice(0, 2))) || voices[0];
+  const language = languageOf(agent.language);
+  const indian = language.id !== 'en';
+  const lang = indian ? language.id : undefined;
+  /* Voices on this device only, unless you allow an online one: those send what the agent says to a server. */
+  const spoken = indian ? voices.filter((item) => item.lang.toLowerCase().startsWith(language.id)) : voices;
+  const onDevice = spoken.filter((item) => item.localService);
+  const online = indian && !onDevice.length ? spoken.filter((item) => !item.localService) : [];
+  const offered = onDevice.length ? onDevice : agent.onlineVoice ? online : [];
+  const voice = offered.find((item) => item.name === agent.voice) || offered.find((item) => item.lang.startsWith(navigator.language.slice(0, 2))) || offered[0];
+
+  /* Changing language or style brings its example lines, but never over lines you have written. */
+  const apply = (changes) => setAgents((all) => all.map((item) => (item.id === openId ? { ...item, ...changes } : item)));
+  const styles = stylesOf(language.id);
+  const style = styles?.some((item) => item.id === agent.dialect) ? agent.dialect : 'standard';
+  /*
+   * A voice chosen for one language can't speak another, so the choice is made afresh. A style the new
+   * language doesn't have goes back to standard; English keeps it for when you return.
+   */
+  const speak = (next, wanted) => {
+    const dialect = stylesOf(next) && !stylesOf(next).some((item) => item.id === wanted) ? 'standard' : wanted;
+    apply({ language: next, dialect, voice: '', ...(untouched(agent) && linesIn(templateOf(agent), next, dialect)) });
+  };
+  const useExamples = () => apply(linesIn(templateOf(agent), language.id, agent.dialect || 'standard'));
 
   return (
     <Page title={agent.name || 'Unnamed agent'} note="Changes are saved in this browser as you type.">
@@ -195,26 +233,51 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
         <div className="ws-fields">
           <label>Agent name<input type="text" maxLength="40" {...field('name')} /></label>
           <label>Business name<input type="text" maxLength="60" placeholder="Your business" {...field('business')} /></label>
-          <label>Greeting<textarea rows="2" maxLength="300" {...field('greeting')} /></label>
+          <label>
+            Language
+            <select value={language.id} onChange={(event) => speak(event.target.value, agent.dialect || 'standard')}>
+              {languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+            {indian && <small>The example lines need checking by someone who speaks {language.name}.</small>}
+          </label>
+          {styles && (
+            <label>
+              Speaking style
+              <small>Changes the words the agent uses. The voice itself has no regional accent.</small>
+              <select value={style} onChange={(event) => speak(language.id, event.target.value)}>
+                {styles.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select>
+            </label>
+          )}
+          {!untouched(agent) && (
+            <button type="button" className="ws-pill ws-sample" onClick={useExamples}>Replace my lines with the {language.name} examples</button>
+          )}
+          <label>Greeting<textarea rows="2" maxLength="300" lang={lang} {...field('greeting')} /></label>
           <label>
             Answers
             <small>One per line: words to listen for, a colon, then what to say. These are examples, so change them to yours.</small>
-            <textarea rows="7" maxLength="3000" {...field('answers')} />
+            <textarea rows="7" maxLength="3000" lang={lang} {...field('answers')} />
           </label>
-          <label>When it doesn’t know<textarea rows="2" maxLength="300" {...field('fallback')} /></label>
+          <label>When it doesn’t know<textarea rows="2" maxLength="300" lang={lang} {...field('fallback')} /></label>
           <label>
             Voice
-            <select value={voice?.name || ''} disabled={!voices.length} onChange={(event) => change('voice', event.target.value)}>
-              {!voices.length && <option value="">No on-device voice</option>}
-              {voices.map((item) => <option key={item.name} value={item.name}>{item.name} ({item.lang})</option>)}
+            <select value={voice?.name || ''} disabled={!offered.length} onChange={(event) => change('voice', event.target.value)}>
+              {!offered.length && <option value="">{indian ? `No ${language.name} voice on this device` : 'No on-device voice'}</option>}
+              {offered.map((item) => <option key={item.name} value={item.name}>{item.name} ({item.lang})</option>)}
             </select>
           </label>
+          {online.length > 0 && (
+            <label className="ws-check">
+              <input type="checkbox" checked={Boolean(agent.onlineVoice)} onChange={(event) => change('onlineVoice', event.target.checked)} />
+              Use an online {language.name} voice. What the agent says is sent to the browser’s maker.
+            </label>
+          )}
           <label>
             Speaking speed: {agent.rate.toFixed(1)}×
             <input type="range" min="0.7" max="1.4" step="0.1" value={agent.rate} onChange={(event) => change('rate', Number(event.target.value))} />
           </label>
         </div>
-        <TestCall key={agent.id} agent={agent} voice={voice} workflows={workflows} setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />
+        <TestCall key={agent.id} agent={agent} voice={voice} canGoOnline={online.length > 0} workflows={workflows} setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />
       </div>
     </Page>
   );

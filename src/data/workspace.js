@@ -65,7 +65,7 @@ export const agentTemplates = [
     label: 'Appointment booking', icon: 'clock', note: 'Takes booking, change and cancel requests',
     name: 'Booking assistant',
     greeting: 'Hello, this is the booking line for {business}. Would you like to book, change or cancel?',
-    answers: 'book, appointment, slot: I can note that down. Please tell me your name, and the day and time you prefer.\nchange, reschedule, move: No problem. Please tell me your name and the new time you would like.\ncancel: I can note a cancellation. Please tell me your name and the time of your appointment.',
+    answers: 'cancel: I can note a cancellation. Please tell me your name and the time of your appointment.\nchange, reschedule, move: No problem. Please tell me your name and the new time you would like.\nbook, appointment, slot: I can note that down. Please tell me your name, and the day and time you prefer.',
     fallback: unsure
   },
   {
@@ -79,7 +79,7 @@ export const agentTemplates = [
     label: 'Order enquiries', icon: 'layers', note: 'Handles delivery and order questions',
     name: 'Order desk',
     greeting: 'Thanks for calling {business}. Are you calling about an order?',
-    answers: 'status, track, where, order: Please tell me your order number and we will check where it is.\ndelivery, shipping, deliver: Delivery usually takes 3 to 5 working days.\ncancel: An order can be cancelled before it is shipped. Please tell me your order number.',
+    answers: 'cancel: An order can be cancelled before it is shipped. Please tell me your order number.\nstatus, track, where, order: Please tell me your order number and we will check where it is.\ndelivery, shipping, deliver: Delivery usually takes 3 to 5 working days.',
     fallback: unsure
   }
 ];

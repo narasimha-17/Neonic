@@ -380,7 +380,7 @@ export default function Workspace() {
 
   const createAgent = ({ label, note, icon, ...start }) => {
     const id = Date.now();
-    setAgents((list) => [...list, { id, workspaceId, business: '', voice: '', rate: 1, ...start }]);
+    setAgents((list) => [...list, { id, workspaceId, business: '', voice: '', rate: 1, language: 'en', dialect: 'standard', template: label, ...start }]);
     setAgentId(id);
     setView('voice');
     setDrawer(false);

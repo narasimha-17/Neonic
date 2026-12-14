@@ -20,6 +20,7 @@ npm run preview   # serve the built files locally
 | `src/workspace.css` | Workspace styling |
 | `src/components/WorkPanels.jsx` | Integrations, Activity, Insights, Sessions, Shared context, Compare responses |
 | `src/components/TeamPanels.jsx` | Group chat, Brainstorm, Workspaces |
+| `src/data/languages.js`, `src/data/regional.js`, `src/data/telugu.js` | Genie’s example lines in Hindi, Tamil, Kannada, Malayalam, Marathi, Odia and Telugu, each with regional styles. Needs review by native speakers |
 | `src/components/VoiceAgents.jsx`, `src/lib/agent.js` | Genie, the voice agent: templates, editor and a test call spoken by the browser. No phone line or AI model yet |
 | `src/components/Workflows.jsx` | Autonomy: the editor for workflows and agents. Agent jobs, saved results and Group chat posts are real; other steps are simulated |
 | `src/components/TipCard.jsx` | Tip cards shown on the first visit to each section; their text is in `src/data/tips.js` |

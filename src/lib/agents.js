@@ -16,7 +16,7 @@ const words = (text) => (text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [])
 /* Research: the sentences of your material that share most words with the question. */
 function research({ question, material }) {
   const asked = unique(words(question));
-  const sentences = material.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  const sentences = material.split(/(?<=[.!?\u0964\u0965])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
   const scored = sentences
     .map((sentence, at) => ({ sentence, at, score: asked.filter((word) => words(sentence).includes(word)).length }))
     .filter((item) => item.score > 0)
