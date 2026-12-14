@@ -1,0 +1,42 @@
+# Neonic landing page
+
+React + Vite. Requires Node 20.19+ or 22.12+.
+
+```
+npm install
+npm run dev       # local development, http://localhost:5173
+npm run build     # production files in dist/
+npm run preview   # serve the built files locally
+```
+
+## Where things live
+
+| Path | What it is |
+| --- | --- |
+| `src/data/content.js` | All site copy, demo conversations, social links, contact email |
+| `src/components/` | Page sections and the chat demo |
+| `app.html`, `src/components/Workspace.jsx` | The workspace that opens after the demo sign-in |
+| `src/data/workspace.js` | Demo user, sidebar sections and features, projects, model names (Quark, Pico), prompt library |
+| `src/workspace.css` | Workspace styling |
+| `src/components/WorkPanels.jsx` | Integrations, Activity, Insights, Sessions, Shared context, Compare responses |
+| `src/components/TeamPanels.jsx` | Group chat, Brainstorm, Workspaces |
+| `src/components/VoiceAgents.jsx`, `src/lib/agent.js` | Genie, the voice agent: templates, editor and a test call spoken by the browser. No phone line or AI model yet |
+| `src/components/Workflows.jsx` | Autonomy, the workflows section. Only call notes and Group chat posts are real; other steps are simulated |
+| `src/components/TipCard.jsx` | Tip cards shown on the first visit to each section; their text is in `src/data/workspace.js` |
+| `src/hooks/useSaved.js` | What the workspace saves in the browser. Replace with server calls when accounts exist |
+| `src/lib/reply.js` | Scripted replies. Replace with an API call to connect a real model |
+| `src/lib/streams.js` | Hero ribbon artwork |
+| `src/lib/aurora.js` | Animated waves behind the login card |
+| `src/styles.css` | Styling. Light and dark theme colours are at the top |
+| `brand/` | Original logo file (not shipped) |
+
+## Before launch
+
+- The chat is a front-end demonstration. No AI model is connected, and Think and Search do nothing yet.
+- Add the contact email and social profile URLs in `links` in `src/data/content.js`.
+- `login.html` is a preview of sign up / sign in. No account system is connected; connect one in `src/components/LoginPage.jsx`. The demo account (`demo@example.com`) opens the workspace.
+- Projects and chats are saved only in the browser (`localStorage`, key `neonic-workspace`). Move them to a server when accounts exist.
+- `app.html` is not protected: anyone with the address can open it. Require a real session before putting private data there.
+- Quark and Pico are names in a menu only. No model is connected to either, and their descriptions are placeholders.
+- Privacy Policy and Terms are drafts and need review (`src/components/LegalPage.jsx`).
+- No pricing has been announced, so the pricing section says so.

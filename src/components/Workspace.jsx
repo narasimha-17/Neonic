@@ -1,0 +1,741 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import useConversation from '../hooks/useConversation.js';
+import useSaved from '../hooks/useSaved.js';
+import { replyFor } from '../lib/reply.js';
+import { demoUser, library, models, sections } from '../data/workspace.js';
+import Brand, { Mark } from './Brand.jsx';
+import Icon from './Icon.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
+import ProfileMenu from './ProfileMenu.jsx';
+import WorkPanel from './WorkPanels.jsx';
+import TipCard, { useTips } from './TipCard.jsx';
+import { Message } from './Messages.jsx';
+import { FilesArt, GenerateArt, ImageLogo, SECTION_LOGOS, UploadArt, VoiceArt } from './WorkspaceArt.jsx';
+import '../workspace.css';
+
+const MAX_FILES = 5;
+const TOGGLES = [['Think', 'bulb'], ['Search', 'globe']];
+const IMPROVEMENT = 'Explain your reasoning briefly, give one concrete example, and finish with next steps.';
+
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+/* A small button that opens a panel. Clicking elsewhere or pressing Escape closes it. */
+function Popover({ label, trigger, className = '', children }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (event) => { if (!ref.current.contains(event.target)) setOpen(false); };
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      ref.current.querySelector('button').focus();
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className={`ws-pop ${className}`} ref={ref}>
+      <button type="button" className="ws-ghost" aria-expanded={open} aria-label={label} onClick={() => setOpen((v) => !v)}>
+        {trigger}
+      </button>
+      {open && <div className="ws-pop-panel">{children(() => setOpen(false))}</div>}
+    </div>
+  );
+}
+
+/* Attachments stay in the browser: nothing here is uploaded. */
+function useAttachments(onFull) {
+  const [files, setFiles] = useState([]);
+  const current = useRef([]);
+  const nextId = useRef(0);
+  current.current = files;
+
+  useEffect(() => () => current.current.forEach((file) => file.url && URL.revokeObjectURL(file.url)), []);
+
+  const add = (list) => {
+    const room = MAX_FILES - current.current.length;
+    if (list.length > room) onFull();
+    const added = [...list].slice(0, Math.max(room, 0)).map((file) => {
+      const kind = file.type?.startsWith('image/') ? 'image' : file.type?.startsWith('audio/') ? 'audio' : 'file';
+      return { id: ++nextId.current, name: file.name, kind, url: kind === 'file' ? '' : URL.createObjectURL(file) };
+    });
+    current.current = [...current.current, ...added];
+    setFiles(current.current);
+  };
+
+  const remove = (id) => {
+    const gone = current.current.find((file) => file.id === id);
+    if (gone?.url) URL.revokeObjectURL(gone.url);
+    current.current = current.current.filter((file) => file.id !== id);
+    setFiles(current.current);
+  };
+
+  const clear = () => current.current.forEach((file) => remove(file.id));
+
+  return { files, add, remove, clear };
+}
+
+/* Records a voice memo in the browser and hands the finished clip back as a file. */
+function useRecorder(onClip, onProblem) {
+  const [seconds, setSeconds] = useState(null);
+  const recorder = useRef(null);
+  const starting = useRef(false);
+  const alive = useRef(true);
+  const count = useRef(0);
+  const recording = seconds !== null;
+
+  useEffect(() => {
+    if (!recording) return undefined;
+    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [recording]);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      if (recorder.current?.state === 'recording') recorder.current.stop();
+    };
+  }, []);
+
+  const toggle = async () => {
+    if (recorder.current?.state === 'recording') { recorder.current.stop(); return; }
+    if (starting.current) return;
+    starting.current = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const release = () => stream.getTracks().forEach((track) => track.stop());
+      if (!alive.current) { release(); return; }
+      const chunks = [];
+      const started = Date.now();
+      const next = new MediaRecorder(stream);
+      next.ondataavailable = (event) => chunks.push(event.data);
+      next.onstop = () => {
+        release();
+        if (!alive.current) return;
+        const length = clock(Math.max(1, Math.round((Date.now() - started) / 1000)));
+        count.current += 1;
+        setSeconds(null);
+        onClip(new File(chunks, `Voice memo ${count.current} (${length})`, { type: next.mimeType || 'audio/webm' }));
+      };
+      recorder.current = next;
+      next.start();
+      setSeconds(0);
+    } catch {
+      onProblem('The microphone isn’t available. You can upload an audio file instead.');
+    } finally {
+      starting.current = false;
+    }
+  };
+
+  return { recording, seconds, toggle };
+}
+
+export default function Workspace() {
+  const { messages, send, clear, load } = useConversation();
+  const [text, setText] = useState('');
+  const [before, setBefore] = useState(null);
+  const [model, setModel] = useState(models[0]);
+  const [modes, setModes] = useState([]);
+  const [section, setSection] = useState(sections[0]);
+  const tips = useTips(section.id);
+  const saved = useSaved();
+  const { context, workspaces, workspaceId, setProjects, setChats, setContext, setGroups, setIdeas, setWorkspaces, setWorkspaceId, setAgents, setWorkflows } = saved;
+  /* Lists and pages show only what belongs to the workspace you are in. */
+  const inWorkspace = (id) => (item) => (item.workspaceId ?? null) === id;
+  const projects = saved.projects.filter(inWorkspace(workspaceId));
+  const chats = saved.chats.filter(inWorkspace(workspaceId));
+  const workspace = workspaces.find((item) => item.id === workspaceId);
+  const [view, setView] = useState(null); /* a full page, or null for the chat */
+  const [agentId, setAgentId] = useState(null); /* the voice agent being edited */
+  const [flowId, setFlowId] = useState(null); /* the workflow being edited */
+  const [projectId, setProjectId] = useState(null);
+  const [naming, setNaming] = useState(null);
+  const [current, setCurrent] = useState(null);
+  const [query, setQuery] = useState(null);
+  const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [flyout, setFlyout] = useState(false); /* the other sections, beside the closed bar */
+  const [pointed, setPointed] = useState(0);
+  const [enterSends, setEnterSends] = useState(true);
+  const [nickname, setNickname] = useState('');
+  const [notice, setNotice] = useState('');
+  const [dragging, setDragging] = useState(false);
+  const attachments = useAttachments(() => setNotice(`You can attach up to ${MAX_FILES} files at a time.`));
+  const recorder = useRecorder((file) => attachments.add([file]), setNotice);
+  const inputRef = useRef(null);
+  const logRef = useRef(null);
+  const stageRef = useRef(null);
+  const imageRef = useRef(null);
+  const fileRef = useRef(null);
+  const audioRef = useRef(null);
+  const chatting = messages.length > 0;
+  const project = projects.find((item) => item.id === projectId);
+  const canSend = Boolean(text.trim() || attachments.files.length);
+
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    input.style.height = 'auto';
+    if (text) input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
+    else input.style.height = '';
+  }, [text]);
+
+  /* Follow the answer, but never push the question above the top of the window. */
+  useLayoutEffect(() => {
+    const log = logRef.current;
+    const question = [...log.querySelectorAll('.msg-user')].at(-1);
+    if (!question) { log.scrollTop = 0; return; }
+    log.scrollTo({ top: Math.min(log.scrollHeight - log.clientHeight, question.offsetTop - 14), behavior: 'smooth' });
+  }, [messages]);
+
+  /* The home screen may have been scrolled; a conversation starts from the top of the frame. */
+  useLayoutEffect(() => { stageRef.current.scrollTop = 0; }, [chatting]);
+
+  useEffect(() => {
+    if (!messages.length || current === null) return;
+    const title = messages.find((m) => m.role === 'user').text;
+    setChats((list) => {
+      const old = list.find((chat) => chat.id === current);
+      /* Reopening a chat is not a change to it. */
+      const updated = old && old.messages.length === messages.length ? old.updated : Date.now();
+      const entry = { id: current, title, projectId, workspaceId: old ? old.workspaceId : workspaceId, messages, updated };
+      return old ? list.map((chat) => (chat.id === current ? entry : chat)) : [entry, ...list].slice(0, 60);
+    });
+  }, [messages]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(''), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!drawer) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') setDrawer(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawer]);
+
+  const fill = (prompt) => {
+    /* The message box may be hidden behind a Work page: show it before focusing it. */
+    flushSync(() => {
+      setView(null);
+      setText(prompt);
+      setBefore(null);
+      setDrawer(false);
+    });
+    inputRef.current.focus();
+  };
+
+  const ask = (prompt) => {
+    const names = attachments.files.map((file) => file.name).join(', ') || undefined;
+    const question = prompt || 'Here is a file.';
+    if (!chatting) setCurrent(Date.now());
+    send(question, replyFor(question, names, modes), names, { modes });
+    setText('');
+    setBefore(null);
+    attachments.clear();
+  };
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (canSend) ask(text.trim());
+  };
+
+  const command = /^([/@])([\w ]*)$/.exec(text);
+  const wanted = command?.[2].toLowerCase();
+  const offer = (label) => label.toLowerCase().includes(wanted);
+  let menu = [];
+  if (command?.[1] === '/') {
+    menu = library.filter((item) => offer(item.title)).map((item) => ({ label: item.title, note: item.prompt, run: () => fill(item.prompt) }));
+  } else if (command?.[1] === '@') {
+    menu = models.filter((item) => offer(item.label)).map((item) => ({ label: item.label, note: item.note, run: () => { setModel(item); setText(''); } }));
+  }
+
+  const onKeyDown = (event) => {
+    if (menu.length) {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+      if (step) { event.preventDefault(); setPointed((pointed + step + menu.length) % menu.length); return; }
+      if (event.key === 'Escape') { setText(''); return; }
+      if (event.key === 'Enter' || event.key === 'Tab') { event.preventDefault(); (menu[pointed] || menu[0]).run(); return; }
+    }
+    if (event.key === 'Enter' && !event.shiftKey && enterSends && !event.nativeEvent.isComposing) submit(event);
+  };
+
+  const improve = () => {
+    if (before !== null) { setText(before); setBefore(null); return; }
+    const tidy = text.trim().replace(/^./, (first) => first.toUpperCase());
+    setBefore(text);
+    setText(`${tidy}${/[.?!…]$/.test(tidy) ? '' : '.'}\n\n${IMPROVEMENT}`);
+  };
+
+  const newChat = (into = projectId) => {
+    setView(null);
+    clear();
+    setCurrent(null);
+    attachments.clear();
+    setText('');
+    setBefore(null);
+    setProjectId(into);
+    setDrawer(false);
+  };
+
+  const pick = (event) => {
+    attachments.add(event.target.files);
+    event.target.value = '';
+  };
+
+  const hasFiles = (event) => event.dataTransfer.types.includes('Files');
+  const drag = {
+    onDragOver: (event) => { if (hasFiles(event)) { event.preventDefault(); setDragging(true); } },
+    onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); },
+    onDrop: (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      setDragging(false);
+      attachments.add(event.dataTransfer.files);
+    }
+  };
+
+  const openChat = (chat) => {
+    setView(null);
+    load(chat.messages);
+    setCurrent(chat.id);
+    setProjectId(chat.projectId);
+    setDrawer(false);
+  };
+
+  const createProject = (event) => {
+    event.preventDefault();
+    const name = naming.trim();
+    if (!name) return;
+    const id = Date.now();
+    setProjects((list) => [...list, { id, name, workspaceId }]);
+    setNaming(null);
+    newChat(id);
+  };
+
+  /* Deleting a project keeps its chats; they just stop belonging to it. */
+  const removeProject = (id) => {
+    setProjects((list) => list.filter((item) => item.id !== id));
+    setChats((list) => list.map((chat) => (chat.projectId === id ? { ...chat, projectId: null } : chat)));
+    if (projectId === id) setProjectId(null);
+  };
+
+  const removeChat = (id) => {
+    setChats((list) => list.filter((chat) => chat.id !== id));
+    if (current === id) { clear(); setCurrent(null); }
+  };
+
+  const switchWorkspace = (id) => {
+    setWorkspaceId(id);
+    newChat(null);
+  };
+
+  const createWorkspace = (name) => {
+    const id = Date.now();
+    setWorkspaces((list) => [...list, { id, name }]);
+    switchWorkspace(id);
+  };
+
+  /* Nothing is lost with a workspace: its contents move to "My workspace". */
+  const removeWorkspace = (id) => {
+    const release = (list) => list.map((item) => (item.workspaceId === id ? { ...item, workspaceId: null } : item));
+    [setProjects, setChats, setGroups, setIdeas, setAgents, setWorkflows].forEach((setList) => setList(release));
+    setWorkspaces((list) => list.filter((item) => item.id !== id));
+    if (workspaceId === id) setWorkspaceId(null);
+  };
+
+  const workspaceCounts = (id) => {
+    const count = (list, word) => { const n = list.filter(inWorkspace(id)).length; return `${n} ${word}${n === 1 ? '' : 's'}`; };
+    return `${count(saved.chats, 'chat')} · ${count(saved.projects, 'project')}`;
+  };
+
+  const createAgent = ({ label, note, icon, ...start }) => {
+    const id = Date.now();
+    setAgents((list) => [...list, { id, workspaceId, business: '', voice: '', rate: 1, ...start }]);
+    setAgentId(id);
+    setView('voice');
+    setDrawer(false);
+  };
+
+  const createWorkflow = ({ label, note, icon, ...start }) => {
+    const id = Date.now();
+    setWorkflows((list) => [...list, { id, workspaceId, autonomy: 'send', runs: [], ...start }]);
+    setFlowId(id);
+    setView('workflows');
+    setDrawer(false);
+  };
+
+  const toggleMode = (name) => setModes((on) => TOGGLES.map(([key]) => key).filter((key) => (key === name ? !on.includes(key) : on.includes(key))));
+
+  const runFeature = (item) => {
+    if (item.template) { createAgent(item.template); return; }
+    if (item.flow) { createWorkflow(item.flow); return; }
+    if (item.view) { setView(item.view); setAgentId(null); setFlowId(null); setDrawer(false); return; }
+    if (item.prompt) { fill(item.prompt); return; }
+    setView(null);
+    setDrawer(false);
+    (item.action === 'images' ? imageRef : fileRef).current.click();
+  };
+
+  /* With a project open, the list shows only its chats. */
+  const listed = project ? chats.filter((chat) => chat.projectId === project.id) : chats;
+  const found = listed.filter((chat) => chat.title.toLowerCase().includes((query || '').toLowerCase()));
+
+  /* `named` adds the section's name under its logo. */
+  const sectionButton = (item, named = false) => {
+    const Logo = SECTION_LOGOS[item.id];
+    const open = () => {
+      setFlyout(false);
+      if (collapsed && section.id === item.id && !drawer) { setCollapsed(false); return; }
+      setSection(item);
+      /* Genie and Autonomy are pages: choosing one opens it, choosing another section leaves it. */
+      if (item.view) { setView(item.view); setAgentId(null); setFlowId(null); }
+      else if (view === 'voice' || view === 'workflows') setView(null);
+    };
+    return (
+      <button key={item.id} type="button" aria-pressed={section.id === item.id} aria-label={item.label} title={item.label} onClick={open}>
+        {Logo ? <Logo /> : <Icon name={item.icon} />}
+        {named && <small aria-hidden="true">{item.label}</small>}
+      </button>
+    );
+  };
+
+  return (
+    <div className={`ws${drawer ? ' ws-drawer' : ''}${collapsed ? ' ws-collapsed' : ''}`}>
+      <aside className="ws-side" aria-label="Workspace">
+        <div className="ws-side-head">
+          <Brand href="index.html" />
+          {/* On small screens this closes the drawer; on large ones it shrinks the sidebar to icons and back.
+              In the closed bar it shows the logo, which turns into the open icon on hover. */}
+          <button
+            type="button"
+            className="icon-btn ws-toggle"
+            aria-label={collapsed && !drawer ? 'Open sidebar' : 'Hide sidebar'}
+            title={collapsed && !drawer ? 'Open sidebar' : 'Hide sidebar'}
+            onClick={() => { if (drawer) setDrawer(false); else setCollapsed((value) => !value); }}
+          >
+            {collapsed && !drawer && <Mark className="ws-toggle-mark" width="36" height="28" />}
+            <Icon name={collapsed && !drawer ? 'panelOpen' : 'panelClose'} />
+          </button>
+        </div>
+
+        {/* Main sections across the top; the chosen section's features run down below. */}
+        <div
+          className="ws-sections"
+          role="group"
+          aria-label="Sections"
+          onMouseEnter={() => setFlyout(true)}
+          onMouseLeave={() => setFlyout(false)}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFlyout(false); }}
+          onKeyDown={(event) => { if (event.key === 'Escape') setFlyout(false); }}
+        >
+          {sections.map((item) => sectionButton(item))}
+          {/* Closed bar only: a small arrow, and the other sections beside it. */}
+          {collapsed && (
+            <button type="button" className="ws-more-sections" aria-label="Show other sections" aria-expanded={flyout} onClick={() => setFlyout(true)}>
+              {/* A pinch in the edge of the bar. */}
+              <svg viewBox="0 0 12 52" width="12" height="52" aria-hidden="true">
+                <path className="ws-pinch-fill" d="M-.5 0H.5C.5 11 11.5 12 11.5 21v10c0 9-11 10-11 21H-.5Z" />
+                <path className="ws-pinch-edge" d="M.5 0C.5 11 11.5 12 11.5 21v10c0 9-11 10-11 21" />
+                <path className="ws-pinch-arrow" d="M3.800 22 7.600 26l-3.800 4" />
+              </svg>
+            </button>
+          )}
+          {collapsed && flyout && (
+            <div className="ws-flyout">
+              <div>{sections.filter((item) => item.id !== section.id).map((item) => sectionButton(item, true))}</div>
+            </div>
+          )}
+        </div>
+
+        <div className="ws-list">
+          <p className="ws-label">{workspace ? `${section.label} · ${workspace.name}` : section.label}</p>
+          <button type="button" className="ws-new" title="New chat" onClick={() => newChat()}><Icon name="plus" /><span>New chat</span></button>
+          {section.items.map((item) => (item.heading ? <p key={item.heading} className="ws-label">{item.heading}</p> : (
+            <button
+              key={item.label}
+              type="button"
+              aria-current={item.view && view === item.view ? 'page' : undefined}
+              title={item.label}
+              onClick={() => runFeature(item)}
+            >
+              {item.icon === 'generate'
+                ? <ImageLogo className="ws-logo ws-logo-sm" />
+                : <Icon name={item.icon} />}
+              <span>{item.label}</span>
+            </button>
+          )))}
+
+          {section.projects && (
+            <>
+              <p className="ws-label">Projects</p>
+              {projects.map((item) => (
+                <div className="ws-item" key={item.id}>
+                  <button type="button" aria-current={projectId === item.id ? 'true' : undefined} onClick={() => newChat(projectId === item.id ? null : item.id)}>
+                    <Icon name="folder" /><span>{item.name}</span>
+                  </button>
+                  <button type="button" className="ws-remove" aria-label={`Delete project ${item.name}`} onClick={() => removeProject(item.id)}><Icon name="close" /></button>
+                </div>
+              ))}
+              {naming === null ? (
+                <button type="button" className="ws-add" onClick={() => setNaming('')}><Icon name="plus" /><span>New project</span></button>
+              ) : (
+                <form onSubmit={createProject}>
+                  <input
+                    className="ws-search"
+                    aria-label="Project name"
+                    placeholder="Name it, then press Enter"
+                    maxLength="40"
+                    autoFocus
+                    value={naming}
+                    onChange={(event) => setNaming(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setNaming(null); } }}
+                    onBlur={() => { if (!naming.trim()) setNaming(null); }}
+                  />
+                </form>
+              )}
+            </>
+          )}
+
+          <div className="ws-recent">
+            <p className="ws-label">{project ? `Chats in ${project.name}` : 'Recent chats'}</p>
+            <button type="button" className="icon-btn" aria-label="Search recent chats" aria-pressed={query !== null} onClick={() => setQuery((value) => (value === null ? '' : null))}>
+              <Icon name="search" />
+            </button>
+          </div>
+          {query !== null && (
+            <input className="ws-search" type="search" aria-label="Search chats" placeholder="Search chats" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} />
+          )}
+          {found.map((chat) => (
+            <div className="ws-item" key={chat.id}>
+              <button type="button" className="ws-chat" title={chat.title} aria-current={current === chat.id ? 'true' : undefined} onClick={() => openChat(chat)}>
+                <span>{chat.title}</span>
+              </button>
+              <button type="button" className="ws-remove" aria-label={`Delete chat: ${chat.title}`} onClick={() => removeChat(chat.id)}><Icon name="close" /></button>
+            </div>
+          ))}
+          {!found.length && <p className="ws-empty">{listed.length ? 'No chats match.' : 'Your chats show up here.'}</p>}
+        </div>
+
+        <ProfileMenu nickname={nickname} onNickname={setNickname} enterSends={enterSends} onEnterSends={setEnterSends} />
+      </aside>
+      <button type="button" className="ws-scrim" aria-label="Close sidebar" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} />
+
+      <main className={`ws-main${dragging ? ' ws-dragging' : ''}`} {...drag}>
+        <div className="ws-dots" aria-hidden="true" />
+
+        <header className="ws-top">
+          <button type="button" className="icon-btn ws-open" aria-label="Show sidebar" onClick={() => { setCollapsed(false); setDrawer(true); }}>
+            <Icon name="panelOpen" />
+          </button>
+          <span className="ws-grow" />
+          <button type="button" className="icon-btn" aria-label={`Tips for ${section.label}`} title="Tips" onClick={tips.show}>
+            <Icon name="bulb" />
+          </button>
+          <ThemeToggle />
+        </header>
+
+        {/* With no conversation: greeting, message box, cards. With one: messages, message box at the bottom. */}
+        {view && (
+          <WorkPanel
+            key={`${view}-${workspaceId}`}
+            view={view}
+            chats={chats}
+            projects={projects}
+            context={context}
+            onContext={setContext}
+            onOpenChat={openChat}
+            groups={saved.groups.filter(inWorkspace(workspaceId))}
+            setGroups={setGroups}
+            ideas={saved.ideas.filter(inWorkspace(workspaceId))}
+            setIdeas={setIdeas}
+            agents={saved.agents.filter(inWorkspace(workspaceId))}
+            setAgents={setAgents}
+            workflows={saved.workflows.filter(inWorkspace(workspaceId))}
+            setWorkflows={setWorkflows}
+            agentId={agentId}
+            onAgent={setAgentId}
+            onTemplate={createAgent}
+            flowId={flowId}
+            onFlow={setFlowId}
+            onFlowTemplate={createWorkflow}
+            topic={saved.topic}
+            setTopic={saved.setTopic}
+            onFill={fill}
+            me={nickname.trim() || demoUser.first}
+            workspaces={workspaces}
+            workspaceId={workspaceId}
+            counts={workspaceCounts}
+            onSwitch={switchWorkspace}
+            onCreate={createWorkspace}
+            onRemove={removeWorkspace}
+          />
+        )}
+
+        <div className={`ws-stage ${chatting ? 'chatting' : 'home'}`} ref={stageRef} hidden={Boolean(view)}>
+          <div
+            className="ws-scroll"
+            ref={logRef}
+            tabIndex={chatting ? 0 : undefined}
+            role={chatting ? 'log' : undefined}
+            aria-label={chatting ? 'Conversation' : undefined}
+            aria-live="polite"
+          >
+            <div className="ws-column">
+              {chatting ? messages.map((message) => <Message key={message.id} {...message} />) : (
+                <div className="ws-home">
+                  <h1>Hi, {nickname.trim() || demoUser.first}!<span>How can I assist you today?</span></h1>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="ws-dock">
+            <div className="ws-column">
+              {notice && <p className="ws-notice" role="status">{notice}</p>}
+
+              <div className="ws-box">
+                <div className="ws-boxhead">
+                  <Popover
+                    label={`Model: ${model.label}`}
+                    trigger={<><Mark width="20" height="16" />{model.label}<Icon name="chevron" /></>}
+                  >
+                    {(close) => models.map((item) => (
+                      <button key={item.id} type="button" className="ws-option" aria-pressed={model.id === item.id} onClick={() => { setModel(item); close(); }}>
+                        <span><b>{item.label}</b><small>{item.note}</small></span>
+                        {model.id === item.id && <Icon name="check" />}
+                      </button>
+                    ))}
+                  </Popover>
+                  <span className="ws-grow" />
+                  {TOGGLES.map(([name, icon]) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className="ws-ghost"
+                      aria-label={name}
+                      title={name}
+                      aria-pressed={modes.includes(name)}
+                      onClick={() => toggleMode(name)}
+                    >
+                      <Icon name={icon} /><span>{name}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="ws-ghost"
+                    aria-label={before === null ? 'Improve Prompt' : 'Undo improvement'}
+                    title={before === null ? 'Improve Prompt' : 'Undo improvement'}
+                    disabled={!text.trim() || Boolean(command)}
+                    onClick={improve}
+                  >
+                    <Icon name="wand" /><span>{before === null ? 'Improve' : 'Undo'}</span>
+                  </button>
+                </div>
+
+                <form className="ws-composer" onSubmit={submit}>
+                  {menu.length > 0 && (
+                    <div className="ws-menu" role="listbox" aria-label={command[1] === '/' ? 'Prompts' : 'Models'}>
+                      {menu.map((item, i) => (
+                        <button key={item.label} type="button" role="option" aria-selected={i === pointed} className="ws-option" onClick={item.run}>
+                          <span><b>{item.label}</b><small>{item.note}</small></span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {attachments.files.length > 0 && (
+                    <ul className="ws-files">
+                      {attachments.files.map((file) => (
+                        <li key={file.id}>
+                          {file.kind === 'image' ? <img src={file.url} alt="" /> : <Icon name={file.kind === 'audio' ? 'mic' : 'doc'} />}
+                          <span>{file.name}</span>
+                          {file.kind === 'audio' && <audio controls src={file.url} aria-label={`Play ${file.name}`} />}
+                          <button type="button" aria-label={`Remove ${file.name}`} onClick={() => attachments.remove(file.id)}><Icon name="close" /></button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <label className="sr-only" htmlFor="ws-message">Message Neonic</label>
+                  <textarea
+                    ref={inputRef}
+                    id="ws-message"
+                    rows="2"
+                    maxLength="1000"
+                    placeholder={project ? `Ask about ${project.name}…` : 'Type / for prompts, @ for models'}
+                    value={text}
+                    onChange={(event) => { setText(event.target.value); setBefore(null); setPointed(0); }}
+                    onKeyDown={onKeyDown}
+                  />
+                  <div className="ws-tools">
+                    <button type="button" className="icon-btn" aria-label="Attach a file" title="Attach a file" onClick={() => fileRef.current.click()}><Icon name="clip" /></button>
+                    <span className="ws-grow" />
+                    <button
+                      type="button"
+                      className={`icon-btn ws-record${recorder.recording ? ' on' : ''}`}
+                      aria-label={recorder.recording ? 'Stop recording' : 'Record a voice memo'}
+                      title={recorder.recording ? 'Stop recording' : 'Record a voice memo'}
+                      onClick={recorder.toggle}
+                    >
+                      <Icon name={recorder.recording ? 'stop' : 'mic'} />
+                      {recorder.recording && <span>{clock(recorder.seconds)}</span>}
+                    </button>
+                    <button className="ws-send" type="submit" aria-label="Send message" disabled={!canSend}><Icon name="up" /></button>
+                  </div>
+                </form>
+              </div>
+
+              <p className="ws-note">AI can make mistakes. Please double-check responses. Replies in this preview are scripted.</p>
+            </div>
+          </div>
+
+          {!chatting && (
+            <div className="ws-shelf">
+              <div className="ws-column">
+                <div className="ws-cards">
+                  <div className="ws-card">
+                    <UploadArt />
+                    <button type="button" onClick={() => imageRef.current.click()}>Upload images</button>
+                    <p>Add pictures to your message, or drop them here</p>
+                  </div>
+                  <div className="ws-card">
+                    <GenerateArt />
+                    <button type="button" onClick={() => fill('Generate an image of ')}>Generate images</button>
+                    <p>Describe an idea and turn it into a picture</p>
+                  </div>
+                  <div className="ws-card">
+                    <FilesArt />
+                    <button type="button" onClick={() => fileRef.current.click()}>Upload files</button>
+                    <p>Work with spreadsheets, PDFs and documents</p>
+                  </div>
+                  <div className="ws-card">
+                    <VoiceArt recording={recorder.recording} />
+                    <span className="ws-mic" aria-hidden="true"><Icon name={recorder.recording ? 'stop' : 'mic'} /></span>
+                    <button type="button" onClick={recorder.toggle}>
+                      {recorder.recording ? `Stop recording ${clock(recorder.seconds)}` : 'Voice Memo'}
+                    </button>
+                    <p>Record a memo, or <button type="button" className="ws-inline" onClick={() => audioRef.current.click()}>upload audio</button></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <input ref={imageRef} data-kind="image" type="file" accept="image/*" multiple hidden onChange={pick} />
+        <input ref={fileRef} data-kind="file" type="file" accept="image/*,audio/*,.csv,.pdf,.doc,.docx,.txt,.md,.json,.xlsx,.pptx" multiple hidden onChange={pick} />
+        <input ref={audioRef} data-kind="audio" type="file" accept="audio/*" hidden onChange={pick} />
+      </main>
+      {tips.tip && <TipCard key={tips.tip} id={tips.tip} onClose={tips.close} />}
+    </div>
+  );
+}
