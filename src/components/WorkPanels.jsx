@@ -6,7 +6,8 @@ import { Brainstorm, GroupChat, Workspaces } from './TeamPanels.jsx';
 import VoiceAgents from './VoiceAgents.jsx';
 import Workflows from './Workflows.jsx';
 import { replyFor } from '../lib/reply.js';
-import { integrations, library, models } from '../data/workspace.js';
+import Integrations from './Integrations.jsx';
+import { library, models } from '../data/workspace.js';
 
 /*
  * The pages behind the Work section. Everything shown comes from what is saved in this browser;
@@ -16,25 +17,6 @@ import { integrations, library, models } from '../data/workspace.js';
 const when = (time) => new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const sent = (chat) => chat.messages.filter((message) => message.role === 'user');
-
-function Integrations() {
-  const [asked, setAsked] = useState('');
-  return (
-    <Page title="Integrations" note="Connect Neonic to the tools you already use. None of these can be connected in this preview.">
-      {asked && <p className="ws-notice" role="status">Connecting {asked} isn’t available yet.</p>}
-      <ul className="ws-tiles">
-        {integrations.map((item) => (
-          <li key={item.name} className="ws-tile">
-            <span className="ws-tile-icon"><Icon name={item.icon} /></span>
-            <b>{item.name}</b>
-            <p>{item.use}</p>
-            <button type="button" className="ws-pill" aria-label={`Connect ${item.name}`} onClick={() => setAsked(item.name)}>Connect</button>
-          </li>
-        ))}
-      </ul>
-    </Page>
-  );
-}
 
 function Activity({ chats, projects, onOpenChat }) {
   const events = [

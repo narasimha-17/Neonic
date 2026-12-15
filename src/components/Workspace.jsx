@@ -651,6 +651,8 @@ export default function Workspace() {
             setAgents={setAgents}
             workflows={saved.workflows.filter(inWorkspace(workspaceId))}
             setWorkflows={setWorkflows}
+            connections={saved.connections}
+            setConnections={saved.setConnections}
             agentId={agentId}
             onAgent={setAgentId}
             onTemplate={createAgent}

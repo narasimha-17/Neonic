@@ -5,7 +5,9 @@ import CodeBlock from './CodeBlock.jsx';
 import Plans from './Plans.jsx';
 import { setTheme, useDark } from './ThemeToggle.jsx';
 import { SETTINGS_KEY, names } from '../hooks/useSettings.js';
-import { demoUser, integrations, models } from '../data/workspace.js';
+import { demoUser, models } from '../data/workspace.js';
+import { integrations } from '../data/integrations.js';
+import { logoUrl } from '../lib/logos.js';
 
 const MAX_PHOTO = 10 * 1024 * 1024;
 const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -287,13 +289,15 @@ function Wellbeing({ settings, update }) {
   );
 }
 
-function Plugins({ onIntegrations }) {
+function Plugins({ saved, onIntegrations }) {
+  const mine = saved.connections.map((entry) => integrations.find((item) => item.id === entry.id)).filter(Boolean);
   return (
     <>
       <h3>Plugins</h3>
-      <p className="st-lead">Services Neonic is designed to work with. None of them can be connected in this preview.</p>
-      {integrations.map((item) => (
-        <Row key={item.name} label={<><Icon name={item.icon} />{item.name}</>} note={item.use}><span className="st-tag">Not connected</span></Row>
+      <p className="st-lead">Services marked as connected on this device. This is a preview: nothing is sent to them.</p>
+      {!mine.length && <p className="st-lead">None yet. Open Integrations to see the {integrations.length} services Neonic is designed to work with.</p>}
+      {mine.map((item) => (
+        <Row key={item.id} label={<>{logoUrl(item.id) ? <img className="st-logo" src={logoUrl(item.id)} alt="" /> : <Icon name="plug" />}{item.name}</>} note={item.use}><span className="st-tag on">Connected</span></Row>
       ))}
       <button type="button" className="ws-pill st-after" onClick={onIntegrations}>Open Integrations</button>
     </>

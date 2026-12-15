@@ -18,7 +18,7 @@ npm run preview   # serve the built files locally
 | `app.html`, `src/components/Workspace.jsx` | The workspace that opens after the demo sign-in |
 | `src/data/workspace.js` | Demo user, sidebar sections and features, projects, model names (Quark, Pico), prompt library |
 | `src/workspace.css` | Workspace styling |
-| `src/components/WorkPanels.jsx` | Integrations, Activity, Insights, Sessions, Shared context, Compare responses |
+| `src/components/WorkPanels.jsx` | Activity, Insights, Sessions, Shared context, Compare responses |
 | `src/components/TeamPanels.jsx` | Group chat, Brainstorm, Workspaces |
 | `src/data/languages.js`, `src/data/regional.js`, `src/data/telugu.js` | Genie’s example lines in Hindi, Tamil, Kannada, Malayalam, Marathi, Odia and Telugu, each with regional styles. Needs review by native speakers |
 | `src/components/VoiceAgents.jsx`, `src/lib/agent.js` | Genie, the voice agent: templates, editor and a test call spoken by the browser. No phone line or AI model yet |
@@ -33,6 +33,7 @@ npm run preview   # serve the built files locally
 | `api/chat.js`, `src/lib/chat.js` | The workspace chat’s real replies: a Vercel function holds the key and calls the API; the page shows what comes back |
 | `src/lib/reply.js` | Scripted replies, used where `/api/chat` doesn’t exist (such as local development) |
 | `src/lib/title.js` | Names a chat from its first real message (“Plan a 5 day trip to Lisbon”), on this device, with no request to the model. A temporary chat (the dashed chat icon at the top right) is never saved to Recent chats |
+| `src/components/Integrations.jsx`, `src/data/integrations.js`, `src/assets/logos/` | The Integrations page: 78 services with their logos, search, categories and a connect form for what each would ask for. **Preview only**: connecting marks a service as connected in this browser; typed credentials are never read, kept or sent |
 | `src/lib/streams.js` | Hero ribbon artwork |
 | `src/lib/aurora.js` | Animated waves behind the login card |
 | `src/styles.css` | Styling. Light and dark theme colours are at the top |
@@ -50,3 +51,7 @@ npm run preview   # serve the built files locally
 - Quark and Pico are names in a menu only. No model is connected to either, and their descriptions are placeholders.
 - Privacy Policy and Terms are drafts and need review (`src/components/LegalPage.jsx`).
 - The prices are proposed. Decide run and AI usage allowances, add payments, and enforce the plan limits (nothing enforces them now).
+
+## Logo credits
+
+The service logos in `src/assets/logos/` are trademarks of their owners and are shown only to identify each service; Neonic is not affiliated with or endorsed by them. Most are the official marks from [Simple Icons](https://simpleicons.org) (CC0), drawn in each brand's own colour. Slack, Microsoft Teams, Salesforce, OneDrive, Amazon S3, LinkedIn and OpenAI come from Wikimedia Commons. To add a service, add a row in `src/data/integrations.js` and a logo named after its `id`.

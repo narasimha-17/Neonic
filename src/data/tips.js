@@ -401,7 +401,7 @@ export const tips = {
         points: [
           ['share', 'Shared context: your role and goals, saved as you type. Replies don’t use it yet'],
           ['columns', 'Compare responses: one prompt, Quark and Pico side by side. Both show the same scripted reply for now'],
-          ['plug', 'Integrations lists Drive, Gmail, Calendar, Slack, GitHub and Notion. None connects yet']
+          ['plug', 'Integrations shows 78 services with their logos, a search and categories. Connecting only marks one as connected here: nothing is sent yet']
         ],
         talk: [
           ['you', 'I’m a second-year student'],

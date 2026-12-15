@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { DEMO_VERSION, demoChat } from '../data/demoChat.js';
 
 const KEY = 'neonic-workspace';
-const EMPTY = { projects: [], chats: [], context: '', groups: [], ideas: [], topic: '', workspaces: [], workspaceId: null, agents: [], workflows: [], demoVersion: 0 };
+const EMPTY = { projects: [], chats: [], context: '', groups: [], ideas: [], topic: '', workspaces: [], workspaceId: null, agents: [], workflows: [], connections: [], demoVersion: 0 };
 
 /*
  * The demo chat is added once; deleting it is final. A newer version of it arrives once too, in
@@ -41,6 +41,7 @@ export default function useSaved() {
     setWorkspaces: change('workspaces'),
     setAgents: change('agents'),
     setWorkflows: change('workflows'),
+    setConnections: change('connections'),
     setWorkspaceId: change('workspaceId')
   };
 }

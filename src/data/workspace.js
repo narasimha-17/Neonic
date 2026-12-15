@@ -160,16 +160,6 @@ export const sections = [
   }
 ];
 
-/* Shown on the Integrations page. None of them is connected. */
-export const integrations = [
-  { name: 'Google Drive', icon: 'folder', use: 'Ask about your documents' },
-  { name: 'Gmail', icon: 'mail', use: 'Summarise and draft email' },
-  { name: 'Google Calendar', icon: 'clock', use: 'Plan around your week' },
-  { name: 'Slack', icon: 'chat', use: 'Catch up on conversations' },
-  { name: 'GitHub', icon: 'github', use: 'Work with your repositories' },
-  { name: 'Notion', icon: 'doc', use: 'Search your notes' }
-];
-
 /* Questions that help when a brainstorm stalls. */
 export const thinkingPrompts = [
   'What would the simplest version look like?',

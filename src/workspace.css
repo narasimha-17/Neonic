@@ -612,3 +612,56 @@ img.ws-avatar { object-fit: cover; }
   .ws-controls b { display: none; }
   .ws-tools .icon-btn { width: 34px; }
 }
+
+/* Integrations: a search, category chips and a grid of services, each with its own logo. */
+.ws-int-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+.ws-int-search { display: flex; flex: 1 1 260px; align-items: center; gap: 8px; max-width: 420px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--faint); }
+.ws-int-search:focus-within { border-color: var(--sky); }
+.ws-int-search .icon { width: 17px; height: 17px; flex: none; }
+.ws-int-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font-size: 14px; outline: none; }
+.ws-int-count { font-size: 13px; color: var(--faint); }
+.ws-int-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.ws-int-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); font-size: 13px; font-weight: 550; color: var(--muted); }
+.ws-int-chips button:hover { background: var(--surface-2); color: var(--text); }
+.ws-int-chips button[aria-pressed="true"] { border-color: transparent; background: var(--text); color: var(--bg); }
+.ws-int-chips small { font-size: 11.5px; opacity: .7; }
+.ws-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; list-style: none; }
+.ws-app { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 4px 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); transition: border-color .2s, box-shadow .25s; }
+.ws-app:hover { border-color: var(--line-2); box-shadow: 0 16px 32px -26px var(--shadow); }
+.ws-app.on { border-color: rgba(42, 167, 122, .45); }
+.ws-app-text { display: flex; flex-direction: column; min-width: 0; }
+.ws-app-text b { overflow: hidden; font-size: 14.5px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.ws-app-text small { font-size: 12px; color: var(--faint); }
+.ws-app-text p { margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.ws-app-end { display: flex; grid-column: 1 / -1; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.ws-app-on { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12.5px; font-weight: 550; color: var(--green); }
+.ws-app-on::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+/* Brand logos are drawn for a light background, so their tile stays white in the dark theme too. */
+.ws-brandlogo { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(0, 0, 0, .09); border-radius: 12px; background: #fff; color: #3b3b46; }
+.ws-brandlogo img { width: 28px; height: 28px; object-fit: contain; }
+.ws-brandlogo .icon { width: 22px; height: 22px; }
+.ws-brandlogo.large { width: 56px; height: 56px; border-radius: 16px; }
+.ws-brandlogo.large img { width: 36px; height: 36px; }
+.ws-int-legal { margin-top: 22px; font-size: 12px; line-height: 1.5; color: var(--faint); }
+.st-logo { width: 18px; height: 18px; object-fit: contain; }
+
+.ws-int-dialog { width: min(460px, 100% - 32px); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line-2); border-radius: 22px; background: var(--panel); color: var(--text); }
+.ws-int-dialog::backdrop { background: rgba(3, 4, 12, .6); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.ws-int-dialog[open] { animation: rise .3s var(--ease); }
+.ws-int-dialog form { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 24px; }
+.ws-int-dialog header { display: flex; align-items: center; gap: 14px; padding-right: 36px; }
+.ws-int-dialog h2 { font-size: 1.15rem; }
+.ws-int-dialog header p { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.ws-int-close { position: absolute; right: 12px; top: 12px; }
+.ws-int-preview { display: flex; gap: 10px; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 12px; background: var(--surface-2); font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.ws-int-preview .icon { flex: none; width: 17px; height: 17px; margin-top: 1px; }
+.ws-int-preview b { color: var(--text); }
+.ws-int-dialog fieldset { display: flex; flex-direction: column; gap: 10px; min-width: 0; border: 0; }
+.ws-int-dialog legend { margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.ws-int-dialog label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
+.ws-int-dialog input { min-height: 40px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg); color: var(--text); font-size: 14px; }
+.ws-int-dialog input:focus { border-color: var(--sky); outline: none; }
+.ws-int-oauth, .ws-int-when { font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.ws-int-when { color: var(--green); }
+.ws-int-dialog footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+@media (max-width: 700px) { .ws-apps { grid-template-columns: minmax(0, 1fr); } .ws-int-search { max-width: none; } }
