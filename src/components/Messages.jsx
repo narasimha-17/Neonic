@@ -14,13 +14,13 @@ import { toMarkdown } from '../lib/markdown.js';
 const INLINE = /`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|\*\*(.+?)\*\*|__(.+?)__|~~(.+?)~~|\*(?![\s*])(.+?)(?<![\s*])\*|\b_(?![\s_])(.+?)(?<![\s_])_\b|(https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"])/g;
 const SAFE = /^(https?:|mailto:)/i;
 
-/* Plain words. With `stream`, each fades in a little after the one before; new lines become breaks. */
-function leaf(text, ctx) {
+/* Plain words. `at` is where they start in the line, so keys stay unique beside formatting. With `stream`, each fades in a little after the one before; new lines become breaks. */
+function leaf(text, ctx, at) {
   return text.split('\n').flatMap((line, row) => [
-    ...(row ? [<br key={`br${row}`} />] : []),
+    ...(row ? [<br key={`br${at}-${row}`} />] : []),
     ...(ctx.stream
       ? line.split(/(\s+)/).map((token, i) => (token.trim()
-        ? <span key={`${row}-${i}`} className="word" style={{ animationDelay: `${Math.min(ctx.word++ * 22, 700)}ms` }}>{token}</span>
+        ? <span key={`${at}-${row}-${i}`} className="word" style={{ animationDelay: `${Math.min(ctx.word++ * 22, 700)}ms` }}>{token}</span>
         : token))
       : [line])
   ]);
@@ -30,7 +30,7 @@ function inline(text, ctx) {
   const out = [];
   let last = 0;
   for (const match of text.matchAll(INLINE)) {
-    if (match.index > last) out.push(...leaf(text.slice(last, match.index), ctx));
+    if (match.index > last) out.push(...leaf(text.slice(last, match.index), ctx, last));
     const [all, code, label, href, bold, bold2, strike, em, em2, bare] = match;
     const key = match.index;
     if (code) out.push(<code key={key}>{code}</code>);
@@ -41,7 +41,7 @@ function inline(text, ctx) {
     else out.push(<a key={key} href={bare} target="_blank" rel="noopener noreferrer">{bare}</a>);
     last = match.index + all.length;
   }
-  if (last < text.length) out.push(...leaf(text.slice(last), ctx));
+  if (last < text.length) out.push(...leaf(text.slice(last), ctx, last));
   return out;
 }
 

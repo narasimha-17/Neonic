@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Brand from './Brand.jsx';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import AppsMenu from './AppsMenu.jsx';
 import { navLinks } from '../data/content.js';
 
 export default function Header() {
@@ -50,6 +51,7 @@ export default function Header() {
           </div>
         </div>
 
+        <AppsMenu />
         <ThemeToggle />
         <button
           className="icon-btn nav-toggle"

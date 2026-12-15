@@ -10,6 +10,7 @@ import { autonomyAgents } from '../data/agents.js';
 import Brand, { Mark } from './Brand.jsx';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import AppsMenu from './AppsMenu.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
 import Settings from './Settings.jsx';
 import WorkPanel from './WorkPanels.jsx';
@@ -630,6 +631,7 @@ export default function Workspace() {
           <button type="button" className="icon-btn" aria-label={`Tips for ${section.label}`} title="Tips" onClick={tips.show}>
             <Icon name="bulb" />
           </button>
+          <AppsMenu />
           <ThemeToggle />
         </header>
 
