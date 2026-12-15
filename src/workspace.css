@@ -101,6 +101,12 @@
 .ws-main.ws-dragging { outline: 2px dashed var(--coral); outline-offset: -4px; }
 .ws-top { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 0 8px; }
 .ws-top .ws-ghost { font-weight: 550; color: var(--text); }
+/* The temporary-chat switch: just the dashed bubble. Quiet until it is on, then it gets a dashed edge too. */
+.ws-temp { border: 1px solid transparent; border-radius: 999px; }
+.ws-temp .icon { width: 20px; height: 20px; }
+.ws-temp[aria-pressed="true"] { border: 1px dashed var(--muted); color: var(--text); }
+.ws-temp:disabled { cursor: default; opacity: 1; }
+.ws-temp-note { max-width: 46ch; margin: 10px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--faint); }
 .ws-top .ws-ghost > .icon { width: 14px; height: 14px; color: var(--faint); }
 .ws-grow { flex: 1; }
 .ws-open { display: none; }

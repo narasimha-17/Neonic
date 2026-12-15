@@ -4,6 +4,7 @@ import useConversation from '../hooks/useConversation.js';
 import useSaved from '../hooks/useSaved.js';
 import useSettings, { names } from '../hooks/useSettings.js';
 import { answer } from '../lib/chat.js';
+import { titleFor, UNTITLED } from '../lib/title.js';
 import { library, models, sections } from '../data/workspace.js';
 import { autonomyAgents } from '../data/agents.js';
 import Brand, { Mark } from './Brand.jsx';
@@ -173,6 +174,8 @@ export default function Workspace() {
   const [projectId, setProjectId] = useState(null);
   const [naming, setNaming] = useState(null);
   const [current, setCurrent] = useState(null);
+  /* A temporary chat is never saved: it is not in Recent chats and is gone when you leave it. */
+  const [temporary, setTemporary] = useState(false);
   const [query, setQuery] = useState(null);
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -212,14 +215,16 @@ export default function Workspace() {
 
   useEffect(() => {
     if (!messages.length || current === null) return;
-    const title = messages.find((m) => m.role === 'user').text;
+    const named = titleFor(messages);
     setChats((list) => {
       const old = list.find((chat) => chat.id === current);
       /* Reopening a chat is not a change to it. */
       const updated = old && old.messages.length === messages.length ? old.updated : Date.now();
-      /* A chat keeps its name, and the demo stays a demo until you add to it. */
+      /* A chat is named from what is said in it, and keeps its name once it has a real one. Until then (only greetings so
+         far) it is "New chat" and is named as soon as there is a subject. The demo stays a demo until you add to it. */
+      const keep = old && old.untitled !== true;
       const demo = old?.demo && old.messages.length === messages.length;
-      const entry = { id: current, title: old?.title ?? title, projectId, workspaceId: old ? old.workspaceId : workspaceId, messages, updated, ...(demo && { demo }) };
+      const entry = { id: current, title: keep ? old.title : (named ?? UNTITLED), ...(!keep && !named && { untitled: true }), projectId, workspaceId: old ? old.workspaceId : workspaceId, messages, updated, ...(demo && { demo }) };
       return old ? list.map((chat) => (chat.id === current ? entry : chat)) : [entry, ...list].slice(0, 60);
     });
   }, [messages]);
@@ -258,7 +263,7 @@ export default function Workspace() {
   const ask = (prompt) => {
     const names = attachments.files.map((file) => file.name).join(', ') || undefined;
     const question = prompt || 'Here is a file.';
-    if (!chatting) setCurrent(Date.now());
+    if (!chatting && !temporary) setCurrent(Date.now());
     send(question, answer(question, names, modes), names, { modes });
     setText('');
     setBefore(null);
@@ -308,6 +313,7 @@ export default function Workspace() {
     setView(null);
     clear();
     setCurrent(null);
+    setTemporary(false);
     attachments.clear();
     setText('');
     setBefore(null);
@@ -335,6 +341,7 @@ export default function Workspace() {
   const openChat = (chat) => {
     setView(null);
     load(chat.messages);
+    setTemporary(false);
     setCurrent(chat.id);
     setProjectId(chat.projectId);
     setDrawer(false);
@@ -607,6 +614,19 @@ export default function Workspace() {
             <Icon name="panelOpen" />
           </button>
           <span className="ws-grow" />
+          {!view && (!chatting || temporary) && (
+            <button
+              type="button"
+              className="icon-btn ws-temp"
+              aria-label="Temporary chat"
+              aria-pressed={temporary}
+              disabled={chatting}
+              title={chatting ? 'Temporary chat: not being saved. Start a new chat to leave it.' : 'Temporary chat: not saved to your history'}
+              onClick={() => { setTemporary((on) => !on); setCurrent(null); }}
+            >
+              <Icon name="ghost" />
+            </button>
+          )}
           <button type="button" className="icon-btn" aria-label={`Tips for ${section.label}`} title="Tips" onClick={tips.show}>
             <Icon name="bulb" />
           </button>
@@ -667,7 +687,14 @@ export default function Workspace() {
                 </ChatContext.Provider>
               ) : (
                 <div className="ws-home">
-                  <h1>{settings.greet ? `Hi, ${call}!` : 'Hi there!'}<span>How can I assist you today?</span></h1>
+                  {temporary ? (
+                    <>
+                      <h1>Temporary chat<span>Nothing here is kept.</span></h1>
+                      <p className="ws-temp-note">This chat won’t appear in Recent chats, and it is cleared when you leave it or reload the page.</p>
+                    </>
+                  ) : (
+                    <h1>{settings.greet ? `Hi, ${call}!` : 'Hi there!'}<span>How can I assist you today?</span></h1>
+                  )}
                 </div>
               )}
             </div>

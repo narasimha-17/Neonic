@@ -58,6 +58,8 @@ const PATHS = {
   doc: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 13h6M9 17h4" />,
   tasks: <path d="m4 6 1.5 1.5L8.5 4.5M4 14l1.5 1.5 3-3M12 6h8M12 14h8M4 20h16" />,
   chat: <path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H10l-5 4v-4.5A3 3 0 0 1 4 14V6Z" />,
+  /* The same bubble, dashed: a chat that is not kept. */
+  ghost: <path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H10l-5 4v-4.5A3 3 0 0 1 4 14V6Z" strokeDasharray="2.6 2.6" />,
   layers: <path d="m12 3 9 5-9 5-9-5 9-5ZM3 13l9 5 9-5" />,
   bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
   shape: <><circle cx="7" cy="7" r="3.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><path d="m7 13.5 4 7H3l4-7ZM17 14v7M13.5 17.5h7" /></>,

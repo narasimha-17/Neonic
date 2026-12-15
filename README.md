@@ -32,6 +32,7 @@ npm run preview   # serve the built files locally
 | `src/hooks/useSaved.js` | What the workspace saves in the browser. Replace with server calls when accounts exist |
 | `api/chat.js`, `src/lib/chat.js` | The workspace chat’s real replies: a Vercel function holds the key and calls the API; the page shows what comes back |
 | `src/lib/reply.js` | Scripted replies, used where `/api/chat` doesn’t exist (such as local development) |
+| `src/lib/title.js` | Names a chat from its first real message (“Plan a 5 day trip to Lisbon”), on this device, with no request to the model. A temporary chat (the dashed chat icon at the top right) is never saved to Recent chats |
 | `src/lib/streams.js` | Hero ribbon artwork |
 | `src/lib/aurora.js` | Animated waves behind the login card |
 | `src/styles.css` | Styling. Light and dark theme colours are at the top |
