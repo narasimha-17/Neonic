@@ -15,6 +15,7 @@ import WorkPanel from './WorkPanels.jsx';
 import TipCard, { useTips } from './TipCard.jsx';
 import Tour from './Tour.jsx';
 import { Message } from './Messages.jsx';
+import { ChatContext } from './ChatContext.js';
 import { FilesArt, GenerateArt, ImageLogo, SECTION_LOGOS, UploadArt, VoiceArt } from './WorkspaceArt.jsx';
 import '../workspace.css';
 
@@ -262,6 +263,13 @@ export default function Workspace() {
     setText('');
     setBefore(null);
     attachments.clear();
+  };
+
+  /* Editing a message rewinds the chat to it and asks again, keeping its file and modes. */
+  const editMessage = (id, next) => {
+    const old = messages.find((message) => message.id === id);
+    if (!old) return;
+    send(next, answer(next, old.file, old.modes ?? []), old.file, { modes: old.modes, from: id });
   };
 
   const submit = (event) => {
@@ -653,7 +661,11 @@ export default function Workspace() {
             aria-live="polite"
           >
             <div className="ws-column">
-              {chatting ? messages.map((message) => <Message key={message.id} {...message} />) : (
+              {chatting ? (
+                <ChatContext.Provider value={{ actions: true, edit: editMessage, enterSends }}>
+                  {messages.map((message) => <Message key={message.id} {...message} />)}
+                </ChatContext.Provider>
+              ) : (
                 <div className="ws-home">
                   <h1>{settings.greet ? `Hi, ${call}!` : 'Hi there!'}<span>How can I assist you today?</span></h1>
                 </div>

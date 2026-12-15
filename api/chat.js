@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   }
 
   const API_URL =
-    process.env.NeonicAPIURL ||
+    process.env.Neonic_API_URL ||
     "https://api.agentosys.in/chat";
 
   const API_KEY = process.env.AGNOCODE_API_KEY;
@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   if (!API_KEY) {
     return res.status(500).json({
       success: false,
-      error: "Agnocode API key is not configured"
+      error: "Neonic API key is not configured"
     });
   }
 
@@ -47,7 +47,7 @@ export default async function handler(req, res) {
       .json(parseResponse(data));
 
   } catch (error) {
-    console.error("Agnocode connection error:", error.message);
+    console.error("Neonic connection error:", error.message);
 
     return res.status(502).json({
       success: false,

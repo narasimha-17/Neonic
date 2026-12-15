@@ -1,22 +1,71 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import CodeBlock from './CodeBlock.jsx';
+import CopyButton from './CopyButton.jsx';
 import SampleImage from './SampleImage.jsx';
 import { Mark } from './Brand.jsx';
+import { useChat } from './ChatContext.js';
+import { toMarkdown } from '../lib/markdown.js';
 
-/* Renders **bold** and `code`. With `stream`, words fade in one by one. */
-function rich(text, stream) {
-  let word = 0;
-  const words = (part) => (stream
-    ? part.split(/(\s+)/).map((token, i) => (token.trim()
-      ? <span key={i} className="word" style={{ animationDelay: `${Math.min(word++ * 22, 700)}ms` }}>{token}</span>
-      : token))
-    : part);
+/*
+ * Inline Markdown: `code`, [links](https://…), **bold**, __bold__, ~~struck~~, *italic*, _italic_ and bare
+ * web addresses. Only web and mail links are made clickable.
+ */
+const INLINE = /`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|\*\*(.+?)\*\*|__(.+?)__|~~(.+?)~~|\*(?![\s*])(.+?)(?<![\s*])\*|\b_(?![\s_])(.+?)(?<![\s_])_\b|(https?:\/\/[^\s<]*[^\s<.,;:!?)\]'"])/g;
+const SAFE = /^(https?:|mailto:)/i;
 
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/).filter(Boolean).map((part, i) => {
-    if (part.startsWith('**')) return <strong key={i}>{words(part.slice(2, -2))}</strong>;
-    if (part.startsWith('`')) return <code key={i}>{words(part.slice(1, -1))}</code>;
-    return <span key={i}>{words(part)}</span>;
-  });
+/* Plain words. With `stream`, each fades in a little after the one before; new lines become breaks. */
+function leaf(text, ctx) {
+  return text.split('\n').flatMap((line, row) => [
+    ...(row ? [<br key={`br${row}`} />] : []),
+    ...(ctx.stream
+      ? line.split(/(\s+)/).map((token, i) => (token.trim()
+        ? <span key={`${row}-${i}`} className="word" style={{ animationDelay: `${Math.min(ctx.word++ * 22, 700)}ms` }}>{token}</span>
+        : token))
+      : [line])
+  ]);
+}
+
+function inline(text, ctx) {
+  const out = [];
+  let last = 0;
+  for (const match of text.matchAll(INLINE)) {
+    if (match.index > last) out.push(...leaf(text.slice(last, match.index), ctx));
+    const [all, code, label, href, bold, bold2, strike, em, em2, bare] = match;
+    const key = match.index;
+    if (code) out.push(<code key={key}>{code}</code>);
+    else if (label) out.push(SAFE.test(href) ? <a key={key} href={href} target="_blank" rel="noopener noreferrer">{inline(label, ctx)}</a> : all);
+    else if (bold || bold2) out.push(<strong key={key}>{inline(bold || bold2, ctx)}</strong>);
+    else if (strike) out.push(<del key={key}>{inline(strike, ctx)}</del>);
+    else if (em || em2) out.push(<em key={key}>{inline(em || em2, ctx)}</em>);
+    else out.push(<a key={key} href={bare} target="_blank" rel="noopener noreferrer">{bare}</a>);
+    last = match.index + all.length;
+  }
+  if (last < text.length) out.push(...leaf(text.slice(last), ctx));
+  return out;
+}
+
+const rich = (text, stream) => inline(text, { stream, word: 0 });
+
+const TASK = /^\[( |x|X)\]\s+/;
+
+function List({ block, stream }) {
+  const Tag = block.type;
+  return (
+    <Tag className="md-list" {...(block.type === 'ol' && block.start ? { start: block.start } : {})}>
+      {block.items.map((item, i) => {
+        const text = typeof item === 'string' ? item : item.text;
+        const task = TASK.exec(text);
+        return (
+          <li key={i} className={task ? 'task' : undefined}>
+            {task && <span className={`box${task[1] === ' ' ? '' : ' on'}`} role="img" aria-label={task[1] === ' ' ? 'Not done' : 'Done'}>{task[1] !== ' ' && <Icon name="check" />}</span>}
+            {rich(task ? text.slice(task[0].length) : text, stream)}
+            {typeof item !== 'string' && item.sub.map((inner, j) => <List key={j} block={inner} stream={stream} />)}
+          </li>
+        );
+      })}
+    </Tag>
+  );
 }
 
 function Block({ block, stream, enter }) {
@@ -24,11 +73,17 @@ function Block({ block, stream, enter }) {
   switch (block.type) {
     case 'p':
       return <p className={cls('')}>{rich(block.text, stream)}</p>;
-    case 'ul':
-    case 'ol': {
-      const List = block.type;
-      return <List className={cls('')}>{block.items.map((item) => <li key={item}>{rich(item)}</li>)}</List>;
+    case 'h': {
+      const Tag = `h${Math.min((block.level || 2) + 1, 6)}`;
+      return <Tag className={cls(`md-h md-h${Math.min(block.level || 2, 4)}`)}>{rich(block.text, stream)}</Tag>;
     }
+    case 'quote':
+      return <blockquote className={cls('md-quote')}>{rich(block.text, stream)}</blockquote>;
+    case 'hr':
+      return <hr className={cls('md-rule')} />;
+    case 'ul':
+    case 'ol':
+      return <div className={cls('md-lists')}><List block={block} stream={stream} /></div>;
     case 'think':
       return (
         <details className={cls('think')} open>
@@ -50,8 +105,8 @@ function Block({ block, stream, enter }) {
       return (
         <div className={cls('table')}>
           <table>
-            <thead><tr>{block.head.map((cell) => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
-            <tbody>{block.rows.map((row) => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{rich(cell)}</td>)}</tr>)}</tbody>
+            <thead><tr>{block.head.map((cell, i) => <th key={i} scope="col" style={{ textAlign: block.align?.[i] }}>{rich(cell)}</th>)}</tr></thead>
+            <tbody>{block.rows.map((row, r) => <tr key={r}>{row.map((cell, i) => <td key={i} style={{ textAlign: block.align?.[i] }}>{rich(cell)}</td>)}</tr>)}</tbody>
           </table>
         </div>
       );
@@ -81,17 +136,81 @@ function Block({ block, stream, enter }) {
   }
 }
 
-export function UserMessage({ text, file, modes }) {
+/* Your own message turned into a box to change it in. */
+function Editor({ initial, onSend, onCancel }) {
+  const { enterSends } = useChat();
+  const [text, setText] = useState(initial);
+  const box = useRef(null);
+  const field = useId();
+
+  useLayoutEffect(() => {
+    const input = box.current;
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(input.scrollHeight, 260)}px`;
+  }, [text]);
+
+  useEffect(() => {
+    const input = box.current;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, []);
+
+  const ready = Boolean(text.trim());
+  const send = () => { if (ready) onSend(text.trim()); };
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); onCancel(); return; }
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+    const modified = event.ctrlKey || event.metaKey;
+    if (enterSends ? !event.shiftKey : modified) { event.preventDefault(); send(); }
+  };
+
   return (
-    <div className="msg msg-user">
+    <form className="msg-edit" onSubmit={(event) => { event.preventDefault(); send(); }}>
+      <label className="sr-only" htmlFor={field}>Edit your message</label>
+      <textarea ref={box} id={field} rows="2" maxLength="1000" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={onKeyDown} />
+      <div className="msg-edit-bar">
+        <small>{enterSends ? 'Enter to send · Esc to cancel' : 'Ctrl+Enter to send · Esc to cancel'}</small>
+        <button type="button" className="msg-btn" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="msg-btn strong" disabled={!ready}>Send</button>
+      </div>
+    </form>
+  );
+}
+
+export function UserMessage({ id, text, file, modes }) {
+  const { actions, edit } = useChat();
+  const [editing, setEditing] = useState(false);
+
+  return (
+    <div className={`msg msg-user${editing ? ' editing' : ''}`}>
       {file && <span className="attachment"><Icon name="doc" />{file}</span>}
-      <p>{text}</p>
-      {modes?.length > 0 && <small className="msg-modes">{modes.join(' · ')}</small>}
+      {editing ? (
+        <Editor
+          initial={text}
+          onCancel={() => setEditing(false)}
+          onSend={(next) => { setEditing(false); edit(id, next); }}
+        />
+      ) : (
+        <>
+          <p>{text}</p>
+          {modes?.length > 0 && <small className="msg-modes">{modes.join(' · ')}</small>}
+          {actions && (
+            <div className="msg-actions" role="group" aria-label="Message actions">
+              <CopyButton text={text} className="msg-act" />
+              {edit && <button type="button" className="msg-act" aria-label="Edit message" title="Edit message" onClick={() => setEditing(true)}><Icon name="pen" /></button>}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
 
 export function AssistantMessage({ blocks, shown = blocks.length, typing = false, stream = false }) {
+  const { actions } = useChat();
+  const done = !typing && shown >= blocks.length && blocks.length > 0;
+
   return (
     <div className="msg msg-ai">
       <Mark width="28" height="22" />
@@ -100,6 +219,11 @@ export function AssistantMessage({ blocks, shown = blocks.length, typing = false
         {blocks.slice(0, shown).map((block, i) => (
           <Block key={i} block={block} stream={stream} enter={stream} />
         ))}
+        {actions && done && (
+          <div className="msg-actions" role="group" aria-label="Reply actions">
+            <CopyButton text={() => toMarkdown(blocks)} className="msg-act" label="Copy reply" />
+          </div>
+        )}
       </div>
     </div>
   );

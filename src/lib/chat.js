@@ -3,6 +3,7 @@
  * function doesn't exist, as in local development, the scripted replies are used instead.
  */
 import { exampleFor, replyFor } from './reply.js';
+import { toBlocks } from './markdown.js';
 
 /* The API doesn't say what it answers with, so these names are tried in turn. */
 const REPLY_KEYS = ['response', 'reply', 'answer', 'content', 'message', 'output', 'text', 'data', 'result'];
@@ -15,34 +16,6 @@ export function textOf(data) {
     if (found) return found;
   }
   return '';
-}
-
-/* Turns the model's Markdown into the blocks a message is drawn from. */
-export function toBlocks(text) {
-  const parts = text.replace(/\r\n/g, '\n').split(/```([\w+#-]*)\n?([\s\S]*?)(?:```|$)/);
-  const blocks = [];
-  for (let i = 0; i < parts.length; i += 3) {
-    let open = null; /* the list or table being filled */
-    parts[i].split('\n').forEach((raw) => {
-      const line = raw.trim();
-      const bullet = /^[-*•]\s+(.*)/.exec(line);
-      const number = /^\d+[.)]\s+(.*)/.exec(line);
-      if (bullet || number) {
-        const type = bullet ? 'ul' : 'ol';
-        if (open?.type !== type) { open = { type, items: [] }; blocks.push(open); }
-        open.items.push((bullet || number)[1]);
-      } else if (line.startsWith('|')) {
-        const cells = line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
-        if (cells.every((cell) => /^:?-+:?$/.test(cell))) return;
-        if (open?.type !== 'table') { open = { type: 'table', head: cells, rows: [] }; blocks.push(open); } else open.rows.push(cells);
-      } else {
-        open = null;
-        if (line) blocks.push({ type: 'p', text: /^#{1,6}\s/.test(line) ? `**${line.replace(/^#+\s+/, '').replace(/\*\*/g, '')}**` : line });
-      }
-    });
-    if (i + 2 < parts.length) blocks.push({ type: 'code', lang: parts[i + 1] || 'code', code: parts[i + 2].replace(/\n$/, '') });
-  }
-  return blocks;
 }
 
 const note = (text) => ({ type: 'p', text });

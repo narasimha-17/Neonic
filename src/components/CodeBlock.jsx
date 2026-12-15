@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
-import Icon from './Icon.jsx';
+import CopyButton from './CopyButton.jsx';
 
 const KEYWORDS = {
   python: 'def|return|if|else|elif|for|in|is|None|True|False|import|from|class|not|and|or',
   javascript: 'function|return|let|const|var|if|else|new|for|of|await|async',
   sql: 'SELECT|FROM|JOIN|ON|WHERE|GROUP|BY|ORDER|LIMIT|AS|SUM|DESC'
 };
+const ALIASES = { js: 'javascript', jsx: 'javascript', ts: 'javascript', typescript: 'javascript', tsx: 'javascript', py: 'python' };
 const CLASSES = ['', 't-com', 't-str', 't-key', 't-num', 't-fn'];
 
-function highlight(code, lang) {
+function highlight(code, raw) {
+  const lang = ALIASES[raw] || raw;
   const comment = lang === 'python' ? '#[^\\n]*' : '//[^\\n]*';
   const pattern = new RegExp(
     `(${comment})|('(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*")|\\b(${KEYWORDS[lang] || 'return'})\\b|\\b(\\d+)\\b|\\b([A-Za-z_]\\w*)(?=\\()`,
@@ -27,30 +28,14 @@ function highlight(code, lang) {
 }
 
 export default function CodeBlock({ lang, code, className }) {
-  const [label, setLabel] = useState('Copy');
-
-  useEffect(() => {
-    if (label === 'Copy') return undefined;
-    const timer = setTimeout(() => setLabel('Copy'), 1600);
-    return () => clearTimeout(timer);
-  }, [label]);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setLabel('Copied');
-    } catch {
-      setLabel('Press Ctrl+C');
-    }
-  };
-
+  const name = String(lang).toLowerCase();
   return (
     <figure className={className}>
       <figcaption>
         <span>{lang}</span>
-        <button type="button" className="copy" onClick={copy}><Icon name="copy" /><span>{label}</span></button>
+        <CopyButton text={code} className="copy" showLabel />
       </figcaption>
-      <pre tabIndex="0"><code>{highlight(code, lang)}</code></pre>
+      <pre tabIndex="0"><code>{highlight(code, name)}</code></pre>
     </figure>
   );
 }

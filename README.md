@@ -39,7 +39,7 @@ npm run preview   # serve the built files locally
 
 ## Before launch
 
-- Set `AGNOCODE_API_KEY` in the Vercel project’s environment variables (and `NeonicAPIURL` if the API moves), then redeploy. Never put the key in `src/`. `npm run dev` doesn’t run `api/`, so replies are scripted there.
+- Set `AGNOCODE_API_KEY` in the Vercel project’s environment variables (and `Neonic_API_URL` if the API moves), then redeploy. Never put the key in `src/`. `npm run dev` doesn’t run `api/`, so replies are scripted there.
 - `/api/chat` has no sign-in or rate limit: anyone who finds it can spend your API usage. Add a limit before sharing the site widely.
 - Only the workspace chat asks the model, one message at a time: earlier turns and attached files aren’t sent. The home page demo, group chat and compare are still scripted, and Think and Search do nothing yet.
 - Add the contact email and social profile URLs in `links` in `src/data/content.js`.
