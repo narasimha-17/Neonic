@@ -47,6 +47,7 @@ npm run preview   # serve the built files locally
 ## Before launch
 
 - Set `AGNOCODE_API_KEY` in the Vercel project’s environment variables (and `Neonic_API_URL` if the API moves), then redeploy. Never put the key in `src/`. `npm run dev` doesn’t run `api/`, so replies are scripted there.
+- **GLM 5.3 Flash (hidden test model behind Quark).** The page only ever says “Quark”. When `GLM_API_KEY` is set in Vercel, `/api/chat` answers Quark messages with GLM 5.3 Flash through an OpenAI-style chat endpoint; without the key, Quark and Pico use the default API as before. `GLM_API_KEY` is an OpenRouter key: the defaults in `api/chat.js` are OpenRouter’s address and its `z-ai/glm-5.3-flash` model. Set `GLM_API_URL` / `GLM_MODEL` to use another provider. Only the message text is sent, not files or the Think/Search toggles. In Buson Dev, Quark answers in the chat but doesn’t edit files. In `npm run dev` there is no `api/`, so replies are scripted.
 - `/api/chat` has no sign-in or rate limit: anyone who finds it can spend your API usage. Add a limit before sharing the site widely.
 - Only the workspace chat asks the model, one message at a time: earlier turns and attached files aren’t sent. The home page demo, group chat and compare are still scripted, and Think and Search do nothing yet.
 - Add the contact email and social profile URLs in `links` in `src/data/content.js`.

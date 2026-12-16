@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { AssistantMessage } from './Messages.jsx';
 import { Nothing, Page } from './Page.jsx';
 import { Brainstorm, GroupChat, Workspaces } from './TeamPanels.jsx';
 import VoiceAgents from './VoiceAgents.jsx';
 import Workflows from './Workflows.jsx';
-import { replyFor } from '../lib/reply.js';
+import { answer } from '../lib/chat.js';
 import Integrations from './Integrations.jsx';
 import { library, models } from '../data/workspace.js';
 
@@ -131,6 +131,17 @@ function Compare() {
   const [text, setText] = useState('');
   const [asked, setAsked] = useState('');
   const run = (prompt) => { setText(prompt); setAsked(prompt); };
+  /* Each model is asked on its own; without a server behind it the reply is scripted. */
+  const [replies, setReplies] = useState({});
+  useEffect(() => {
+    if (!asked) return undefined;
+    let current = true;
+    setReplies({});
+    models.forEach((model) => {
+      answer(asked, undefined, [], model.id).then((blocks) => { if (current) setReplies((all) => ({ ...all, [model.id]: blocks })); });
+    });
+    return () => { current = false; };
+  }, [asked]);
 
   return (
     <Page title="Compare responses" note="Send one prompt to both models and read the answers side by side.">
@@ -146,12 +157,12 @@ function Compare() {
       </div>
       {asked && (
         <>
-          <p className="ws-page-note" role="status">No model is connected yet, so both columns show the same scripted reply.</p>
+          <p className="ws-page-note" role="status">Each column asks its own model where the server has one connected; otherwise it shows the same scripted reply.</p>
           <div className="ws-compare">
             {models.map((model) => (
               <section key={model.id} aria-label={model.label}>
                 <h2>{model.label}</h2>
-                <AssistantMessage blocks={replyFor(asked)} />
+                {replies[model.id] ? <AssistantMessage blocks={replies[model.id]} /> : <p className="ws-page-note" role="status">Waiting for {model.label}…</p>}
               </section>
             ))}
           </div>

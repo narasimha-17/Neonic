@@ -21,28 +21,34 @@ export function textOf(data) {
 const note = (text) => ({ type: 'p', text });
 const FAILED = [note('Neonic couldn’t answer just now. Please try again.')];
 
-/* The model's reply as blocks, or null where there is no /api/chat to ask. */
-async function askNeonic(message) {
+/* The model's reply as text, null where there is no /api/chat to ask, or '' where it couldn't answer. */
+export async function askText(message, model = '', mode = '') {
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, ...(model && { model }), ...(mode && { mode }) }),
       signal: AbortSignal.timeout(185000)
     });
     if (response.status === 404) return null;
     const data = await response.json().catch(() => null);
     const text = response.ok && data?.success !== false ? textOf(data) : '';
-    if (text) return toBlocks(text);
+    if (text) return text;
     console.warn('Neonic could not answer:', response.status, data);
   } catch (error) {
     console.warn('Neonic could not answer:', error.message);
   }
-  return FAILED;
+  return '';
 }
 
-export async function answer(question, file, modes = []) {
-  const live = await askNeonic(question);
+/* The model's reply as blocks, or null where there is no /api/chat to ask. */
+async function askNeonic(message, model) {
+  const text = await askText(message, model);
+  return text === null ? null : text ? toBlocks(text) : FAILED;
+}
+
+export async function answer(question, file, modes = [], model = '') {
+  const live = await askNeonic(question, model);
   if (!live) {
     const scripted = replyFor(question, file, modes);
     return exampleFor(question) ? [...scripted, note('This is a scripted example: no AI model is connected here.')] : scripted;

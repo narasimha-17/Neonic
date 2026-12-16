@@ -265,7 +265,7 @@ export default function Workspace() {
     const names = attachments.files.map((file) => file.name).join(', ') || undefined;
     const question = prompt || 'Here is a file.';
     if (!chatting && !temporary) setCurrent(Date.now());
-    send(question, answer(question, names, modes), names, { modes });
+    send(question, answer(question, names, modes, model.id), names, { modes });
     setText('');
     setBefore(null);
     attachments.clear();
@@ -275,7 +275,7 @@ export default function Workspace() {
   const editMessage = (id, next) => {
     const old = messages.find((message) => message.id === id);
     if (!old) return;
-    send(next, answer(next, old.file, old.modes ?? []), old.file, { modes: old.modes, from: id });
+    send(next, answer(next, old.file, old.modes ?? [], model.id), old.file, { modes: old.modes, from: id });
   };
 
   const submit = (event) => {

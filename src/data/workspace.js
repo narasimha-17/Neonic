@@ -5,7 +5,10 @@ import { autonomyAgents } from './agents.js';
 /* Made-up details for trying things out. example.com and 555-01xx numbers are reserved for this. */
 export const demoUser = { first: 'Alex', last: 'Demo', email: 'demo@example.com', dial: '+1', phone: '555 0100' };
 
-/* Models offered in the top bar. No model is connected yet, so the choice only changes the label. */
+/*
+ * Models offered in the top bar. The chosen id is sent to /api/chat. Quark is answered by a model chosen on the
+ * server (see api/chat.js) and is never named in the page; Pico is only a name and uses the default backend.
+ */
 export const models = [
   { id: 'quark', label: 'Quark', note: 'Balanced everyday answers' },
   { id: 'pico', label: 'Pico', note: 'Short, quick answers' }

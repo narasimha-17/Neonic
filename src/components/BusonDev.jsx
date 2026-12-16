@@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
 import { highlight, kindOf } from '../lib/highlight.js';
 import { ACTIONS, EXAMPLE, FILE_ORDER, START_FILES, buildPage } from '../data/devProject.js';
 import useSettings, { names } from '../hooks/useSettings.js';
+import { askText } from '../lib/chat.js';
 import logo from '../assets/apps/buson-dev.webp';
 import '../dev.css';
 
@@ -10,6 +11,15 @@ const STORE = 'neonic-dev-files';
 const VERSION = 2; /* raise this when the sample project changes, so old saved copies don't hide the new one */
 const DEVICES = { phone: { label: 'Phone', w: 390, h: 800 }, tablet: { label: 'Tablet', w: 768, h: 1024 }, desktop: { label: 'Desktop', w: 1024, h: 640 } };
 const LINE = 20;
+/* The page in a reply: what is inside the code block (or a bare HTML document), and the words around it. */
+function pageFrom(text) {
+  const fence = text.match(/```(?:html)?[^\n]*\n([\s\S]*?)(```|$)/i);
+  const code = (fence ? fence[1] : /^\s*<(!doctype|html)/i.test(text) ? text : '').trim();
+  if (!/<(html|body|div|main|section)\b/i.test(code)) return null;
+  const note = fence ? text.replace(fence[0], '').trim().split('\n')[0].slice(0, 280).replace(/[:\s]+$/, '.') : '';
+  return { code, note, cut: Boolean(fence) && fence[2] !== '```' };
+}
+const DEV_MODELS = [{ id: 'quark', label: 'Quark', note: 'Built in. Replies in the chat when connected; it doesn’t edit files.' }];
 const SKILLS = 'neonic-dev-skills';
 
 const loadSkills = () => {
@@ -190,9 +200,12 @@ export default function BusonDev() {
   const logRef = useRef(null);
   const nextId = useRef(0);
   const timers = useRef([]);
+  const alive = useRef(true);
   const boxRef = useRef(null);
   const bannerRef = useRef(null);
   const [menu, setMenu] = useState(null); /* model | skills | usage */
+  const [modelId, setModelId] = useState('quark');
+  const model = DEV_MODELS.find((item) => item.id === modelId) || DEV_MODELS[0];
   const [ran, setRan] = useState(0);
   const [custom, setCustom] = useState(loadSkills);
   const [making, setMaking] = useState(false);
@@ -201,7 +214,7 @@ export default function BusonDev() {
   const busy = chat.some((item) => item.role === 'run' && !item.done);
 
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify({ version: VERSION, files })); } catch { /* storage can be full or blocked */ } }, [files]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; timers.current.forEach(clearTimeout); }; }, []);
   useEffect(() => { try { localStorage.setItem(SKILLS, JSON.stringify(custom)); } catch { /* storage can be full or blocked */ } }, [custom]);
   /* The message box starts at one line and grows with what is typed, up to about eight lines. */
   useLayoutEffect(() => {
@@ -274,13 +287,35 @@ export default function BusonDev() {
     setMaking(false);
     setToast(`Skill “${label}” saved.`);
   };
+  /* Asks the server's model. The steps stay on screen until it answers, so Send is off meanwhile. Where there is
+     no /api/chat (local development) the reply is the scripted one. */
+  const askQuark = (words) => {
+    const id = ++nextId.current;
+    const began = Date.now();
+    const finish = (text) => {
+      if (!alive.current) return;
+      setChat((all) => all.map((item) => (item.id === id ? { ...item, done: true, secs: Math.max(1, Math.round((Date.now() - began) / 1000)) } : item)));
+      say('ai', text);
+    };
+    setChat((all) => [...all, { id, role: 'run', steps: ['Reading your request', 'Looking for a connected AI model', 'Waiting for the answer. Long ones can take up to a minute.'], shown: 3, done: false, secs: 0 }]);
+    askText(words, 'quark', 'dev').then((text) => {
+      if (text === null) return finish('This preview has no AI model connected, so I can’t write code from a description. Use a quick action below, or edit the files yourself and the preview updates.');
+      if (!text) return finish('Quark couldn’t answer just now. Please try again.');
+      const found = pageFrom(text);
+      if (!found) return finish(text);
+      if (!alive.current) return;
+      setFiles((all) => ({ ...all, 'index.html': found.code }));
+      open('index.html');
+      finish(`${found.note || 'Done.'} The page is now in index.html, and the preview shows it.${found.cut ? ' The answer was cut off, so the end of the file may be missing.' : ''}`);
+    });
+  };
   const send = (event) => {
     event?.preventDefault();
     const words = draft.trim();
     if (!words || busy) return;
     say('user', words);
     setDraft('');
-    think(['Reading your request', 'Looking for a connected AI model'], () => say('ai', 'This preview has no AI model connected, so I can’t write code from a description. Use a quick action below, or edit the files yourself and the preview updates.'));
+    askQuark(words);
   };
 
   const results = useMemo(() => {
@@ -396,14 +431,16 @@ export default function BusonDev() {
                           setFiles((all) => ({ ...all, [name]: '' })); open(name);
                         }}><Icon name="plus" /></button>
                         <div className="dv-modelwrap">
-                          <button type="button" className="dv-model" aria-haspopup="menu" aria-expanded={menu === 'model'} aria-label="Model: Quark" onClick={() => setMenu(menu === 'model' ? null : 'model')}>Quark<Icon name="chevron" /></button>
+                          <button type="button" className="dv-model" aria-haspopup="menu" aria-expanded={menu === 'model'} aria-label={`Model: ${model.label}`} onClick={() => setMenu(menu === 'model' ? null : 'model')}>{model.label}<Icon name="chevron" /></button>
                           {menu === 'model' && (
                             <div className="dv-menu" role="menu" aria-label="Choose a model">
                               <p>Model</p>
-                              <button type="button" role="menuitemradio" aria-checked="true" autoFocus onClick={() => setMenu(null)}>
-                                <span><b>Quark</b><small>Built in. No AI is attached in this preview.</small></span>
-                                <Icon name="check" />
-                              </button>
+                              {DEV_MODELS.map((item) => (
+                                <button key={item.id} type="button" role="menuitemradio" aria-checked={model.id === item.id} autoFocus={model.id === item.id} onClick={() => { setModelId(item.id); setMenu(null); }}>
+                                  <span><b>{item.label}</b><small>{item.note}</small></span>
+                                  {model.id === item.id && <Icon name="check" />}
+                                </button>
+                              ))}
                             </div>
                           )}
                         </div>
