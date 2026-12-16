@@ -63,7 +63,7 @@ function curve(points) {
 }
 
 /* Orders over time. Hover, touch or the arrow keys pick a point; it starts on the busiest one. */
-export function LineChart({ series }) {
+export function LineChart({ series, height = 310 }) {
   const frame = useRef(null);
   const [width, setWidth] = useState(640);
   const [picked, setPicked] = useState(null);
@@ -75,7 +75,6 @@ export function LineChart({ series }) {
     return () => watch.disconnect();
   }, []);
 
-  const height = 310;
   const pad = { left: 6, right: 6, top: 18, bottom: 28 };
   const values = series.map((point) => point.value);
   const high = Math.max(...values) * 1.12;

@@ -141,8 +141,7 @@
 .bi-mini[data-kind='navy'] { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .22) 0 2px, transparent 2px 6px), var(--bi-navy); }
 
 /* Retention */
-.bi-retention { position: relative; }
-.bi-select { position: absolute; top: 18px; right: 20px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bi-muted); }
+.bi-select { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bi-muted); }
 .bi-select select { min-height: 30px; padding: 0 26px 0 12px; border: 1px solid var(--bi-ink); border-radius: 999px; background: var(--bi-card); color: var(--bi-ink); font: inherit; font-size: 12.5px; font-weight: 600; }
 .bi-ret-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: end; }
 .bi-huge { font-size: 44px; font-weight: 650; line-height: 1; letter-spacing: -.03em; }
@@ -155,9 +154,9 @@
 .bi-cohorts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-width: 0; }
 .bi-cols { display: flex; align-items: stretch; justify-content: space-between; gap: 6px; }
 .bi-col { display: flex; flex-direction: column; flex: 1; max-width: 34px; }
-.bi-up { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 3px; height: calc(var(--up) * 14px); padding-bottom: 3px; }
-.bi-down { display: flex; flex-direction: column; gap: 3px; height: calc(var(--down) * 14px); padding-top: 3px; }
-.bi-col i { display: block; height: 11px; border-radius: 3px; background: var(--bi-orange); }
+.bi-up { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 3px; height: calc(var(--up) * var(--blk, 14px)); padding-bottom: 3px; }
+.bi-down { display: flex; flex-direction: column; gap: 3px; height: calc(var(--down) * var(--blk, 14px)); padding-top: 3px; }
+.bi-col i { display: block; height: calc(var(--blk, 14px) - 3px); border-radius: 3px; background: var(--bi-orange); }
 .bi-col i[data-kind='loyal'] { background: var(--bi-navy); }
 .bi-col i[data-kind='lapsed'] { background: var(--bi-slate); }
 .bi-up { justify-content: flex-start; }
@@ -165,7 +164,10 @@
 
 @media (max-width: 1180px) {
   .bi-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'inc pay' 'sales sales' 'countries retention'; }
-  .bi-nav ul { display: none; }
+  .bi-nav { flex: 1 1 100%; min-width: 0; gap: 14px; }
+  .bi-nav ul { min-width: 0; }
+  .bi-nav ul { overflow-x: auto; scrollbar-width: none; }
+  .bi-nav li a { white-space: nowrap; }
 }
 @media (max-width: 760px) {
   .bi { padding: 10px; }
@@ -176,7 +178,6 @@
   .bi-card { padding: 16px; border-radius: 20px; }
   .bi-stats { margin: 16px -16px -16px; }
   .bi-big, .bi-huge { font-size: 36px; }
-  .bi-select { position: static; margin: -4px 0 12px; }
   .bi-facts { grid-template-columns: minmax(0, 1fr); }
   .bi-facts > div + div { border-left: 0; border-top: 1px solid var(--bi-line); }
   .bi-ret-body { grid-template-columns: minmax(0, 1fr); }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { highlight, kindOf } from '../lib/highlight.js';
 import { ACTIONS, EXAMPLE, FILE_ORDER, START_FILES, buildPage } from '../data/devProject.js';
@@ -7,18 +7,69 @@ import logo from '../assets/apps/buson-dev.webp';
 import '../dev.css';
 
 const STORE = 'neonic-dev-files';
-const DEVICES = { phone: { label: 'Phone', w: 390, h: 800 }, tablet: { label: 'Tablet', w: 768, h: 1024 }, desktop: { label: 'Desktop', w: 1280, h: 800 } };
+const VERSION = 2; /* raise this when the sample project changes, so old saved copies don't hide the new one */
+const DEVICES = { phone: { label: 'Phone', w: 390, h: 800 }, tablet: { label: 'Tablet', w: 768, h: 1024 }, desktop: { label: 'Desktop', w: 1024, h: 640 } };
 const LINE = 20;
+const SKILLS = 'neonic-dev-skills';
+
+const loadSkills = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SKILLS));
+    if (Array.isArray(saved)) return saved.filter((k) => k && typeof k.id === 'string' && typeof k.label === 'string' && typeof k.file === 'string' && typeof k.code === 'string');
+  } catch { /* nothing saved, or storage blocked */ }
+  return [];
+};
+
+/* A skill you made: a name plus a piece of text that is added to the end of one file. Runs like the built-in ones. */
+const skillAction = (k) => ({
+  id: k.id,
+  label: k.label,
+  custom: true,
+  file: k.file,
+  done: (files) => typeof files[k.file] !== 'string' || files[k.file].includes(k.code.trim()),
+  apply: (files) => ({ ...files, [k.file]: `${files[k.file]}${files[k.file].endsWith('\n') || !files[k.file] ? '' : '\n'}${k.code.trim()}\n` }),
+  reply: `Added your snippet to ${k.file}.`
+});
 
 const load = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE));
-    if (saved && FILE_ORDER.every((name) => typeof saved[name] === 'string')) return saved;
+    if (saved?.version === VERSION && FILE_ORDER.every((name) => typeof saved.files?.[name] === 'string')) return saved.files;
   } catch { /* nothing saved, or storage blocked */ }
   return START_FILES;
 };
 
 const bold = (text) => text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
+
+/* Splits `file.name` pieces out of a step so they can be set in code type. */
+const withCode = (text) => text.split(/`(.+?)`/g).map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
+
+/* The agent's thinking: a list of steps that ticks through while it works, then folds up to "Thought for Ns". */
+function Run({ item, note }) {
+  const [open, setOpen] = useState(!item.done);
+  useEffect(() => { if (item.done) setOpen(false); }, [item.done]);
+  const live = !item.done;
+  return (
+    <div className="dv-run" data-live={live} data-open={open}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((on) => !on)}>
+        <span className="dv-spark" aria-hidden="true">✻</span>
+        <b>{live ? 'Thinking…' : `Thought for ${item.secs}s`}</b>
+        <Icon name="chevron" />
+      </button>
+      {open && (
+        <>
+          <ul className="dv-steps">
+            {item.steps.slice(0, item.shown).map((text, i) => {
+              const state = item.done || i < item.shown - 1 ? 'done' : 'now';
+              return <li key={text} data-state={state}><span className="mark">{state === 'done' && <Icon name="check" />}</span><span>{withCode(text)}</span></li>;
+            })}
+          </ul>
+          <p className="dv-steps-note">{note}</p>
+        </>
+      )}
+    </div>
+  );
+}
 
 function FileIcon({ name }) {
   return <i className="dv-file" data-kind={kindOf(name)} aria-hidden="true" />;
@@ -103,6 +154,7 @@ function Preview({ files, device, canvas, reload }) {
     <div className={`dv-stage${canvas ? ' dv-canvas' : ''}`} ref={frame}>
       <div className="dv-device" data-device={device} style={{ width: spec.w * scale + 2 * bezel, padding: bezel }}>
         {device === 'phone' && <span className="dv-island" aria-hidden="true" />}
+        {device === 'desktop' && <div className="dv-chrome" aria-hidden="true"><i /><i /><i /><span>Endpoint Explorer · preview</span></div>}
         <div className="dv-screen" style={{ width: spec.w * scale, height: spec.h * scale }}>
           <iframe
             key={reload}
@@ -137,8 +189,39 @@ export default function BusonDev() {
   const [liked, setLiked] = useState(null);
   const logRef = useRef(null);
   const nextId = useRef(0);
+  const timers = useRef([]);
+  const boxRef = useRef(null);
+  const bannerRef = useRef(null);
+  const [menu, setMenu] = useState(null); /* model | skills | usage */
+  const [ran, setRan] = useState(0);
+  const [custom, setCustom] = useState(loadSkills);
+  const [making, setMaking] = useState(false);
+  const [form, setForm] = useState({ label: '', file: 'style.css', code: '' });
+  const skills = useMemo(() => [...ACTIONS, ...custom.map(skillAction)], [custom]);
+  const busy = chat.some((item) => item.role === 'run' && !item.done);
 
-  useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(files)); } catch { /* storage can be full or blocked */ } }, [files]);
+  useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify({ version: VERSION, files })); } catch { /* storage can be full or blocked */ } }, [files]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => { try { localStorage.setItem(SKILLS, JSON.stringify(custom)); } catch { /* storage can be full or blocked */ } }, [custom]);
+  /* The message box starts at one line and grows with what is typed, up to about eight lines. */
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${Math.min(box.scrollHeight, 168)}px`;
+  }, [draft, side]);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const away = (event) => { if (!bannerRef.current?.contains(event.target)) setMenu(null); };
+    const esc = (event) => {
+      if (event.key !== 'Escape') return;
+      bannerRef.current?.querySelector("[aria-expanded='true']")?.focus();
+      setMenu(null);
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [menu]);
   useEffect(() => { if (!toast) return undefined; const timer = setTimeout(() => setToast(''), 2600); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [chat, side]);
 
@@ -156,19 +239,48 @@ export default function BusonDev() {
   const edit = (text) => setFiles((all) => ({ ...all, [active]: text }));
 
   const say = (role, text) => setChat((all) => [...all, { id: ++nextId.current, role, text }]);
+  /* Shows the steps one by one, then runs `finish`. The steps are scripted, but each one is something that really happens. */
+  const think = (steps, finish) => {
+    const id = ++nextId.current;
+    const began = Date.now();
+    const gap = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+    const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
+    const update = (change) => setChat((all) => all.map((item) => (item.id === id ? { ...item, ...change } : item)));
+    setChat((all) => [...all, { id, role: 'run', steps, shown: 1, done: false, secs: 0 }]);
+    steps.forEach((_, i) => { if (i) later(() => update({ shown: i + 1 }), gap * i); });
+    later(() => { update({ done: true, secs: Math.max(1, Math.round((Date.now() - began) / 1000)) }); finish(); }, gap * steps.length);
+  };
   const act = (action) => {
+    if (busy) return;
+    setRan((n) => n + 1);
     say('user', action.label);
-    if (action.done(files)) { setTimeout(() => say('ai', 'That’s already in the project, so nothing changed.'), 250); return; }
-    setFiles((all) => action.apply(all));
-    setTimeout(() => say('ai', `${action.reply} This was a fixed edit, not written by an AI.`), 350);
+    if (action.done(files)) {
+      think(['Reading the project files', 'Checking whether it is already there'], () => say('ai', 'That’s already in the project, so nothing changed.'));
+      return;
+    }
+    const after = action.apply(files);
+    const changed = Object.keys(after).filter((name) => after[name] !== files[name]);
+    think(
+      ['Reading the project files', 'Checking whether it is already there', ...changed.map((name) => `Editing \`${name}\``), 'Refreshing the preview'],
+      () => { setFiles((all) => action.apply(all)); say('ai', `${action.reply} This was a fixed edit, not written by an AI.`); }
+    );
+  };
+  const saveSkill = (event) => {
+    event.preventDefault();
+    const label = form.label.trim();
+    if (!label || !form.code.trim() || !(form.file in files)) return;
+    setCustom((all) => [...all, { id: `mine-${Date.now()}`, label, file: form.file, code: form.code }].slice(-20));
+    setForm({ label: '', file: form.file, code: '' });
+    setMaking(false);
+    setToast(`Skill “${label}” saved.`);
   };
   const send = (event) => {
     event?.preventDefault();
     const words = draft.trim();
-    if (!words) return;
+    if (!words || busy) return;
     say('user', words);
     setDraft('');
-    setTimeout(() => say('ai', 'This preview has no AI model connected, so I can’t write code from a description. Use a quick action below, or edit the files yourself and the preview updates.'), 350);
+    think(['Reading your request', 'Looking for a connected AI model'], () => say('ai', 'This preview has no AI model connected, so I can’t write code from a description. Use a quick action below, or edit the files yourself and the preview updates.'));
   };
 
   const results = useMemo(() => {
@@ -187,10 +299,12 @@ export default function BusonDev() {
     URL.revokeObjectURL(link.href);
     setToast('Downloaded as one HTML file.');
   };
-  const newTab = () => {
+  /* The app as its own page in a new browser tab, at full size. The address only lives as long as this page is open. */
+  const openInBrowser = () => {
     const url = URL.createObjectURL(new Blob([page()], { type: 'text/html' }));
-    window.open(url, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const tab = window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+    if (!tab) setToast('Your browser blocked the new tab. Allow pop-ups for this page and try again.');
   };
   const reset = () => { setFiles(START_FILES); setToast('The project is back to how it started.'); };
   const modified = (name) => files[name] !== START_FILES[name];
@@ -212,7 +326,7 @@ export default function BusonDev() {
         <button type="button" className="dv-publish" onClick={() => setToast('Publishing isn’t available in this preview.')}>Publish</button>
       </header>
 
-      <div className={`dv-body${preview ? '' : ' dv-nopreview'}`}>
+      <div className={`dv-body${preview ? '' : ' dv-nopreview'}`} data-device={device}>
         <nav className="dv-rail" aria-label="Tools">
           {rows.map(([id, icon, label]) => (
             <button key={id} type="button" className="dv-tool" aria-label={label} title={label} aria-pressed={rail === id} onClick={() => setRail(id)}><Icon name={icon} /></button>
@@ -247,64 +361,135 @@ export default function BusonDev() {
                   <div className="dv-chat" ref={logRef}>
                     <p className="dv-example">Example session</p>
                     <p className="dv-ask">{EXAMPLE.prompt}</p>
-                    <p className="dv-think"><Icon name="bulb" />Reasoning · 2s</p>
+                    <Run item={EXAMPLE.run} note="Written example, not a model’s reasoning." />
                     <div className="dv-todos">
-                      <p><Icon name="tasks" />Add To-Dos</p>
+                      <p>Update Todos</p>
                       <ul>{EXAMPLE.todos.map((todo) => <li key={todo}><i />{todo}</li>)}</ul>
                     </div>
                     <p className="dv-say">{bold(EXAMPLE.lines[0])}</p>
-                    <p className="dv-meta"><Icon name="folder" />Updated to-do list 2 times</p>
+                    <p className="dv-meta">Updated to-do list 2 times</p>
                     <p className="dv-say">{bold(EXAMPLE.lines[1])}</p>
-                    <p className="dv-meta"><Icon name="check" />Updated to-do list</p>
+                    <p className="dv-meta">Updated to-do list</p>
                     <p className="dv-say">{bold(EXAMPLE.lines[2])}</p>
                     <div className="dv-react">
                       <button type="button" aria-label="Good answer" aria-pressed={liked === 'up'} onClick={() => setLiked(liked === 'up' ? null : 'up')}><Icon name="thumbUp" /></button>
                       <button type="button" aria-label="Poor answer" aria-pressed={liked === 'down'} onClick={() => setLiked(liked === 'down' ? null : 'down')}><Icon name="thumbDown" /></button>
                       <button type="button" aria-label="Copy this reply" onClick={() => copy(EXAMPLE.lines[2].replaceAll('**', ''), 'Reply copied.')}><Icon name="copy" /></button>
                     </div>
-                    {chat.map((item) => (item.role === 'user'
-                      ? <p key={item.id} className="dv-ask">{item.text}</p>
-                      : <p key={item.id} className="dv-say" role="status">{item.text}</p>))}
+                    {chat.map((item) => {
+                      if (item.role === 'run') return <Run key={item.id} item={item} note="Scripted steps, not a model’s reasoning." />;
+                      return item.role === 'user'
+                        ? <p key={item.id} className="dv-ask dv-mine">{item.text}</p>
+                        : <p key={item.id} className="dv-say" role="status">{item.text}</p>;
+                    })}
                   </div>
 
                   <div className="dv-chips">
-                    {ACTIONS.map((action) => <button key={action.id} type="button" onClick={() => act(action)}>{action.label}</button>)}
+                    {ACTIONS.map((action) => <button key={action.id} type="button" disabled={busy} onClick={() => act(action)}>{action.label}</button>)}
                   </div>
                   <form className="dv-compose" onSubmit={send}>
-                    <div className="dv-banner"><span><Icon name="sparkle" />Preview · no AI model</span><span>Try a quick action</span></div>
+                    <div className="dv-banner" ref={bannerRef}>
+                      <div className="dv-bl">
+                        <button type="button" className="dv-add" aria-label="Add a new file" title="Add a new file" onClick={() => {
+                          let n = 1; while (files[`untitled-${n}.js`] !== undefined) n += 1;
+                          const name = `untitled-${n}.js`;
+                          setFiles((all) => ({ ...all, [name]: '' })); open(name);
+                        }}><Icon name="plus" /></button>
+                        <div className="dv-modelwrap">
+                          <button type="button" className="dv-model" aria-haspopup="menu" aria-expanded={menu === 'model'} aria-label="Model: Quark" onClick={() => setMenu(menu === 'model' ? null : 'model')}>Quark<Icon name="chevron" /></button>
+                          {menu === 'model' && (
+                            <div className="dv-menu" role="menu" aria-label="Choose a model">
+                              <p>Model</p>
+                              <button type="button" role="menuitemradio" aria-checked="true" autoFocus onClick={() => setMenu(null)}>
+                                <span><b>Quark</b><small>Built in. No AI is attached in this preview.</small></span>
+                                <Icon name="check" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="dv-br">
+                        <div className="dv-modelwrap">
+                          <button type="button" className="dv-add" aria-haspopup="menu" aria-expanded={menu === 'skills'} aria-label="Skills" title="Skills" onClick={() => setMenu(menu === 'skills' ? null : 'skills')}><Icon name="bolt" /></button>
+                          {menu === 'skills' && (
+                            <div className="dv-menu dv-menu-r" role="menu" aria-label="Skills">
+                              <p>Skills</p>
+                              {skills.map((action) => (
+                                <div key={action.id} className="dv-skill">
+                                  <button type="button" role="menuitem" disabled={busy} onClick={() => { setMenu(null); act(action); }}>
+                                    <span><b>{action.label}</b><small>{action.custom ? `Adds your snippet to ${action.file}` : 'A fixed edit, no AI needed'}</small></span>
+                                  </button>
+                                  {action.custom && <button type="button" className="dv-skill-x" aria-label={`Delete the skill ${action.label}`} title="Delete this skill" onClick={() => setCustom((all) => all.filter((k) => k.id !== action.id))}><Icon name="close" /></button>}
+                                </div>
+                              ))}
+                              {making ? (
+                                <div className="dv-make" role="group" aria-label="Create a skill">
+                                  <input autoFocus aria-label="Skill name" placeholder="Skill name" maxLength={40} value={form.label} onChange={(event) => setForm({ ...form, label: event.target.value })} onKeyDown={(event) => { if (event.key === 'Enter') saveSkill(event); }} />
+                                  <select aria-label="Add the snippet to this file" value={form.file} onChange={(event) => setForm({ ...form, file: event.target.value })}>
+                                    {Object.keys(files).map((name) => <option key={name} value={name}>{name}</option>)}
+                                  </select>
+                                  <textarea rows="3" aria-label="Snippet to add" placeholder="Text to add to the end of the file" spellCheck="false" value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} />
+                                  <div className="dv-make-row">
+                                    <button type="button" onClick={() => setMaking(false)}>Cancel</button>
+                                    <button type="button" className="dv-make-save" onClick={saveSkill} disabled={!form.label.trim() || !form.code.trim()}>Save skill</button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <button type="button" className="dv-create" onClick={() => setMaking(true)}><Icon name="plus" />Create skill</button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <div className="dv-modelwrap">
+                          <button type="button" className="dv-model dv-usage" aria-haspopup="menu" aria-expanded={menu === 'usage'} aria-label="Usage" onClick={() => setMenu(menu === 'usage' ? null : 'usage')}><Icon name="gauge" />Usage</button>
+                          {menu === 'usage' && (
+                            <div className="dv-menu dv-menu-r" role="dialog" aria-label="Usage">
+                              <p>Usage this session</p>
+                              <dl>
+                                <div><dt>Model requests</dt><dd>0</dd></div>
+                                <div><dt>Tokens used</dt><dd>0</dd></div>
+                                <div><dt>Quick actions run</dt><dd>{ran}</dd></div>
+                              </dl>
+                              <small>No AI model is connected, so nothing is used or billed here. Quick actions are fixed edits.</small>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                     <div className="dv-box">
                       <textarea
-                        rows="2"
+                        ref={boxRef}
+                        rows="1"
                         aria-label="What would you like to build?"
                         placeholder="What would you like to build?"
                         value={draft}
                         onChange={(event) => setDraft(event.target.value)}
                         onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) send(event); }}
                       />
-                      <div className="dv-row">
-                        <button type="button" className="dv-sq" aria-label="Add a new file" title="Add a new file" onClick={() => {
-                          let n = 1; while (files[`untitled-${n}.js`] !== undefined) n += 1;
-                          const name = `untitled-${n}.js`;
-                          setFiles((all) => ({ ...all, [name]: '' })); open(name);
-                        }}><Icon name="plus" /></button>
-                        <span className="dv-model">Quark<Icon name="chevron" /></span>
-                        <span className="dv-grow" />
-                        <button type="button" className="dv-sq" aria-label="Voice input (not in this preview)" aria-disabled="true"><Icon name="mic" /></button>
-                        <button type="submit" className="dv-go" aria-label="Send" disabled={!draft.trim()}><Icon name="arrow" /></button>
-                      </div>
+                      <button type="button" className="dv-sq" aria-label="Voice input (not in this preview)" aria-disabled="true"><Icon name="mic" /></button>
+                      <button type="submit" className="dv-go" aria-label="Send" disabled={!draft.trim() || busy}><Icon name="arrow" /></button>
                     </div>
                   </form>
                 </>
               ) : (
                 <div className="dv-explorer">
-                  <p>Files</p>
-                  <ul>
+                  <p className="dv-tree-head"><Icon name="chevron" /><b>endpoint-explorer</b><span>{Object.keys(files).length} files</span></p>
+                  <ul className="dv-tree">
                     {Object.keys(files).map((name) => (
-                      <li key={name}><button type="button" aria-current={active === name ? 'true' : undefined} onClick={() => open(name)}><FileIcon name={name} />{name}{modified(name) && <em title="Changed from the start">●</em>}</button></li>
+                      <li key={name}>
+                        <button type="button" aria-current={active === name ? 'true' : undefined} onClick={() => open(name)}>
+                          <FileIcon name={name} />
+                          <span className="nm">{name}</span>
+                          <small>{files[name].split('\n').length} lines</small>
+                          {modified(name) && <em title="Changed from the start">M</em>}
+                        </button>
+                      </li>
                     ))}
                   </ul>
-                  <button type="button" className="dv-pill dv-reset" onClick={reset}>Reset project</button>
-                  <small>Your edits are kept in this browser only.</small>
+                  <div className="dv-tree-foot">
+                    <button type="button" onClick={reset}><Icon name="refresh" />Reset project</button>
+                    <small>Your edits are kept in this browser only.</small>
+                  </div>
                 </div>
               )}
             </>
@@ -330,6 +515,7 @@ export default function BusonDev() {
             <div className="dv-phead">
               <b>Preview</b>
               <span className="dv-grow" />
+              <button type="button" className="dv-round" aria-label="Open the app in a browser tab" title="Open in a browser tab" onClick={openInBrowser}><Icon name="external" /></button>
               <button type="button" className="dv-round" aria-label="Reload the preview" title="Reload" onClick={() => setReload((n) => n + 1)}><Icon name="refresh" /></button>
               <label className="dv-device-pick"><Icon name="phone" /><select aria-label="Device" value={device} onChange={(event) => setDevice(event.target.value)}>{Object.entries(DEVICES).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}</select><Icon name="chevron" /></label>
               <button type="button" className="dv-x" aria-label="Hide the preview" onClick={() => setPreview(false)}><Icon name="close" /></button>
@@ -337,15 +523,6 @@ export default function BusonDev() {
             <div className="dv-pbody">
               <div className="dv-tools"><button type="button" aria-pressed={canvas} onClick={() => setCanvas((on) => !on)}><Icon name="palette" />Canvas</button></div>
               <Preview files={files} device={device} canvas={canvas} reload={reload} />
-              <div className="dv-open">
-                <span className="dv-openicon" aria-hidden="true"><Icon name="globe" /></span>
-                <b>Open your app in a tab</b>
-                <p>The preview runs only in your browser and has no public address yet, so a phone can’t open it.</p>
-                <div className="dv-url">
-                  <button type="button" onClick={newTab}>Open in a new tab</button>
-                  <button type="button" className="dv-x" aria-label="Copy the page’s HTML" title="Copy the HTML" onClick={() => copy(page(), 'HTML copied.')}><Icon name="copy" /></button>
-                </div>
-              </div>
             </div>
           </aside>
         )}

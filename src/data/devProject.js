@@ -84,6 +84,7 @@ show();
 `,
   'style.css': `/* Dark, phone-sized. Change --accent to recolour the app. */
 :root {
+  color-scheme: dark;
   --accent: #2f8cff;
   --bg: #07080d;
   --card: #10121a;
@@ -161,6 +162,15 @@ li small { grid-column: 2; color: var(--muted); }
 #sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 16px; }
 #sheet dt { color: var(--muted); }
 #sheet dd { margin: 0; }
+/* Wide screens: two columns, and the detail slides in from the right. */
+@media (min-width: 720px) {
+  body { padding: 44px max(32px, calc(50% - 460px)) 48px; }
+  header h1 { font-size: 34px; }
+  header p { font-size: 15px; }
+  ul { grid-template-columns: 1fr 1fr; gap: 10px; }
+  #sheet { inset: 0 0 0 auto; width: 340px; padding: 36px 26px; border-radius: 22px 0 0 22px; box-shadow: -24px 0 50px rgba(0, 0, 0, .5); }
+}
+
 #close { padding: 9px 18px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; }
 `,
   'data.json': `[
@@ -204,7 +214,7 @@ export const ACTIONS = [
       'index.html': files['index.html'].replace('<h1>Endpoint Explorer</h1>', '<h1>Endpoint Explorer</h1>\n      <button id="theme" aria-label="Switch between dark and light">Light</button>'),
       'style.css': `${files['style.css']}
 /* Light mode: the switch in the header adds this class to the page. */
-body.light { --bg: #f3f5fa; --card: #ffffff; --text: #101828; --muted: #5b6478; --line: #e1e5ef; background: var(--bg); }
+body.light { color-scheme: light; --bg: #f3f5fa; --card: #ffffff; --text: #101828; --muted: #5b6478; --line: #e1e5ef; background: var(--bg); }
 #theme { float: right; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: 12px; }
 `,
       'app.js': `${files['app.js']}
@@ -234,6 +244,7 @@ if (theme) theme.addEventListener('click', () => {
 /* An example of the sort of session this would have. It is written out, not recorded from a model. */
 export const EXAMPLE = {
   prompt: 'Build a phone app that lists the API calls we captured from the customer’s mobile app, with search and a detail view.',
+  run: { steps: ['Reading the request', 'Choosing plain HTML, CSS and JavaScript', 'Planning the four files'], shown: 3, done: true, secs: 2 },
   todos: ['Set up the page structure', 'Load the captured calls from data.json', 'Add search and method filters', 'Add a detail sheet for each call', 'Style it for a phone'],
   lines: [
     'There is nothing to install, so I’ll build this as plain HTML, CSS and JavaScript.',
