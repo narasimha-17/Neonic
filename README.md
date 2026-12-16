@@ -34,6 +34,9 @@ npm run preview   # serve the built files locally
 | `src/lib/reply.js` | Scripted replies, used where `/api/chat` doesn’t exist (such as local development) |
 | `src/lib/title.js` | Names a chat from its first real message (“Plan a 5 day trip to Lisbon”), on this device, with no request to the model. A temporary chat (the dashed chat icon at the top right) is never saved to Recent chats |
 | `src/components/Integrations.jsx`, `src/data/integrations.js`, `src/assets/logos/` | The Integrations page: 78 services with their logos, search, categories and a connect form for what each would ask for. **Preview only**: connecting marks a service as connected in this browser; typed credentials are never read, kept or sent |
+| `bi.html`, `src/components/BI.jsx`, `BICharts.jsx`, `src/data/bi.js`, `src/bi.css` | Neonic BI, the dashboard page (opened from the apps menu). **Sample data only**: a seeded generator makes the orders, and every total, share and table is worked out from it so they agree. Daily/weekly/monthly/annual toggle, hover and arrow-key tooltip, a details table and CSV download. Connecting real data isn't available |
+| `src/components/AppsMenu.jsx`, `src/data/apps.js`, `src/assets/apps/` | The honeycomb apps menu in the headers. An app with an `href` opens; one without shows "Soon" |
+| `src/components/AgentMascot.jsx` | The agent mascots on the Genie templates, each holding a prop for its job |
 | `src/lib/streams.js` | Hero ribbon artwork |
 | `src/lib/aurora.js` | Animated waves behind the login card |
 | `src/styles.css` | Styling. Light and dark theme colours are at the top |

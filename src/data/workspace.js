@@ -55,31 +55,72 @@ export const workflowTemplates = [
 const unsure = 'I’m not sure about that one. Someone from {business} will get back to you.';
 export const agentTemplates = [
   {
-    label: 'Receptionist', icon: 'headset', note: 'Greets callers and gives hours and directions',
+    label: 'Receptionist', category: 'Front desk', icon: 'headset', note: 'Greets callers and gives hours and directions',
     name: 'Front desk',
     greeting: 'Thank you for calling {business}. How can I help you?',
     answers: 'hours, open, close, timing: We are open Monday to Saturday, 9 am to 6 pm.\naddress, where, location, directions: We are on the ground floor of the Central Building, on Main Street.\nperson, human, speak, manager: Sure. Please leave your name and number, and someone will call you back.',
     fallback: unsure
   },
   {
-    label: 'Appointment booking', icon: 'clock', note: 'Takes booking, change and cancel requests',
+    label: 'Appointment booking', category: 'Appointments', icon: 'calendar', note: 'Takes booking, change and cancel requests',
     name: 'Booking assistant',
     greeting: 'Hello, this is the booking line for {business}. Would you like to book, change or cancel?',
     answers: 'cancel: I can note a cancellation. Please tell me your name and the time of your appointment.\nchange, reschedule, move: No problem. Please tell me your name and the new time you would like.\nbook, appointment, slot: I can note that down. Please tell me your name, and the day and time you prefer.',
     fallback: unsure
   },
   {
-    label: 'Customer support', icon: 'chat', note: 'Answers the questions you hear most',
+    label: 'Customer support', category: 'Support', icon: 'chat', note: 'Answers the questions you hear most',
     name: 'Support agent',
     greeting: 'Hi, you have reached {business} support. What can I help with?',
     answers: 'refund, return, money: You can return a product within 7 days with the bill.\nwarranty, repair, broken, damaged: I am sorry to hear that. Please keep your bill ready, and our team will arrange a check.\nprice, cost, charge: Prices depend on the product. Which one are you asking about?',
     fallback: unsure
   },
   {
-    label: 'Order enquiries', icon: 'layers', note: 'Handles delivery and order questions',
+    label: 'Order enquiries', category: 'Orders', icon: 'box', note: 'Handles delivery and order questions',
     name: 'Order desk',
     greeting: 'Thanks for calling {business}. Are you calling about an order?',
     answers: 'cancel: An order can be cancelled before it is shipped. Please tell me your order number.\nstatus, track, where, order: Please tell me your order number and we will check where it is.\ndelivery, shipping, deliver: Delivery usually takes 3 to 5 working days.',
+    fallback: unsure
+  },
+  /* The rest show only on the Genie page. Their example lines are English only: nobody has written them in the other languages. */
+  {
+    label: 'Sales discovery', category: 'Lead qualification', icon: 'target', more: true, englishOnly: true,
+    note: 'Asks a few questions to qualify a new lead, then offers a meeting',
+    name: 'Sales assistant',
+    greeting: 'Hello, this is {business}. You asked us about our services. Do you have two minutes to tell me what you need?',
+    answers: 'price, cost, pricing, much: Pricing depends on what you need. If you tell me a little about it, I can set up a short call to go through it.\ndemo, meeting, call, book, schedule: Happy to. Please tell me your name and a day and time that suits you, and I will note it for the team.\nteam, size, users, people: Thank you, that helps. How many people would use it?\nbusy, later, thanks, interested: No problem at all. Thank you for your time.',
+    fallback: unsure
+  },
+  {
+    label: 'Payment reminders', category: 'Collections', icon: 'card', more: true, englishOnly: true,
+    note: 'Reminds customers of a payment that is due and notes when they will pay',
+    name: 'Payment reminder',
+    greeting: 'Hello, this is {business}. I am calling about a payment that is due. Is this a good time to talk?',
+    answers: 'paid, already, done, payment: Thank you. Please tell me the date you paid, and we will check it on our side.\nwhen, date, due, amount: Please tell me your registered name, and we will share the amount and the due date.\ntomorrow, week, later, friday, monday, pay: Thank you. I have noted the day you will pay. Someone from {business} will confirm by message.\ncannot, difficult, problem, trouble, help: I understand. Please tell me what is making it difficult, and I will pass it to our team so they can call you to find a way forward.',
+    fallback: unsure
+  },
+  {
+    label: 'Renewal reminders', category: 'Reminders', icon: 'bell', more: true, englishOnly: true,
+    note: 'Calls ahead of a renewal date and answers the usual questions',
+    name: 'Renewal reminder',
+    greeting: 'Hello, this is {business}. Your renewal is coming up soon. Do you have a minute?',
+    answers: 'when, date, expire, due: Please tell me your registered name and I will share your renewal date.\nrenew, yes, how: You can renew on our website or at our office. I can also ask someone from our team to call you and help.\nprice, cost, amount, premium: The amount depends on your plan. Please tell me your registered name and we will share it with you.\nchange, cancel, stop: I understand. I will note that, and our team will get in touch to talk it through.',
+    fallback: unsure
+  },
+  {
+    label: 'Property enquiries', category: 'Lead qualification', icon: 'home', more: true, englishOnly: true,
+    note: 'Asks what someone is looking for and offers a site visit',
+    name: 'Property assistant',
+    greeting: 'Hello, this is {business}. Thank you for your interest in our properties. Are you looking to buy or to rent?',
+    answers: 'buy, purchase: Wonderful. Which area do you prefer, and what is your budget?\nrent, lease: Sure. Which area do you prefer, and what monthly budget do you have in mind?\nvisit, site, view, tour: Happy to arrange that. Please tell me your name and a day and time that suits you.\nprice, budget, cost: Prices depend on the property and the floor. Tell me what you are looking for and I will pass it to our team.',
+    fallback: unsure
+  },
+  {
+    label: 'Cart recovery', category: 'Recovery', icon: 'cart', more: true, englishOnly: true,
+    note: 'Calls shoppers who left items in their cart and helps them finish',
+    name: 'Cart assistant',
+    greeting: 'Hello, this is {business}. You left a few items in your cart. Can I help you finish your order?',
+    answers: 'yes, sure, complete, order, buy: Great. You can finish your order from the link we sent, or I can ask someone to call and take it for you.\nprice, expensive, cost, discount, offer: I understand. Let me check with our team, and we will get back to you with what we can offer.\ndelivery, shipping, when: Delivery usually takes 3 to 5 working days. Would you like to go ahead?\nlater, changed, mind, busy: No problem. Thank you for your time, and have a good day.',
     fallback: unsure
   }
 ];
@@ -102,7 +143,7 @@ export const sections = [
     items: [
       { label: 'My agents', icon: 'users', view: 'voice' },
       { heading: 'New from template' },
-      ...agentTemplates.map((template) => ({ label: template.label, icon: template.icon, template }))
+      ...agentTemplates.filter((template) => !template.more).map((template) => ({ label: template.label, icon: template.icon, template }))
     ]
   },
   {

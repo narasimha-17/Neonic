@@ -232,7 +232,7 @@ const SAY = {
 
 /* A template's example lines in a language and style, in the shape an agent keeps them. */
 export function linesIn(template, language, dialect) {
-  if (language === 'en') return { greeting: template.greeting, answers: template.answers, fallback: template.fallback };
+  if (language === 'en' || template.englishOnly) return { greeting: template.greeting, answers: template.answers, fallback: template.fallback };
   if (language === 'te') return teluguLines(template.label, dialects.some((item) => item.id === dialect) ? dialect : 'standard');
   const say = REGIONAL[language]?.find((item) => item.id === dialect) || SAY[language];
   const [greeting, ...replies] = say[template.label];

@@ -394,7 +394,7 @@ export default function Workspace() {
     return `${count(saved.chats, 'chat')} · ${count(saved.projects, 'project')}`;
   };
 
-  const createAgent = ({ label, note, icon, ...start }) => {
+  const createAgent = ({ label, note, icon, category, more, englishOnly, ...start }) => {
     const id = Date.now();
     setAgents((list) => [...list, { id, workspaceId, business: '', voice: '', rate: 1, language: 'en', dialect: 'standard', template: label, ...start }]);
     setAgentId(id);

@@ -1,5 +1,4 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import Icon from './Icon.jsx';
 import { apps } from '../data/apps.js';
 
 /* Seven hexagons in a honeycomb: one in the middle, six around it. */
@@ -78,7 +77,7 @@ export default function AppsMenu() {
           {apps.map((app) => {
             const body = (
               <>
-                <span className="apps-tile"><Icon name={app.icon} /></span>
+                <span className="apps-tile"><img src={app.logo} alt="" width="38" height="38" /></span>
                 <span className="apps-text"><b>{app.name}</b><small>{app.use}</small></span>
                 {!app.href && <span className="apps-soon">Soon</span>}
               </>

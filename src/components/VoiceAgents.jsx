@@ -5,6 +5,7 @@ import { answerFor, named, parseAnswers } from '../lib/agent.js';
 import { agentTemplates } from '../data/workspace.js';
 import { languageOf, languages, linesIn, stylesOf } from '../data/languages.js';
 import { WorkflowRun } from './Workflows.jsx';
+import AgentMascot from './AgentMascot.jsx';
 
 /*
  * Genie, the voice agent for a business: set one up, then try it in a test call. The browser does the
@@ -165,6 +166,96 @@ function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
   );
 }
 
+/* In this preview nothing writes the agent for you: the words you give only choose the closest template. */
+const STOP = new Set(['a', 'an', 'and', 'the', 'to', 'for', 'of', 'that', 'it', 'my', 'me', 'our', 'i', 'in', 'on', 'with', 'who', 'can', 'will', 'should', 'do', 'is', 'are', 'be', 'when', 'what']);
+function closestTemplate(brief) {
+  const heard = brief.toLowerCase().match(/[a-z]+/g)?.filter((word) => !STOP.has(word)) || [];
+  let best = { score: 0, template: agentTemplates[0] };
+  agentTemplates.forEach((template) => {
+    const about = `${template.label} ${template.category} ${template.note} ${template.name}`.toLowerCase().match(/[a-z]+/g);
+    const score = heard.filter((word) => about.some((other) => other === word || (word.length > 3 && other.startsWith(word.slice(0, 4))))).length;
+    if (score > best.score) best = { score, template };
+  });
+  return best.template;
+}
+
+/* The page you land on: three steps to a live agent, then the templates to start from. */
+function Start({ agents, onTemplate }) {
+  const [brief, setBrief] = useState('');
+  const [category, setCategory] = useState('All');
+  const boxRef = useRef(null);
+  const categories = ['All', ...new Set(agentTemplates.map((template) => template.category))];
+  const shown = agentTemplates.filter((template) => category === 'All' || template.category === category);
+  const made = agents.length > 0;
+
+  const build = (event) => {
+    event?.preventDefault();
+    if (!brief.trim()) { boxRef.current.focus(); return; }
+    onTemplate(closestTemplate(brief));
+  };
+
+  return (
+    <>
+      <section className="va-steps" aria-label="Set up a voice agent">
+        <ol>
+          <li data-state={made ? 'done' : 'current'}>
+            <span className="va-dot" aria-hidden="true">{made && <Icon name="check" />}</span>
+            <div className="va-step">
+              <div className="va-head">
+                <div><h2>Build a voice agent</h2><p>Describe what it should do, then pick a language and voice. About 2 minutes.</p></div>
+                <button type="button" className="va-build" onClick={build}>Build your voice agent</button>
+              </div>
+              <form className="va-brief" onSubmit={build}>
+                <textarea
+                  ref={boxRef}
+                  rows="3"
+                  maxLength="400"
+                  aria-label="Describe what your voice agent should do"
+                  placeholder="Describe what your voice agent should do"
+                  value={brief}
+                  onChange={(event) => setBrief(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) build(event); }}
+                />
+                <button type="submit" className="va-send" aria-label="Build the voice agent" disabled={!brief.trim()}><Icon name="up" /></button>
+              </form>
+              <p className="va-fine">This preview has no AI writing the agent. It opens the closest template to what you describe, and you change its lines.</p>
+            </div>
+          </li>
+          <li data-state="todo">
+            <span className="va-dot" aria-hidden="true" />
+            <div className="va-step"><h2>Get a phone number</h2><p>Rent a number, or import one from your phone provider. <span className="va-tag">Not in this preview</span></p></div>
+          </li>
+          <li data-state="todo">
+            <span className="va-dot" aria-hidden="true" />
+            <div className="va-step"><h2>Deploy your agent</h2><p>Attach your agent to the phone number by creating an inbound or outbound campaign. <span className="va-tag">Not in this preview</span></p></div>
+          </li>
+        </ol>
+      </section>
+
+      <div className="va-bar">
+        <h2>Agent templates</h2>
+        <div className="va-chips" role="group" aria-label="Filter templates">
+          {categories.map((name) => (
+            <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>
+          ))}
+        </div>
+      </div>
+      <ul className="va-grid">
+        {shown.map((template) => (
+          <li key={template.label}>
+            <button type="button" className="va-card" aria-label={`Use template: ${template.label}`} onClick={() => onTemplate(template)}>
+              <AgentMascot label={template.label} category={template.category} large />
+              <Icon name="arrow" className="va-go" />
+              <b>{template.label}</b>
+              <span className="va-note">{template.note}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgent: setOpenId, onTemplate, workflows, setWorkflows, setGroups, workspaceId }) {
   const voices = useVoices();
   const agent = agents.find((item) => item.id === openId);
@@ -174,24 +265,14 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
   if (!agent) {
     return (
       <Page title="Genie" note="Your business’s voice agent. It greets callers and answers common questions, and Autonomy workflows take it from there. Connecting a phone number isn’t available in this preview.">
-        <h2>Start from a template</h2>
-        <ul className="ws-tiles">
-          {agentTemplates.map((template) => (
-            <li key={template.label} className="ws-tile">
-              <span className="ws-tile-icon"><Icon name={template.icon} /></span>
-              <b>{template.label}</b>
-              <p>{template.note}</p>
-              <button type="button" className="ws-pill" aria-label={`Use template: ${template.label}`} onClick={() => onTemplate(template)}>Use template</button>
-            </li>
-          ))}
-        </ul>
+        <Start agents={agents} onTemplate={onTemplate} />
 
         <h2>Your agents</h2>
         {!agents.length && <Nothing>No agents yet. Pick a template to make one.</Nothing>}
         <ul className="ws-rows">
           {agents.map((item) => (
             <li key={item.id}>
-              <span className="ws-tile-icon"><Icon name="wave" /></span>
+              <AgentMascot label={templateOf(item).label} category={templateOf(item).category} />
               <p><b>{item.name || 'Unnamed agent'}</b><small>{item.business || 'No business name yet'} · {parseAnswers(item.answers).length} answers</small></p>
               <button type="button" className="ws-pill" aria-label={`Open ${item.name || 'unnamed agent'}`} onClick={() => setOpenId(item.id)}>Open</button>
               <button type="button" className="icon-btn" aria-label={`Delete agent ${item.name || 'unnamed agent'}`} onClick={() => setAgents((all) => all.filter((other) => other.id !== item.id))}><Icon name="close" /></button>
@@ -238,7 +319,7 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
             <select value={language.id} onChange={(event) => speak(event.target.value, agent.dialect || 'standard')}>
               {languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
-            {indian && <small>The example lines need checking by someone who speaks {language.name}.</small>}
+            {indian && <small>{templateOf(agent).englishOnly ? `This template’s example lines are English only, so write yours in ${language.name}.` : `The example lines need checking by someone who speaks ${language.name}.`}</small>}
           </label>
           {indian && (
             <label>

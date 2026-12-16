@@ -12,6 +12,8 @@ export default defineConfig({
         main: resolve(import.meta.dirname, 'index.html'),
         login: resolve(import.meta.dirname, 'login.html'),
         app: resolve(import.meta.dirname, 'app.html'),
+        bi: resolve(import.meta.dirname, 'bi.html'),
+        dev: resolve(import.meta.dirname, 'dev.html'),
         privacy: resolve(import.meta.dirname, 'privacy.html'),
         terms: resolve(import.meta.dirname, 'terms.html')
       }
