@@ -6,8 +6,8 @@ import { autonomyAgents } from './agents.js';
 export const demoUser = { first: 'Alex', last: 'Demo', email: 'demo@example.com', dial: '+1', phone: '555 0100' };
 
 /*
- * Models offered in the top bar. The chosen id is sent to /api/chat. Quark is answered by a model chosen on the
- * server (see api/chat.js) and is never named in the page; Pico is only a name and uses the default backend.
+ * Models offered in the top bar. The chosen id is sent to /api/chat, but both names are answered by the same Neonic
+ * API call (see api/chat.js); the choice doesn't change the model yet.
  */
 export const models = [
   { id: 'quark', label: 'Quark', note: 'Balanced everyday answers' },
