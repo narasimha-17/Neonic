@@ -450,25 +450,30 @@
 /* ---------- Sidebar closed: a narrow bar of icons ---------- */
 .ws-more-sections, .ws-flyout { display: none; }
 @media (min-width: 901px) {
-  .ws.ws-collapsed { grid-template-columns: 64px minmax(0, 1fr); }
-  .ws-collapsed .ws-side { align-items: center; gap: 8px; padding-inline: 8px; }
-  .ws-collapsed .ws-side-head { justify-content: center; align-self: stretch; }
+  .ws.ws-collapsed { grid-template-columns: 42px minmax(0, 1fr); gap: 4px; }
+  .ws-collapsed .ws-side { align-items: center; gap: 4px; padding: 6px 2px; border-radius: 14px; }
+  /* No panel of its own: the icons sit straight on the page background. */
+  .ws-collapsed .ws-side { border-color: transparent; background: transparent; box-shadow: none; }
+  .ws-collapsed .ws-side-head { border-bottom-color: transparent; }
+  .ws-collapsed .ws-more-sections .ws-pinch-fill, .ws-collapsed .ws-more-sections .ws-pinch-edge { fill: none; stroke: none; }
+  .ws-collapsed .ws-sections > button[aria-pressed='true'] { border-color: transparent; background: var(--surface); box-shadow: none; }
+  .ws-collapsed .ws-side-head { justify-content: center; align-self: stretch; padding-bottom: 4px; }
   .ws-collapsed .ws-side-head .brand { display: none; }
   /* The logo and the open icon share one spot; pointing at it swaps them. */
-  .ws-collapsed .ws-toggle { width: 44px; height: 44px; }
+  .ws-collapsed .ws-toggle { width: 34px; height: 34px; }
   .ws-collapsed .ws-toggle > * { grid-area: 1 / 1; transition: opacity .18s, scale .25s var(--ease); }
-  .ws-collapsed .ws-toggle-mark { width: 36px; height: auto; }
+  .ws-collapsed .ws-toggle-mark { width: 25px; height: auto; }
   :root[data-theme='dark'] .ws-collapsed .ws-toggle-mark { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .18)); }
-  .ws-collapsed .ws-toggle > .icon { width: 22px; height: 22px; opacity: 0; scale: .8; }
+  .ws-collapsed .ws-toggle > .icon { width: 19px; height: 19px; opacity: 0; scale: .8; }
   .ws-collapsed .ws-toggle:is(:hover, :focus-visible) > .icon { opacity: 1; scale: 1; }
   .ws-collapsed .ws-toggle:is(:hover, :focus-visible) > .ws-toggle-mark { opacity: 0; scale: .8; }
   .ws-collapsed .ws-sections { position: relative; z-index: 35; flex-direction: column; align-items: center; align-self: stretch; }
   /* Only the section you are in; its features follow below. */
   .ws-collapsed .ws-sections > button[aria-pressed='false'] { display: none; }
   /* The current section, in a tile of its own. */
-  .ws-collapsed .ws-sections > button[aria-pressed='true'] { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 8px 18px -12px var(--shadow); }
+  .ws-collapsed .ws-sections > button[aria-pressed='true'] { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 18px -12px var(--shadow); }
   /* A small pinch in the edge of the bar, level with the section: it leads to the other sections. */
-  .ws-collapsed .ws-sections > .ws-more-sections { position: absolute; top: -4px; right: -20px; display: block; width: 12px; height: 52px; padding: 0; border: 0; border-radius: 0; background: none; }
+  .ws-collapsed .ws-sections > .ws-more-sections { position: absolute; top: -10px; right: -14px; display: block; width: 12px; height: 52px; padding: 0; border: 0; border-radius: 0; background: none; }
   .ws-collapsed .ws-more-sections::after { content: ''; position: absolute; inset: 0 -7px; }
   .ws-more-sections svg { display: block; overflow: visible; fill: none; stroke-linecap: round; transform-origin: left; transition: scale .2s var(--ease); }
   .ws-pinch-fill { fill: var(--bg-2); }
@@ -484,7 +489,8 @@
   .ws-collapsed .ws-flyout > div > button:hover { background: var(--surface-2); }
   .ws-collapsed .ws-flyout > div > button:hover small { color: var(--text); }
   .ws-collapsed .ws-list { align-items: center; align-self: stretch; scrollbar-width: none; }
-  .ws-collapsed .ws-list > button { position: relative; justify-content: center; width: 40px; padding: 0; }
+  .ws-collapsed .ws-list > button { position: relative; justify-content: center; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 10px; }
+  .ws-collapsed .ws-list > button .icon, .ws-collapsed .ws-sections > button .icon { width: 18px; height: 18px; }
   /* Names stay readable to screen readers; hovering shows them to everyone else. */
   .ws-collapsed .ws-list > button span,
   .ws-collapsed .ws-trigger .ws-who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -496,7 +502,8 @@
   .ws-collapsed .ws-list > .ws-empty,
   .ws-collapsed .ws-list > .ws-search,
   .ws-collapsed .ws-list > form { display: none; }
-  .ws-collapsed .ws-trigger { justify-content: center; width: 46px; padding: 0; }
+  .ws-collapsed .ws-trigger { justify-content: center; width: 34px; min-height: 0; padding: 0; }
+  .ws-collapsed .ws-trigger .ws-avatar { width: 28px; height: 28px; font-size: 10.5px; }
   .ws-collapsed .ws-profile-menu { right: auto; width: 220px; }
 }
 

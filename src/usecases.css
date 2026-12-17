@@ -96,7 +96,7 @@
 .v-doc-row b { font-size: 12px; font-weight: 600; color: var(--lit); }
 .v-doc-row i { display: block; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .16); }
 
-.is-pills { gap: 12px; padding-top: 24px; }
+.is-pills { gap: 12px; padding-top: 24px; overflow: hidden; }
 .u-pills { display: flex; gap: 10px; margin: 0 -52px; }
 .u-pills.shift { margin-left: -4px; }
 .u-pills span { flex: none; display: grid; place-items: center; min-width: 92px; height: 44px; padding: 0 20px; border-radius: 999px; background: var(--panel); font-size: 13px; font-weight: 600; color: var(--muted); box-shadow: 0 10px 20px -16px var(--shadow); }
@@ -118,7 +118,7 @@
 .uc-try:hover, .uc-try:focus-visible { gap: 12px; border-color: var(--acc); background: var(--acc); color: #fff; }
 .uc-try:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
 @media (max-width: 760px) {
-  .uc-grid { flex-direction: column; gap: 20px; }
+  .uc-grid { flex-direction: column; align-items: stretch; gap: 20px; }
   .uc-col { display: contents; }
   .uc-col:nth-child(2) { margin-top: 0; }
   .u-pills { margin: 0 -40px; }
