@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import Brand from './Brand.jsx';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
-import AppsMenu from './AppsMenu.jsx';
 import { navLinks } from '../data/content.js';
 
 export default function Header() {
@@ -39,9 +38,9 @@ export default function Header() {
         <Brand />
         <div className="nav-menu" id="nav-menu">
           <ul className="nav-links">
-            {navLinks.map(([id, label]) => (
+            {navLinks.map(([id, label, page]) => (
               <li key={id}>
-                <a href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={() => setOpen(false)}>{label}</a>
+                <a href={page || `#${id}`} aria-current={!page && active === id ? 'true' : undefined} onClick={() => setOpen(false)}>{label}</a>
               </li>
             ))}
           </ul>
@@ -51,7 +50,6 @@ export default function Header() {
           </div>
         </div>
 
-        <AppsMenu />
         <ThemeToggle />
         <button
           className="icon-btn nav-toggle"

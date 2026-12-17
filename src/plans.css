@@ -4,6 +4,11 @@
 @container (min-width: 520px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 960px) { .plans { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
+/* Two cards to a row, for the API page. One column on a narrow screen. */
+.plans.plans-two { max-width: 900px; margin-inline: auto; }
+@container (min-width: 960px) { .plans.plans-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 519px) { .plans.plans-two { grid-template-columns: minmax(0, 1fr); } }
+
 /* --lit is 1 on the card in focus and 0 on the others; everything that changes follows it. */
 .plan { --lit: 0; position: relative; isolation: isolate; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 26px; background: var(--panel); text-align: left; box-shadow: 0 26px 50px -34px var(--shadow); transition: translate .3s var(--ease); }
 [data-theme='dark'] .plan { background: #101016; }

@@ -39,7 +39,11 @@ npm run preview   # serve the built files locally
 | `dev.html`, `src/components/BusonDev.jsx`, `src/lib/highlight.js`, `src/data/devProject.js`, `src/dev.css` | Buson Dev, an editor with an agent panel, file explorer, search and a live phone preview. The four sample files are real: edit them and the preview (a sandboxed iframe, scripts only) follows, and edits are kept in this browser. **No AI is connected**: the two quick actions are fixed edits, and the conversation shown is a written example. Publishing and a public preview address aren't available |
 | `src/components/AppsMenu.jsx`, `src/data/apps.js`, `src/assets/apps/` | The honeycomb apps menu in the headers. An app with an `href` opens; one without shows "Soon" |
 | `src/components/AgentMascot.jsx` | The agent mascots on the Genie templates, each holding a prop for its job |
-| `src/lib/streams.js` | Hero ribbon artwork |
+| `api.html`, `src/components/ApiPage.jsx`, `ApiRequest.jsx`, `src/api.css`, `api/api-request.js` | The API & Pricing page: the API access request first (a call-to-action with an email field), then the plan cards in two columns (moved off the home page). The form needs an email; `api/api-request.js` checks it and passes it to the URL in `API_REQUEST_WEBHOOK`. Without that variable the page says nothing was sent |
+| `usecases.html`, `src/components/UseCasesPage.jsx`, `src/usecases.css`, `PageHeader.jsx`, `src/pages.css` | The Use Cases page (moved off the home page): a headline among drifting blurred chat bubbles, a scan card where jobs pass from blurred to ticked, the six use cases from `useCases` in `content.js` as cards, and a closing call to action. `PageHeader` is the header shared by this page and API & Pricing |
+| `about.html`, `src/components/AboutPage.jsx`, `src/about.css` | The About page: what Neonic can do, with a dock of its parts |
+| `src/lib/lines.js`, `src/components/BackLines.jsx` | The faint pattern behind the hero (halftone triangles) and behind the API card (contour lines). `BackLines` takes `pattern="triangles"` or `"contours"` |
+| `src/lib/streams.js`, `src/components/Streams.jsx` | The old hero ribbon artwork. No longer used |
 | `src/lib/aurora.js` | Animated waves behind the login card |
 | `src/styles.css` | Styling. Light and dark theme colours are at the top |
 | `brand/` | Original logo file (not shipped) |
@@ -48,6 +52,7 @@ npm run preview   # serve the built files locally
 
 - Set `AGNOCODE_API_KEY` in the Vercel project’s environment variables (and `Neonic_API_URL` if the API moves), then redeploy. Never put the key in `src/`. `npm run dev` doesn’t run `api/`, so replies are scripted there.
 - **GLM 5.3 Flash (hidden test model behind Quark).** The page only ever says “Quark”. When `GLM_API_KEY` is set in Vercel, `/api/chat` answers Quark messages with GLM 5.3 Flash through an OpenAI-style chat endpoint; without the key, Quark and Pico use the default API as before. `GLM_API_KEY` is an OpenRouter key: the defaults in `api/chat.js` are OpenRouter’s address and its `z-ai/glm-5.3-flash` model. Set `GLM_API_URL` / `GLM_MODEL` to use another provider. Only the message text is sent, not files or the Think/Search toggles. In Buson Dev, Quark answers in the chat but doesn’t edit files. In `npm run dev` there is no `api/`, so replies are scripted.
+- Set `API_REQUEST_WEBHOOK` in Vercel (a Slack or Discord incoming webhook, Zapier, Make or your own endpoint) so API access requests from the API & Pricing page reach you. `/api/api-request` has no rate limit either, only a hidden field that catches simple bots.
 - `/api/chat` has no sign-in or rate limit: anyone who finds it can spend your API usage. Add a limit before sharing the site widely.
 - Only the workspace chat asks the model, one message at a time: earlier turns and attached files aren’t sent. The home page demo, group chat and compare are still scripted, and Think and Search do nothing yet.
 - Add the contact email and social profile URLs in `links` in `src/data/content.js`.

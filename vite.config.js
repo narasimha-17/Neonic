@@ -13,7 +13,7 @@ function localApi() {
       for (const [key, value] of Object.entries(loadEnv(server.config.mode, server.config.root, ''))) {
         if (process.env[key] === undefined) process.env[key] = value;
       }
-      server.middlewares.use('/api/chat', async (req, res) => {
+      for (const route of ['chat', 'api-request']) server.middlewares.use(`/api/${route}`, async (req, res) => {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
         try { req.body = JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { req.body = {}; }
@@ -22,10 +22,10 @@ function localApi() {
           json(body) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); return reply; }
         };
         try {
-          const { default: handler } = await server.ssrLoadModule('/api/chat.js');
+          const { default: handler } = await server.ssrLoadModule(`/api/${route}.js`);
           await handler(req, reply);
         } catch (error) {
-          console.error('api/chat failed:', error.message);
+          console.error(`api/${route} failed:`, error.message);
           reply.status(500).json({ success: false, error: 'The local API failed' });
         }
       });
@@ -45,6 +45,9 @@ export default defineConfig({
         app: resolve(import.meta.dirname, 'app.html'),
         bi: resolve(import.meta.dirname, 'bi.html'),
         dev: resolve(import.meta.dirname, 'dev.html'),
+        about: resolve(import.meta.dirname, 'about.html'),
+        api: resolve(import.meta.dirname, 'api.html'),
+        usecases: resolve(import.meta.dirname, 'usecases.html'),
         privacy: resolve(import.meta.dirname, 'privacy.html'),
         terms: resolve(import.meta.dirname, 'terms.html')
       }

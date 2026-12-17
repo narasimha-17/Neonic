@@ -1,17 +1,21 @@
 import { useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
+import useTypewriter from '../hooks/useTypewriter.js';
 
 const MODES = [['think', 'Think', 'bulb'], ['search', 'Search', 'globe']];
 
 /* The message bar. `large` is the hero version; the same component sits under the demo chat. */
-export default function Composer({ ref, onSend, large = false }) {
+export default function Composer({ ref, onSend, large = false, hints }) {
   const [text, setText] = useState('');
+  const [focused, setFocused] = useState(false);
   const [file, setFile] = useState('');
   const [modes, setModes] = useState({ think: false, search: false });
   const id = useId();
   const inputRef = useRef(null);
   const fileRef = useRef(null);
   const canSend = Boolean(text.trim() || file);
+  /* With `hints`, the empty bar shows example prompts being typed; it stops as soon as the bar is used. */
+  const typed = useTypewriter(hints || [], Boolean(hints) && !focused && !text);
 
   useImperativeHandle(ref, () => ({ focus: () => inputRef.current.focus({ preventScroll: true }) }), []);
 
@@ -50,11 +54,13 @@ export default function Composer({ ref, onSend, large = false }) {
         ref={inputRef}
         id={id}
         rows="1"
-        placeholder="Ask Neonic anything…"
+        placeholder={typed === null ? 'Ask Neonic anything…' : typed || ' '}
         maxLength="600"
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
       />
       <div className="composer-tools">
         <button className="tool tool-icon" type="button" aria-label="Attach a file (stays on your device)" onClick={() => fileRef.current.click()}>

@@ -1,0 +1,9 @@
+/* Shared by the separate pages (Use Cases, API & Pricing). */
+.page-links { flex: 1; justify-content: center; margin-inline: 0; }
+@media (min-width: 861px) {
+  .nav { position: relative; }
+  .page-links { position: absolute; left: 50%; top: 50%; flex: none; translate: -50% -50%; }
+}
+.nav-actions { margin-left: auto; }
+@media (max-width: 860px) { .page-links { display: none; } }
+@media (max-width: 520px) { .page-signin { display: none; } }

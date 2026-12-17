@@ -7,10 +7,13 @@ import './styles.css';
 import Workspace from './components/Workspace.jsx';
 import BI from './components/BI.jsx';
 import BusonDev from './components/BusonDev.jsx';
+import AboutPage from './components/AboutPage.jsx';
+import ApiPage from './components/ApiPage.jsx';
+import UseCasesPage from './components/UseCasesPage.jsx';
 
 const root = document.getElementById('root');
 const page = root.dataset.page;
-const screens = { login: <LoginPage />, app: <Workspace />, bi: <BI />, dev: <BusonDev /> };
+const screens = { login: <LoginPage />, app: <Workspace />, bi: <BI />, dev: <BusonDev />, about: <AboutPage />, api: <ApiPage />, usecases: <UseCasesPage /> };
 
 createRoot(root).render(
   <StrictMode>

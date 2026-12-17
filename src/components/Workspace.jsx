@@ -250,6 +250,15 @@ export default function Workspace() {
     return () => document.removeEventListener('keydown', onKey);
   }, [drawer]);
 
+  /* A prompt typed on the home page arrives here in the message box, ready to send. */
+  useEffect(() => {
+    let prompt = '';
+    try { prompt = sessionStorage.getItem('neonic-start-prompt') || ''; sessionStorage.removeItem('neonic-start-prompt'); } catch { /* storage can be blocked */ }
+    if (!prompt) return;
+    setText(prompt);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }, []);
+
   const fill = (prompt) => {
     /* The message box may be hidden behind a Work page: show it before focusing it. */
     flushSync(() => {

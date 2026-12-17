@@ -182,11 +182,9 @@ export const notices = {
 };
 
 export const navLinks = [
-  ['product', 'Product'],
-  ['features', 'Features'],
-  ['use-cases', 'Use Cases'],
-  ['about', 'About'],
-  ['pricing', 'Pricing']
+  ['use-cases', 'Use Cases', 'usecases.html'],
+  ['about', 'About', 'about.html'],
+  ['api', 'API & Pricing', 'api.html']
 ];
 
 export const features = [
@@ -257,7 +255,7 @@ export const useCases = [
 ];
 
 export const footerColumns = [
-  { title: 'Product', links: [['Showcase', '#product'], ['Interactive demo', '#demo'], ['How it works', '#how'], ['Pricing', '#pricing']] },
+  { title: 'Product', links: [['Showcase', '#product'], ['How it works', '#how'], ['API & Pricing', 'api.html']] },
   { title: 'Features', links: [['Reasoning', '#features'], ['Coding', '#features'], ['Writing', '#features'], ['Research', '#features']] },
-  { title: 'Company', links: [['About', '#about'], ['Contact', null], ['Privacy Policy', 'privacy.html'], ['Terms of Service', 'terms.html']] }
+  { title: 'Company', links: [['About', 'about.html'], ['Contact', null], ['Privacy Policy', 'privacy.html'], ['Terms of Service', 'terms.html']] }
 ];

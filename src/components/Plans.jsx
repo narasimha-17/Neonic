@@ -7,12 +7,12 @@ import '../plans.css';
  * The plan cards. One card is lit at a time: the popular one, until you point at another.
  * `onChoose` handles a paid plan's button, `onMore` the question under the top plan.
  */
-export default function Plans({ onChoose, onMore }) {
+export default function Plans({ onChoose, onMore, columns }) {
   const buttons = useRef([]);
 
   return (
     <div className="plans-wrap">
-      <div className="plans">
+      <div className={`plans${columns === 2 ? ' plans-two' : ''}`}>
         {plans.map((plan, i) => (
           <article key={plan.id} className={`plan${plan.featured ? ' featured' : ''}`} aria-label={`${plan.name} plan`}>
             <i className="plan-glow" aria-hidden="true" />

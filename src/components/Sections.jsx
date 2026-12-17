@@ -1,4 +1,3 @@
-import Plans from './Plans.jsx';
 import Reveal, { spotlight } from './Reveal.jsx';
 import SectionHead from './SectionHead.jsx';
 import Icon from './Icon.jsx';
@@ -62,19 +61,6 @@ export function HowItWorks() {
             </Reveal>
           ))}
         </ol>
-      </div>
-    </section>
-  );
-}
-
-export function Pricing({ onChoose, onMore }) {
-  return (
-    <section className="section" id="pricing" aria-labelledby="pricing-title">
-      <div className="container">
-        <SectionHead eyebrow="Pricing" id="pricing-title" title="Choose your plan.">
-          Start free, and move up when you need more agents and workflows. Paid plans aren’t on sale yet.
-        </SectionHead>
-        <Reveal><Plans onChoose={onChoose} onMore={onMore} /></Reveal>
       </div>
     </section>
   );

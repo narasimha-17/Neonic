@@ -1,0 +1,63 @@
+/* API page (api.html): the API access request as a call to action, then the plans in two columns. */
+.api-page { padding-top: 40px; }
+.api-page .eyebrow { margin: 0 0 14px; }
+.api-hero { padding: clamp(24px, 5vw, 56px) 0 0; }
+
+/* The call to action: a card that follows the theme, with a ring of logo colours turning around it. */
+.cta { position: relative; isolation: isolate; overflow: hidden; max-width: 920px; margin: 0 auto; padding: clamp(36px, 6vw, 64px) clamp(18px, 5vw, 56px) clamp(22px, 4vw, 34px); border: 1.5px solid transparent; border-radius: 36px; background: linear-gradient(var(--panel), var(--panel)) padding-box, conic-gradient(from var(--ring), #a788d2, #ff9fd0, #fe442b, #fda341, #1c66d2, #a788d2) border-box; box-shadow: 0 44px 90px -56px var(--shadow), 0 30px 80px -60px rgba(254, 93, 63, .6); text-align: center; animation: ring 10s linear infinite; }
+.cta-glow { position: absolute; z-index: -2; inset: 0; opacity: .5; background:
+  radial-gradient(46% 52% at 8% 0%, rgba(255, 159, 208, .55), transparent),
+  radial-gradient(46% 52% at 96% 6%, rgba(92, 136, 255, .45), transparent),
+  radial-gradient(60% 50% at 50% 118%, rgba(255, 150, 70, .5), transparent); }
+:root[data-theme='dark'] .cta-glow { opacity: .38; }
+.cta .cta-lines { z-index: -1; opacity: .75; -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 30%, transparent 100%); mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 30%, transparent 100%); }
+
+.cta-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 5px 14px 5px 11px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel-glass); font-size: 12.5px; font-weight: 650; letter-spacing: .06em; color: var(--muted); }
+.cta-eyebrow::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--grad-warm); box-shadow: 0 0 0 3px rgba(254, 116, 92, .2); }
+.cta h1 { margin-top: 18px; font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -.045em; line-height: 1.05; }
+.cta h1 .gradient-text { padding-right: .04em; }
+.cta-lead { max-width: 520px; margin: 16px auto 0; font-size: clamp(1rem, 1.5vw, 1.12rem); color: var(--muted); }
+
+.cta-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; max-width: 600px; margin: 30px auto 0; }
+.cta-row { display: flex; gap: 8px; padding: 6px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); box-shadow: 0 16px 36px -24px var(--shadow); transition: border-color .2s, box-shadow .25s; }
+.cta-row:focus-within { border-color: rgba(254, 116, 92, .7); box-shadow: 0 16px 36px -24px var(--shadow), 0 0 0 4px rgba(254, 110, 70, .14); }
+.cta-row:has(input[aria-invalid]) { border-color: var(--red); }
+.cta-field { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; padding-left: 16px; color: var(--faint); }
+.cta-field input { flex: 1; min-width: 0; height: 46px; border: 0; outline: 0; background: none; font-size: 16px; color: var(--text); }
+.cta-field input::placeholder { color: var(--faint); }
+.cta-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--grad-warm); color: #1c0a08; font-size: 15px; font-weight: 650; white-space: nowrap; box-shadow: 0 10px 26px -12px rgba(254, 110, 70, .85), inset 0 1px 0 rgba(255, 255, 255, .4); transition: transform .2s var(--ease), box-shadow .2s; }
+.cta-submit:hover { transform: translateY(-1px); box-shadow: 0 14px 32px -12px rgba(254, 110, 70, 1), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.cta-submit:hover .icon { transform: translateX(3px); }
+.cta-submit .icon { transition: transform .2s var(--ease); }
+.cta-submit:disabled { opacity: .7; cursor: progress; transform: none; }
+.cta-form textarea { width: 100%; padding: 14px 18px; resize: vertical; min-height: 72px; border: 1px solid var(--line-2); border-radius: 20px; outline: 0; background: var(--panel); font-size: 15px; line-height: 1.5; color: var(--text); transition: border-color .2s, box-shadow .2s; }
+.cta-form textarea::placeholder { color: var(--faint); }
+.cta-form textarea:focus { border-color: rgba(254, 116, 92, .7); box-shadow: 0 0 0 4px rgba(254, 110, 70, .14); }
+.cta-note { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: none; font-size: 13.5px; color: var(--muted); transition: color .2s, background-color .2s; }
+.cta-note:hover { color: var(--text); background: var(--surface-2); }
+.cta-note .icon { width: 14px; height: 14px; }
+.cta-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.cta-status { min-height: 1.5em; font-size: 13px; line-height: 1.5; color: var(--faint); }
+.cta-status.error { color: var(--accent); font-weight: 550; }
+
+.cta-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 22px 0 0; padding: 0; list-style: none; text-align: left; }
+.cta-points li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 13.5px; line-height: 1.4; color: var(--body-text); }
+.cta-points i { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 10px; background: var(--surface-2); color: var(--text); }
+.cta-points .icon { width: 17px; height: 17px; }
+
+.cta-done { display: flex; flex-direction: column; align-items: center; padding: 26px 8px 8px; animation: rise .4s var(--ease) both; }
+.cta-done > span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--grad-warm); color: #1c0a08; }
+.cta-done h3 { margin-top: 16px; font-size: 1.4rem; }
+.cta-done p { margin-top: 8px; color: var(--muted); overflow-wrap: anywhere; }
+.cta-done b { color: var(--text); }
+
+.api-plans { padding-top: clamp(72px, 9vw, 112px); }
+
+@media (max-width: 720px) { .cta-points { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .cta { border-radius: 28px; }
+  .cta-points { grid-template-columns: minmax(0, 1fr); }
+  .cta-row { flex-direction: column; padding: 8px; border-radius: 26px; }
+  .cta-field { padding: 0 12px; }
+  .cta-submit { width: 100%; }
+}
