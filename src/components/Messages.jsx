@@ -7,7 +7,7 @@ import { Mark } from './Brand.jsx';
 import { useChat } from './ChatContext.js';
 import { toMarkdown } from '../lib/markdown.js';
 import { paintLines } from '../lib/lines.js';
-import { readPicture } from '../lib/pictures.js';
+import { copyPicture, drawingUrl, readPicture } from '../lib/pictures.js';
 
 /*
  * Inline Markdown: `code`, [links](https://…), **bold**, __bold__, ~~struck~~, *italic*, _italic_ and bare
@@ -70,13 +70,33 @@ function List({ block, stream }) {
   );
 }
 
+function CopyPicture({ source, className }) {
+  const [state, setState] = useState('idle'); /* idle, done or failed */
+
+  useEffect(() => {
+    if (state === 'idle') return undefined;
+    const timer = setTimeout(() => setState('idle'), 1600);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  const copy = () => copyPicture(source()).then(() => setState('done'), () => setState('failed'));
+  const words = { idle: 'Copy image', done: 'Copied', failed: 'Couldn’t copy' }[state];
+
+  return (
+    <button type="button" className={`${className}${state === 'done' ? ' done' : ''}`} onClick={copy}>
+      <Icon name={state === 'done' ? 'check' : 'copy'} />
+      <span role="status">{words}</span>
+    </button>
+  );
+}
+
 /* A picture in a reply. Clicking it shows it as large as the window allows. */
-function Picture({ block, src }) {
+function Picture({ block, src, source }) {
   const [open, setOpen] = useState(false);
   const picture = () => (block.art ? <SampleImage art={block.art} label={block.label} /> : <img src={src} alt={block.label} />);
   /* A click around the picture, or on the close button, closes it. Esc does too. */
   const onClick = (event) => {
-    if (event.target === event.currentTarget || event.target.closest('button')) event.currentTarget.close();
+    if (event.target === event.currentTarget || event.target.closest('.lightbox-close')) event.currentTarget.close();
   };
   return (
     <>
@@ -84,6 +104,7 @@ function Picture({ block, src }) {
       {open && (
         <dialog ref={(node) => { if (node && !node.open) node.showModal(); }} className="lightbox" aria-label={block.label} onClick={onClick} onClose={() => setOpen(false)}>
           {picture()}
+          <CopyPicture source={source} className="lightbox-copy" />
           <button type="button" className="lightbox-close" aria-label="Close"><Icon name="close" /></button>
         </dialog>
       )}
@@ -103,10 +124,15 @@ function Figure({ block, className }) {
   }, [ref]);
   const src = ref ? kept : block.src;
   const lost = !block.art && src === '';
+  const figure = useRef(null);
+  const source = () => (block.art ? drawingUrl(figure.current.querySelector('.picture-open > svg')) : src);
   return (
-    <figure className={className}>
-      {(block.art || src) && <Picture block={block} src={src} />}
-      <figcaption><Icon name="image" />{lost ? 'This picture wasn’t saved. Ask for it again.' : block.note || block.label}</figcaption>
+    <figure className={className} ref={figure}>
+      {(block.art || src) && <Picture block={block} src={src} source={source} />}
+      <figcaption>
+        <Icon name="image" />{lost ? 'This picture wasn’t saved. Ask for it again.' : block.note || block.label}
+        {(block.art || src) && <CopyPicture source={source} className="msg-act" />}
+      </figcaption>
     </figure>
   );
 }

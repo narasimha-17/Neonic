@@ -1,0 +1,10 @@
+<!doctype html><body><div id="root" style="width:600px;padding:12px"></div>
+<script type="module">
+import RefreshRuntime from '/@react-refresh';
+RefreshRuntime.injectIntoGlobalHook(window); window.$RefreshReg$ = () => {}; window.$RefreshSig$ = () => (t) => t; window.__vite_plugin_react_preamble_installed__ = true;
+const [{ createElement }, { createRoot }, { AssistantMessage }] = await Promise.all([import('/node_modules/.vite/deps/react.js').then((m) => m.default), import('/node_modules/.vite/deps/react-dom_client.js').then((m) => m.default), import('/src/components/Messages.jsx')]);
+await import('/src/styles.css');
+const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 480 });
+canvas.getContext('2d').fillRect(10, 10, 300, 300);
+createRoot(document.getElementById('root')).render(createElement(AssistantMessage, { blocks: [{ type: 'image', label: 'Generated picture', src: canvas.toDataURL('image/jpeg') }, { type: 'image', art: 'sunset', label: 'Lighthouse', note: 'Sample' }] }));
+</script>

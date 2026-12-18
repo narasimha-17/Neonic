@@ -72,3 +72,26 @@ export async function withPictures(value) {
   const found = new Map(await Promise.all(refs.map(async (ref) => [ref, await readPicture(ref).catch(() => undefined)])));
   return JSON.parse(JSON.stringify(value), (key, item) => (key === 'src' && found.get(item)) || item);
 }
+
+/* The clipboard only takes PNG, so whatever the picture is gets drawn and saved as one. */
+async function toPng(src) {
+  const image = new Image();
+  image.crossOrigin = 'anonymous'; /* a linked picture can only be copied if its site allows it */
+  image.src = src;
+  await image.decode();
+  const canvas = Object.assign(document.createElement('canvas'), { width: image.naturalWidth, height: image.naturalHeight });
+  canvas.getContext('2d').drawImage(image, 0, 0);
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No picture'))), 'image/png'));
+}
+
+/* The promise goes straight into the ClipboardItem, so the browser still counts this as part of the click. */
+export const copyPicture = async (src) => navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(src) })]);
+
+/* A drawn (SVG) picture as an address, three times its drawing size so it stays sharp. */
+export function drawingUrl(svg) {
+  const copy = svg.cloneNode(true);
+  const { width, height } = svg.viewBox.baseVal;
+  copy.setAttribute('width', width * 3);
+  copy.setAttribute('height', height * 3);
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+}
