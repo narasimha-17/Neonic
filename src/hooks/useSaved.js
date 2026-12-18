@@ -25,7 +25,9 @@ export default function useSaved() {
   const [saved, setSaved] = useState(read);
 
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* full or blocked: keep them in memory */ }
+    /* Pictures sent as data are too big for browser storage and would stop everything else being saved. */
+    const lean = (key, value) => (key === 'src' && value?.startsWith?.('data:') ? '' : value);
+    try { localStorage.setItem(KEY, JSON.stringify(saved, lean)); } catch { /* full or blocked: keep them in memory */ }
   }, [saved]);
 
   const change = (key) => (update) => setSaved((all) => ({ ...all, [key]: typeof update === 'function' ? update(all[key]) : update }));

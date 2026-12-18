@@ -10,6 +10,8 @@ const HEADING = /^(#{1,6})\s+(.*?)(?:\s+#+)?$/;
 const RULE = /^([-*_])(\s*\1){2,}$/;
 const ITEM = /^( *)([-*+•]|\d{1,9}[.)])\s+(.*)$/;
 const DASHES = /^:?-+:?$/;
+/* A picture on a line of its own: ![what it shows](a web address or base64 data). */
+const PICTURE = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)\)$/;
 
 const cells = (line) => line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
 const alignOf = (cell) => (cell.startsWith(':') ? (cell.endsWith(':') ? 'center' : 'left') : cell.endsWith(':') ? 'right' : undefined);
@@ -49,6 +51,15 @@ function prose(text, blocks) {
     const trimmed = line.trim();
 
     if (!trimmed) { flush(); table = null; return; } /* a blank line doesn't end a list: numbering goes on */
+
+    const picture = PICTURE.exec(trimmed);
+    if (picture) {
+      flush();
+      endList();
+      table = null;
+      blocks.push({ type: 'image', label: picture[1] || 'Generated picture', src: picture[2] });
+      return;
+    }
 
     const item = !RULE.test(trimmed) && ITEM.exec(line);
     const indent = line.length - line.trimStart().length;

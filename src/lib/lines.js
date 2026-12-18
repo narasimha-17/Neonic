@@ -26,7 +26,7 @@ function field(x, y, time) {
 const TRIANGLE_SIDE = 46;
 const smooth = (value) => value * value * (3 - 2 * value);
 
-/* `pattern` is 'triangles' (halftone triangles) or 'contours' (map height lines). */
+/* `pattern` is 'triangles' (halftone triangles), 'tile' (the same, packed into a small square) or 'contours' (map height lines). */
 export function paintLines(host, canvas, pattern = 'triangles') {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const ctx = canvas.getContext('2d');
@@ -58,19 +58,24 @@ export function paintLines(host, canvas, pattern = 'triangles') {
   }
 
   function drawTriangles(dark) {
-    const side = Math.max(34, Math.min(TRIANGLE_SIDE, width / 22));
+    /* A small square needs smaller, darker triangles and quicker waves than a whole page. */
+    const tile = pattern === 'tile';
+    const side = tile ? 22 : Math.max(34, Math.min(TRIANGLE_SIDE, width / 22));
     const rowHeight = side * 0.866;
     const full = side / 1.732; /* the largest triangle that still fits its cell */
     const span = Math.max(width, height);
-    const foci = [
+    const foci = tile ? [
+      [width * (0.5 + 0.3 * Math.sin(time * 0.9)), height * (0.5 + 0.3 * Math.cos(time * 0.7)), span * 0.75]
+    ] : [
       [width * (0.78 + 0.07 * Math.sin(time * 0.13)), height * (0.22 + 0.08 * Math.cos(time * 0.11)), span * 0.5],
       [width * (0.14 + 0.05 * Math.cos(time * 0.1)), height * (0.78 + 0.06 * Math.sin(time * 0.14)), span * 0.42]
     ];
     const [ripple] = foci;
     /* A wave sweeping diagonally across the page, about 330 pixels from crest to crest. */
-    const kx = 0.0173;
-    const ky = 0.0081;
-    ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(16, 18, 44, 0.085)';
+    const kx = tile ? 0.034 : 0.0173;
+    const ky = tile ? 0.018 : 0.0081;
+    const clock = tile ? time * 2.6 : time;
+    ctx.fillStyle = dark ? `rgba(255, 255, 255, ${tile ? 0.32 : 0.1})` : `rgba(16, 18, 44, ${tile ? 0.3 : 0.085})`;
     ctx.beginPath();
     const rowCount = Math.ceil(height / rowHeight) + 1;
     const colCount = Math.ceil(width / (side / 2)) + 1;
@@ -85,11 +90,12 @@ export function paintLines(host, canvas, pattern = 'triangles') {
           strength = Math.max(strength, 1 - smooth(Math.min(1, Math.hypot(cx - fx, cy - fy) / reach)));
         }
         /* The sweeping wave, and a ring that spreads out from the main focus. */
-        const sweep = 0.5 + 0.5 * Math.sin(cx * kx + cy * ky - time * 1.5);
-        const ring = 0.5 + 0.5 * Math.sin(Math.hypot(cx - ripple[0], cy - ripple[1]) * 0.021 - time * 1.3);
+        const sweep = 0.5 + 0.5 * Math.sin(cx * kx + cy * ky - clock * 1.5);
+        const ring = 0.5 + 0.5 * Math.sin(Math.hypot(cx - ripple[0], cy - ripple[1]) * 0.021 - clock * 1.3);
         const wave = Math.pow(0.6 * sweep + 0.4 * ring, 1.6);
 
-        const radius = full * 0.9 * strength * (0.12 + 0.88 * wave);
+        const size = full * 0.9 * strength * (0.12 + 0.88 * wave);
+        const radius = tile ? Math.max(1.6, size) : size; /* the square stays filled between waves */
         if (radius < 0.7) continue;
         const flip = up ? -1 : 1;
         ctx.moveTo(cx, cy + flip * radius);
@@ -105,7 +111,7 @@ export function paintLines(host, canvas, pattern = 'triangles') {
     if (disposed || !width) return;
     const dark = document.documentElement.dataset.theme === 'dark';
     ctx.clearRect(0, 0, width, height);
-    if (pattern === 'triangles') { drawTriangles(dark); return; }
+    if (pattern !== 'contours') { drawTriangles(dark); return; }
 
     const stride = cols + 1;
     for (let r = 0; r <= rows; r++) {

@@ -6,6 +6,7 @@ import SampleImage from './SampleImage.jsx';
 import { Mark } from './Brand.jsx';
 import { useChat } from './ChatContext.js';
 import { toMarkdown } from '../lib/markdown.js';
+import { paintLines } from '../lib/lines.js';
 
 /*
  * Inline Markdown: `code`, [links](https://…), **bold**, __bold__, ~~struck~~, *italic*, _italic_ and bare
@@ -113,8 +114,9 @@ function Block({ block, stream, enter }) {
     case 'image':
       return (
         <figure className={cls('picture')}>
-          <SampleImage art={block.art} label={block.label} />
-          <figcaption><Icon name="image" />{block.note}</figcaption>
+          {block.art && <SampleImage art={block.art} label={block.label} />}
+          {block.src && <img src={block.src} alt={block.label} />}
+          <figcaption><Icon name="image" />{block.note || (block.src ? block.label : 'This picture wasn’t kept after the page reloaded.')}</figcaption>
         </figure>
       );
     case 'bars': {
@@ -207,7 +209,21 @@ export function UserMessage({ id, text, file, modes }) {
   );
 }
 
-export function AssistantMessage({ blocks, shown = blocks.length, typing = false, stream = false }) {
+/* Stands where the picture will be while it is being made. */
+function ImageMaking() {
+  const host = useRef(null);
+  const canvas = useRef(null);
+  /* The landing page's triangle waves, drawn in the square. */
+  useEffect(() => paintLines(host.current, canvas.current, 'tile'), []);
+  return (
+    <div className="making" role="status">
+      <span>Creating image</span>
+      <div ref={host} aria-hidden="true"><canvas ref={canvas} /></div>
+    </div>
+  );
+}
+
+export function AssistantMessage({ blocks, shown = blocks.length, typing = false, stream = false, making }) {
   const { actions } = useChat();
   const done = !typing && shown >= blocks.length && blocks.length > 0;
 
@@ -215,7 +231,9 @@ export function AssistantMessage({ blocks, shown = blocks.length, typing = false
     <div className="msg msg-ai">
       <Mark width="28" height="22" />
       <div className="msg-body">
-        {typing && <span className="typing" role="status" aria-label="Neonic is responding"><i /><i /><i /></span>}
+        {typing && (making === 'image'
+          ? <ImageMaking />
+          : <span className="typing" role="status" aria-label="Neonic is responding"><i /><i /><i /></span>)}
         {blocks.slice(0, shown).map((block, i) => (
           <Block key={i} block={block} stream={stream} enter={stream} />
         ))}

@@ -6,6 +6,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reducedMotion(
 /* Shown for a reply that was still on its way when its chat was closed. */
 const LOST = [{ type: 'p', text: 'The reply didn’t arrive because you left this chat. Please ask again.' }];
 
+/* A request to make a picture, so the wait for it can look like one being made. */
+const PICTURE_REQUEST = /^\s*(?:(?:can|could|will|would) you\s+)?(?:please\s+)?(?:(?:generate|create|make|draw|design|paint|render|sketch)\b[^.?!\n]{0,60}?\b(?:image|picture|photo|pic|logo|illustration|drawing|artwork|wallpaper|poster)s?\b|(?:draw|paint|sketch)\s+(?:me\s+)?(?:a|an)\b)/i;
+
 /* Show any half-played answer in full before starting something new. One still on its way is left alone. */
 const settle = (message) => (message.role === 'ai' && !message.pending
   ? { ...message, typing: false, shown: message.blocks.length }
@@ -64,7 +67,7 @@ export default function useConversation() {
     const stream = !reducedMotion();
 
     if (typeof blocks.then === 'function') {
-      const waiting = { id: answerId, role: 'ai', blocks: [], shown: 0, typing: true, stream, pending: id };
+      const waiting = { id: answerId, role: 'ai', blocks: [], shown: 0, typing: true, stream, pending: id, making: PICTURE_REQUEST.test(prompt) ? 'image' : undefined };
       dispatch({ type: 'ask', question, waiting, fresh, from });
       const reply = await blocks;
       dispatch({ type: 'resolve', run: id, blocks: reply });

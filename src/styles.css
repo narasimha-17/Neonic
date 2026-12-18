@@ -276,6 +276,13 @@ button { cursor: pointer; }
 .typing i:nth-child(2) { animation-delay: .15s; }
 .typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes blink { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
+/* Picture being made: the triangle waves fill a square the size of the picture. */
+.making { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 440px; }
+.making span { align-self: flex-start; font-size: 14px; font-weight: 500; color: transparent; background: linear-gradient(100deg, var(--faint) 40%, var(--text) 50%, var(--faint) 60%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: making-shine 1.8s linear infinite; }
+.making div { position: relative; aspect-ratio: 1; border-radius: 24px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
+.making canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes making-shine { from { background-position: 100% 0; } to { background-position: -66% 0; } }
+@media (prefers-reduced-motion: reduce) { .making span { animation: none; color: var(--faint); } }
 
 .think { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); font-size: 13.5px; color: var(--muted); }
 .think summary { display: flex; align-items: center; gap: 9px; padding: 9px 14px; cursor: pointer; list-style: none; color: var(--accent); }
@@ -342,7 +349,7 @@ button { cursor: pointer; }
 .table th { color: var(--faint); font-weight: 550; }
 .table td { border-top: 1px solid var(--line); }
 .picture { max-width: 440px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; }
-.picture svg { display: block; width: 100%; height: auto; }
+.picture svg, .picture img { display: block; width: 100%; height: auto; }
 .picture figcaption { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--faint); }
 .picture figcaption .icon { flex: none; width: 15px; height: 15px; }
 
