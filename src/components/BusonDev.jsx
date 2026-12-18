@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { highlight, kindOf } from '../lib/highlight.js';
-import { ACTIONS, EXAMPLE, FILE_ORDER, START_FILES, buildPage } from '../data/devProject.js';
+import { ACTIONS, EXAMPLE, FILE_ORDER, buildPage } from '../data/devProject.js';
 import useSettings, { names } from '../hooks/useSettings.js';
 import { askText } from '../lib/chat.js';
+import DevHome from './DevHome.jsx';
+import { templateOf } from '../data/devTemplates.js';
+import { copyOf, loadProjects, makeProject, MAX_PROJECTS, saveProjects, slug } from '../lib/devProjects.js';
 import logo from '../assets/apps/buson-dev.webp';
 import '../dev.css';
 
-const STORE = 'neonic-dev-files';
-const VERSION = 2; /* raise this when the sample project changes, so old saved copies don't hide the new one */
 const DEVICES = { phone: { label: 'Phone', w: 390, h: 800 }, tablet: { label: 'Tablet', w: 768, h: 1024 }, desktop: { label: 'Desktop', w: 1024, h: 640 } };
 const LINE = 20;
 /* The page in a reply: what is inside the code block (or a bare HTML document), and the words around it. */
@@ -40,14 +41,6 @@ const skillAction = (k) => ({
   apply: (files) => ({ ...files, [k.file]: `${files[k.file]}${files[k.file].endsWith('\n') || !files[k.file] ? '' : '\n'}${k.code.trim()}\n` }),
   reply: `Added your snippet to ${k.file}.`
 });
-
-const load = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORE));
-    if (saved?.version === VERSION && FILE_ORDER.every((name) => typeof saved.files?.[name] === 'string')) return saved.files;
-  } catch { /* nothing saved, or storage blocked */ }
-  return START_FILES;
-};
 
 const bold = (text) => text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
 
@@ -142,7 +135,7 @@ function Editor({ name, text, onChange, jump }) {
   );
 }
 
-function Preview({ files, device, canvas, reload }) {
+function Preview({ files, device, canvas, reload, title }) {
   const frame = useRef(null);
   const [room, setRoom] = useState(300);
   const [page, setPage] = useState(() => buildPage(files));
@@ -164,7 +157,7 @@ function Preview({ files, device, canvas, reload }) {
     <div className={`dv-stage${canvas ? ' dv-canvas' : ''}`} ref={frame}>
       <div className="dv-device" data-device={device} style={{ width: spec.w * scale + 2 * bezel, padding: bezel }}>
         {device === 'phone' && <span className="dv-island" aria-hidden="true" />}
-        {device === 'desktop' && <div className="dv-chrome" aria-hidden="true"><i /><i /><i /><span>Endpoint Explorer · preview</span></div>}
+        {device === 'desktop' && <div className="dv-chrome" aria-hidden="true"><i /><i /><i /><span>{title} · preview</span></div>}
         <div className="dv-screen" style={{ width: spec.w * scale, height: spec.h * scale }}>
           <iframe
             key={reload}
@@ -179,10 +172,13 @@ function Preview({ files, device, canvas, reload }) {
   );
 }
 
-export default function BusonDev() {
+/* One project open in the editor. `onFiles` is told whenever its files change so the project list can keep them. */
+function DevEditor({ project, onFiles, onRename, onHome }) {
   const [settings] = useSettings();
   const { initials } = names(settings);
-  const [files, setFiles] = useState(load);
+  const [files, setFiles] = useState(project.files);
+  const [renaming, setRenaming] = useState(null);
+  const base = templateOf(project.template).files;
   const [tabs, setTabs] = useState(['index.html', 'app.js', 'style.css', 'data.json']);
   const [active, setActive] = useState('index.html');
   const [side, setSide] = useState('agent'); /* agent | explorer */
@@ -213,7 +209,7 @@ export default function BusonDev() {
   const skills = useMemo(() => [...ACTIONS, ...custom.map(skillAction)], [custom]);
   const busy = chat.some((item) => item.role === 'run' && !item.done);
 
-  useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify({ version: VERSION, files })); } catch { /* storage can be full or blocked */ } }, [files]);
+  useEffect(() => { onFiles(files); }, [files]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { alive.current = true; return () => { alive.current = false; timers.current.forEach(clearTimeout); }; }, []);
   useEffect(() => { try { localStorage.setItem(SKILLS, JSON.stringify(custom)); } catch { /* storage can be full or blocked */ } }, [custom]);
   /* The message box starts at one line and grows with what is typed, up to about eight lines. */
@@ -329,7 +325,7 @@ export default function BusonDev() {
   const download = () => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([page()], { type: 'text/html' }));
-    link.download = 'endpoint-explorer.html';
+    link.download = `${slug(project.name)}.html`;
     link.click();
     URL.revokeObjectURL(link.href);
     setToast('Downloaded as one HTML file.');
@@ -341,8 +337,13 @@ export default function BusonDev() {
     setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
     if (!tab) setToast('Your browser blocked the new tab. Allow pop-ups for this page and try again.');
   };
-  const reset = () => { setFiles(START_FILES); setToast('The project is back to how it started.'); };
-  const modified = (name) => files[name] !== START_FILES[name];
+  const reset = () => { setFiles(base); setToast('The project is back to how it started.'); };
+  const modified = (name) => files[name] !== base[name];
+  const rename = (event) => {
+    event.preventDefault();
+    if (renaming?.trim()) onRename(renaming.trim());
+    setRenaming(null);
+  };
 
   const rows = [
     ['files', 'doc', 'Files'],
@@ -354,7 +355,16 @@ export default function BusonDev() {
     <div className="dv">
       <header className="dv-top">
         <a className="dv-brand" href="app.html" title="Back to the Neonic workspace"><img src={logo} alt="" width="26" height="26" /></a>
-        <p className="dv-crumb"><a href="app.html">Buson Dev</a><span>/</span><b>Endpoint Explorer</b></p>
+        <div className="dv-crumb">
+          <button type="button" className="dv-home" title="All projects" onClick={onHome}>Buson Dev</button><span>/</span>
+          {renaming === null
+            ? <button type="button" className="dv-name" title="Rename this project" onClick={() => setRenaming(project.name)}>{project.name}</button>
+            : (
+              <form onSubmit={rename}>
+                <input className="dv-rename" autoFocus aria-label="Project name" maxLength={60} value={renaming} onChange={(event) => setRenaming(event.target.value)} onBlur={rename} onKeyDown={(event) => { if (event.key === 'Escape') setRenaming(null); }} />
+              </form>
+            )}
+        </div>
         <span className="dv-grow" />
         <button type="button" className="dv-round" aria-label="Download as one HTML file" title="Download as one HTML file" onClick={download}><Icon name="download" /></button>
         <button type="button" className="dv-pill" onClick={() => copy(window.location.href, 'Link to this page copied.')}><Icon name="share" />Share</button>
@@ -510,7 +520,7 @@ export default function BusonDev() {
                 </>
               ) : (
                 <div className="dv-explorer">
-                  <p className="dv-tree-head"><Icon name="chevron" /><b>endpoint-explorer</b><span>{Object.keys(files).length} files</span></p>
+                  <p className="dv-tree-head"><Icon name="chevron" /><b>{slug(project.name)}</b><span>{Object.keys(files).length} files</span></p>
                   <ul className="dv-tree">
                     {Object.keys(files).map((name) => (
                       <li key={name}>
@@ -559,12 +569,69 @@ export default function BusonDev() {
             </div>
             <div className="dv-pbody">
               <div className="dv-tools"><button type="button" aria-pressed={canvas} onClick={() => setCanvas((on) => !on)}><Icon name="palette" />Canvas</button></div>
-              <Preview files={files} device={device} canvas={canvas} reload={reload} />
+              <Preview files={files} device={device} canvas={canvas} reload={reload} title={project.name} />
             </div>
           </aside>
         )}
       </div>
       {toast && <p className="dv-toast" role="status">{toast}</p>}
     </div>
+  );
+}
+
+/* The Buson Dev page: your projects (or the start page), and the editor once you open one. */
+const idInHash = () => new URLSearchParams(window.location.hash.slice(1)).get('project');
+
+export default function BusonDev() {
+  const [projects, setProjects] = useState(loadProjects);
+  const [openId, setOpenId] = useState(idInHash);
+  const project = projects.find((item) => item.id === openId);
+
+  useEffect(() => { saveProjects(projects); }, [projects]);
+  /* The address says which project is open, so reload keeps your place and Back returns to the start page. */
+  useEffect(() => {
+    const sync = () => setOpenId(idInHash());
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => { window.removeEventListener('popstate', sync); window.removeEventListener('hashchange', sync); };
+  }, []);
+
+  const go = (id) => {
+    window.history.pushState(null, '', id ? `#project=${id}` : `${window.location.pathname}${window.location.search}`);
+    setOpenId(id);
+  };
+  const change = (id, update) => setProjects((all) => all.map((item) => (item.id === id ? { ...item, ...update(item) } : item)));
+
+  const create = (name, templateId) => {
+    if (projects.length >= MAX_PROJECTS) return;
+    const made = makeProject(name, templateId);
+    setProjects((all) => [made, ...all]);
+    go(made.id);
+  };
+  const duplicate = (id) => {
+    const found = projects.find((item) => item.id === id);
+    if (found && projects.length < MAX_PROJECTS) setProjects((all) => [copyOf(found), ...all]);
+  };
+
+  if (project) {
+    return (
+      <DevEditor
+        key={project.id}
+        project={project}
+        onHome={() => go(null)}
+        onRename={(name) => change(project.id, () => ({ name, at: Date.now() }))}
+        onFiles={(files) => change(project.id, (item) => (item.files === files ? {} : { files, at: Date.now() }))}
+      />
+    );
+  }
+  return (
+    <DevHome
+      projects={projects}
+      onCreate={create}
+      onOpen={go}
+      onRename={(id, name) => change(id, () => ({ name }))}
+      onDuplicate={duplicate}
+      onDelete={(id) => setProjects((all) => all.filter((item) => item.id !== id))}
+    />
   );
 }

@@ -1,0 +1,92 @@
+/* The Buson Dev start page. It sits inside .dv (dev.css), so it shares the dark black-and-white look with blue highlights. */
+
+.dv .dh-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
+
+/* Hero */
+.dv .dh-hero { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: clamp(36px, 8vh, 76px) 24px 8px; text-align: center; background: radial-gradient(60% 130% at 50% -30%, rgba(27, 140, 255, .26), transparent 70%); }
+.dv .dh-eyebrow { color: var(--muted); font-family: var(--mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; }
+.dv .dh-hero h1 { max-width: 18ch; font-size: clamp(2rem, 5vw, 3.3rem); font-weight: 650; line-height: 1.06; letter-spacing: -.035em; }
+.dv .dh-hero h1 span { background: linear-gradient(100deg, #1b8cff, #19d3ff 60%, #7be0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dv .dh-hero > p:not(.dh-eyebrow) { max-width: 46ch; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.dv .dh-tabs { display: inline-flex; gap: 4px; margin-top: 10px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.dv .dh-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-weight: 550; }
+.dv .dh-tabs button:hover { color: var(--text); }
+.dv .dh-tabs button[aria-selected='true'] { background: #fff; color: #000; }
+.dv .dh-tabs .icon { width: 15px; height: 15px; }
+.dv .dh-tabs i { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--raise-2); font-style: normal; font-size: 11px; font-weight: 600; line-height: 20px; color: var(--text); }
+.dv .dh-tabs [aria-selected='true'] i { background: #e5e5e5; color: #000; }
+
+.dv .dh-main { width: min(1120px, 100% - 40px); margin: 0 auto; padding: 26px 0 44px; }
+.dv .dh-label { margin: 22px 0 10px; color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
+.dv .dh-fine { margin-top: 32px; color: var(--faint); font-size: 12px; text-align: center; }
+
+/* New project */
+.dv .dh-field { display: grid; gap: 8px; max-width: 520px; margin: 0 auto; }
+.dv .dh-field span { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.dv .dh-field input { min-height: 46px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 15px; }
+.dv .dh-field input:focus, .dv .dh-rename input:focus, .dv .dh-search input:focus { outline: none; border-color: #4aa6ff; box-shadow: 0 0 0 3px rgba(27, 140, 255, .2); }
+.dv .dh-field input::placeholder { color: var(--faint); }
+.dv .dh-new .dh-label { max-width: none; text-align: left; }
+.dv .dh-templates, .dv .dh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; list-style: none; }
+
+/* Cards */
+.dv .dh-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); text-align: left; transition: border-color .2s, transform .25s var(--ease, ease), box-shadow .25s; }
+.dv .dh-card:hover { border-color: #3d3d3d; transform: translateY(-3px); box-shadow: 0 22px 40px -26px #000; }
+.dv .dh-thumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-bottom: 1px solid var(--line); background: #05060a; }
+.dv .dh-thumb iframe { position: absolute; top: 0; left: 0; width: 1024px; height: 640px; border: 0; transform-origin: 0 0; pointer-events: none; background: #07080d; }
+.dv .dh-card-body { display: grid; gap: 3px; min-width: 0; padding: 12px 14px 14px; }
+.dv .dh-card-body b, .dv .dh-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
+.dv .dh-card-body small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 12px; }
+.dv .dh-template { padding: 0; border: 1.5px solid var(--line); color: var(--text); cursor: pointer; }
+.dv .dh-template .dh-card-body small { white-space: normal; }
+.dv .dh-template[aria-checked='true'] { border: 1.5px solid transparent; background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(135deg, #1b8cff, #19d3ff 55%, #1b6bff) border-box; box-shadow: 0 0 26px -8px rgba(23, 160, 255, .65); }
+.dv .dh-tick { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #000; opacity: 0; transform: scale(.7); transition: opacity .15s, transform .2s; }
+.dv .dh-tick .icon { width: 14px; height: 14px; }
+.dv .dh-template[aria-checked='true'] .dh-tick { opacity: 1; transform: none; }
+
+.dv .dh-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 24px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.dv .dh-bar p { min-width: 0; color: var(--muted); font-size: 13.5px; }
+.dv .dh-bar b { color: var(--text); font-weight: 600; }
+.dv .dh-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 20px; border: 0; border-radius: 10px; background: #fff; color: #000; font-weight: 650; }
+.dv .dh-go:hover:not(:disabled) { background: #d9d9d9; }
+.dv .dh-go .icon { width: 16px; height: 16px; }
+.dv .dh-small { min-height: 36px; padding: 0 16px; }
+
+/* My projects */
+.dv .dh-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.dv .dh-search { display: flex; flex: 1 1 260px; align-items: center; gap: 9px; max-width: 420px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--faint); }
+.dv .dh-search .icon { flex: none; width: 15px; height: 15px; }
+.dv .dh-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; outline: none; }
+.dv .dh-search:focus-within { border-color: #4aa6ff; box-shadow: 0 0 0 3px rgba(27, 140, 255, .2); }
+.dv .dh-project { padding: 0; }
+.dv .dh-open { display: block; padding: 0; border: 0; background: none; }
+.dv .dh-name { max-width: 100%; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+.dv .dh-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dv .dh-rename input { width: 100%; min-height: 28px; padding: 0 8px; border: 1px solid #4aa6ff; border-radius: 6px; background: var(--bg); font-size: 14px; font-weight: 600; }
+.dv .dh-actions { display: flex; align-items: center; gap: 4px; margin-top: auto; padding: 0 10px 12px 14px; }
+.dv .dh-edit { min-height: 30px; margin-right: auto; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raise); font-size: 12.5px; font-weight: 600; }
+.dv .dh-edit:hover { border-color: #fff; background: #fff; color: #000; }
+.dv .dh-icon { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.dv .dh-icon:hover:not(:disabled) { background: var(--raise); color: var(--text); }
+.dv .dh-icon:disabled { opacity: .35; cursor: not-allowed; }
+.dv .dh-icon .icon { width: 15px; height: 15px; }
+.dv .dh-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 14px 12px; font-size: 12.5px; }
+.dv .dh-confirm span { flex: 1 1 100%; color: var(--muted); }
+.dv .dh-confirm button { min-height: 28px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--raise); font-size: 12.5px; font-weight: 600; }
+.dv .dh-confirm .dh-yes { border-color: transparent; background: #e5484d; color: #fff; }
+.dv .dh-fresh button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; min-height: 230px; border: 1.5px dashed #3a3a3a; border-radius: 14px; background: none; color: var(--muted); font-weight: 550; transition: border-color .2s, color .2s, background-color .2s; }
+.dv .dh-fresh button:hover:not(:disabled) { border-color: #fff; background: var(--panel); color: #fff; }
+.dv .dh-fresh button:disabled { opacity: .4; cursor: not-allowed; }
+.dv .dh-fresh span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--raise); }
+.dv .dh-fresh .icon { width: 20px; height: 20px; }
+.dv .dh-none { display: grid; justify-items: center; gap: 8px; padding: 44px 20px; border: 1.5px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: 14px; text-align: center; }
+.dv .dh-none b { color: var(--text); font-size: 16px; }
+.dv .dh-none .dh-go { margin-top: 10px; }
+
+@media (max-width: 640px) {
+  .dv .dh-templates, .dv .dh-grid { grid-template-columns: minmax(0, 1fr); }
+  .dv .dh-tabs button { padding: 0 12px; }
+  .dv .dh-bar { flex-direction: column; align-items: stretch; }
+  .dv .dh-fresh button { min-height: 110px; }
+}
+@media (prefers-reduced-motion: reduce) { .dh-card, .dh-tick { transition: none; } .dh-card:hover { transform: none; } }

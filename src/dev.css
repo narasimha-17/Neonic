@@ -249,3 +249,10 @@
   .dv-crumb { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dv-toast, .dv-steps li, .dv-run .dv-spark, .dv-run > button > b, .dv-steps li .mark::before { animation: none !important; } }
+
+/* Breadcrumb: Buson Dev goes back to your projects; the project's name can be renamed in place. */
+.dv-home, .dv-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.dv-home:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.dv-name { color: var(--text); font-weight: 500; }
+.dv-name:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.dv-rename { width: 190px; min-height: 26px; padding: 0 8px; border: 1px solid #4aa6ff; border-radius: 6px; background: var(--panel); font-family: var(--mono); font-size: 12px; }

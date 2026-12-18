@@ -367,6 +367,9 @@ export default function Workspace() {
     newChat(id);
   };
 
+  /* A project made from the Workspaces page also says what kind it is: idea evaluation or knowledge base. */
+  const addProject = (name, kind) => setProjects((list) => [...list, { id: Date.now(), name, kind, workspaceId }]);
+
   /* Deleting a project keeps its chats; they just stop belonging to it. */
   const removeProject = (id) => {
     setProjects((list) => list.filter((item) => item.id !== id));
@@ -619,7 +622,7 @@ export default function Workspace() {
       <main className={`ws-main${dragging ? ' ws-dragging' : ''}`} {...drag}>
         <div className="ws-dots" aria-hidden="true" />
 
-        <header className="ws-top">
+        <header className={`ws-top${view === 'group' ? ' ws-top-bare' : ''}`}>
           <button type="button" className="icon-btn ws-open" aria-label="Show sidebar" onClick={() => { setCollapsed(false); setDrawer(true); }}>
             <Icon name="panelOpen" />
           </button>
@@ -637,11 +640,16 @@ export default function Workspace() {
               <Icon name="ghost" />
             </button>
           )}
-          <button type="button" className="icon-btn" aria-label={`Tips for ${section.label}`} title="Tips" onClick={tips.show}>
-            <Icon name="bulb" />
-          </button>
-          <AppsMenu />
-          <ThemeToggle />
+          {/* Group chat keeps this bar free for the room, so the tips, apps and theme buttons step aside there. */}
+          {view !== 'group' && (
+            <>
+              <button type="button" className="icon-btn" aria-label={`Tips for ${section.label}`} title="Tips" onClick={tips.show}>
+                <Icon name="bulb" />
+              </button>
+              <AppsMenu />
+              <ThemeToggle />
+            </>
+          )}
         </header>
 
         {/* With no conversation: greeting, message box, cards. With one: messages, message box at the bottom. */}
@@ -681,6 +689,10 @@ export default function Workspace() {
             onSwitch={switchWorkspace}
             onCreate={createWorkspace}
             onRemove={removeWorkspace}
+            onView={setView}
+            onOpenProject={newChat}
+            onAddProject={addProject}
+            onRemoveProject={removeProject}
           />
         )}
 

@@ -203,6 +203,12 @@ function validJson(text = '') {
   try { return JSON.stringify(JSON.parse(text)); } catch { return '[]'; }
 }
 
+/* Puts the Light button after the first heading, or at the top of the page if there is none. */
+const SWITCH = '<button id="theme" aria-label="Switch between dark and light">Light</button>';
+const withSwitch = (html) => (/<h1[^>]*>[\s\S]*?<\/h1>/i.test(html)
+  ? html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/i, (heading) => `${heading}\n      ${SWITCH}`)
+  : html.replace(/<body[^>]*>/i, (tag) => `${tag}\n    ${SWITCH}`));
+
 /* The two quick actions. Each is a fixed edit to the files, not something an AI wrote. */
 export const ACTIONS = [
   {
@@ -211,7 +217,7 @@ export const ACTIONS = [
     done: (files) => files['index.html'].includes('id="theme"'),
     apply: (files) => ({
       ...files,
-      'index.html': files['index.html'].replace('<h1>Endpoint Explorer</h1>', '<h1>Endpoint Explorer</h1>\n      <button id="theme" aria-label="Switch between dark and light">Light</button>'),
+      'index.html': withSwitch(files['index.html']),
       'style.css': `${files['style.css']}
 /* Light mode: the switch in the header adds this class to the page. */
 body.light { color-scheme: light; --bg: #f3f5fa; --card: #ffffff; --text: #101828; --muted: #5b6478; --line: #e1e5ef; background: var(--bg); }
