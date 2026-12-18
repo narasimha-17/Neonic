@@ -7,6 +7,7 @@ import { Mark } from './Brand.jsx';
 import { useChat } from './ChatContext.js';
 import { toMarkdown } from '../lib/markdown.js';
 import { paintLines } from '../lib/lines.js';
+import { readPicture } from '../lib/pictures.js';
 
 /*
  * Inline Markdown: `code`, [links](https://…), **bold**, __bold__, ~~struck~~, *italic*, _italic_ and bare
@@ -70,9 +71,9 @@ function List({ block, stream }) {
 }
 
 /* A picture in a reply. Clicking it shows it as large as the window allows. */
-function Picture({ block }) {
+function Picture({ block, src }) {
   const [open, setOpen] = useState(false);
-  const picture = () => (block.art ? <SampleImage art={block.art} label={block.label} /> : <img src={block.src} alt={block.label} />);
+  const picture = () => (block.art ? <SampleImage art={block.art} label={block.label} /> : <img src={src} alt={block.label} />);
   /* A click around the picture, or on the close button, closes it. Esc does too. */
   const onClick = (event) => {
     if (event.target === event.currentTarget || event.target.closest('button')) event.currentTarget.close();
@@ -87,6 +88,26 @@ function Picture({ block }) {
         </dialog>
       )}
     </>
+  );
+}
+
+/* The picture and its caption. In a saved chat, `src` points to where the picture is kept in this browser. */
+function Figure({ block, className }) {
+  const ref = block.src?.startsWith('idb:') ? block.src : '';
+  const [kept, setKept] = useState(null); /* null while it is being read */
+  useEffect(() => {
+    if (!ref) return undefined;
+    let current = true;
+    readPicture(ref).then((data) => { if (current) setKept(data || ''); }, () => { if (current) setKept(''); });
+    return () => { current = false; };
+  }, [ref]);
+  const src = ref ? kept : block.src;
+  const lost = !block.art && src === '';
+  return (
+    <figure className={className}>
+      {(block.art || src) && <Picture block={block} src={src} />}
+      <figcaption><Icon name="image" />{lost ? 'This picture wasn’t saved. Ask for it again.' : block.note || block.label}</figcaption>
+    </figure>
   );
 }
 
@@ -133,12 +154,7 @@ function Block({ block, stream, enter }) {
         </div>
       );
     case 'image':
-      return (
-        <figure className={cls('picture')}>
-          {(block.art || block.src) && <Picture block={block} />}
-          <figcaption><Icon name="image" />{block.note || (block.src ? block.label : 'This picture wasn’t kept after the page reloaded.')}</figcaption>
-        </figure>
-      );
+      return <Figure block={block} className={cls('picture')} />;
     case 'bars': {
       const max = Math.max(...block.data.map(([, value]) => value));
       return (

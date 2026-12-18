@@ -57,7 +57,7 @@ function prose(text, blocks) {
       flush();
       endList();
       table = null;
-      blocks.push({ type: 'image', label: picture[1] || 'Generated picture', src: picture[2] });
+      blocks.push({ type: 'image', label: picture[1] && picture[1].toLowerCase() !== 'image' ? picture[1] : 'Generated picture', src: picture[2] });
       return;
     }
 

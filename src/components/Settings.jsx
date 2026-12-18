@@ -8,6 +8,7 @@ import { SETTINGS_KEY, names } from '../hooks/useSettings.js';
 import { demoUser, models } from '../data/workspace.js';
 import { integrations } from '../data/integrations.js';
 import { logoUrl } from '../lib/logos.js';
+import { withPictures } from '../lib/pictures.js';
 
 const MAX_PHOTO = 10 * 1024 * 1024;
 const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -252,9 +253,9 @@ function Notifications() {
 }
 
 function Privacy({ saved, settings, onDeleteChats }) {
-  const download = () => {
+  const download = async () => {
     const { setProjects, setChats, setContext, setGroups, setIdeas, setTopic, setWorkspaces, setAgents, setWorkflows, setWorkspaceId, ...data } = saved;
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ exported: new Date().toISOString(), settings, workspace: data }, null, 2)], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ exported: new Date().toISOString(), settings, workspace: await withPictures(data) }, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = 'neonic-data.json';
