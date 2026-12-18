@@ -352,6 +352,16 @@ button { cursor: pointer; }
 .picture svg, .picture img { display: block; width: 100%; height: auto; }
 .picture figcaption { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--faint); }
 .picture figcaption .icon { flex: none; width: 15px; height: 15px; }
+.picture-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.picture-open:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
+.lightbox { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(8, 9, 18, .9); }
+.lightbox[open] { display: grid; grid-template: 100% / 100%; place-items: center; }
+.lightbox::backdrop { background: transparent; }
+.picture .lightbox img { width: auto; height: auto; max-width: 92vw; max-height: 88vh; }
+.picture .lightbox > svg { width: min(92vw, 142vh); height: auto; }
+.lightbox-close { position: fixed; top: 16px; right: 16px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; color: #fff; background: rgba(255, 255, 255, .14); cursor: pointer; }
+.lightbox-close:hover { background: rgba(255, 255, 255, .26); }
+.lightbox-close .icon { width: 20px; height: 20px; }
 
 /* Hero prompt bar */
 .ask { max-width: 680px; margin: 36px auto 0; }

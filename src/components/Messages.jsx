@@ -69,6 +69,27 @@ function List({ block, stream }) {
   );
 }
 
+/* A picture in a reply. Clicking it shows it as large as the window allows. */
+function Picture({ block }) {
+  const [open, setOpen] = useState(false);
+  const picture = () => (block.art ? <SampleImage art={block.art} label={block.label} /> : <img src={block.src} alt={block.label} />);
+  /* A click around the picture, or on the close button, closes it. Esc does too. */
+  const onClick = (event) => {
+    if (event.target === event.currentTarget || event.target.closest('button')) event.currentTarget.close();
+  };
+  return (
+    <>
+      <button type="button" className="picture-open" aria-label={`View full image: ${block.label}`} onClick={() => setOpen(true)}>{picture()}</button>
+      {open && (
+        <dialog ref={(node) => { if (node && !node.open) node.showModal(); }} className="lightbox" aria-label={block.label} onClick={onClick} onClose={() => setOpen(false)}>
+          {picture()}
+          <button type="button" className="lightbox-close" aria-label="Close"><Icon name="close" /></button>
+        </dialog>
+      )}
+    </>
+  );
+}
+
 function Block({ block, stream, enter }) {
   const cls = (name) => `${name}${enter ? ' enter' : ''}`.trim() || undefined;
   switch (block.type) {
@@ -114,8 +135,7 @@ function Block({ block, stream, enter }) {
     case 'image':
       return (
         <figure className={cls('picture')}>
-          {block.art && <SampleImage art={block.art} label={block.label} />}
-          {block.src && <img src={block.src} alt={block.label} />}
+          {(block.art || block.src) && <Picture block={block} />}
           <figcaption><Icon name="image" />{block.note || (block.src ? block.label : 'This picture wasn’t kept after the page reloaded.')}</figcaption>
         </figure>
       );
