@@ -30,7 +30,13 @@ import singer from '../assets/photos/singer.webp';
 import '../workspace.css';
 
 const MAX_FILES = 5;
-const TOGGLES = [['Think', 'bulb'], ['Search', 'globe']];
+const TOGGLES = [['Search', 'globe']];
+const THINKING = [
+  { id: 'off', label: 'Off', note: 'Quickest reply' },
+  { id: 'low', label: 'Low', note: 'A quick check before answering' },
+  { id: 'medium', label: 'Medium', note: 'Works through it step by step' },
+  { id: 'high', label: 'High', note: 'Deepest reasoning, longest wait' }
+];
 const IMPROVEMENT = 'Explain your reasoning briefly, give one concrete example, and finish with next steps.';
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -162,6 +168,7 @@ export default function Workspace() {
   const model = models.find((item) => item.id === settings.model) || models[0];
   const { call } = names(settings);
   const { enterSends } = settings;
+  const thinking = THINKING.find((item) => item.id === settings.thinking) || THINKING[0];
   const [prefs, setPrefs] = useState(null); /* the open section of Settings, or null */
   const [rest, setRest] = useState(false); /* the break reminder is showing */
   const [modes, setModes] = useState([]);
@@ -298,7 +305,7 @@ export default function Workspace() {
     const names = attachments.files.map((file) => file.name).join(', ') || undefined;
     const question = prompt || 'Here is a file.';
     if (!chatting && !temporary) setCurrent(Date.now());
-    send(question, answer(question, names, modes, model.id, section.id), names, { modes });
+    send(question, answer(question, names, modes, model.id, section.id, thinking.id), names, { modes, thinking: thinking.id });
     setText('');
     setBefore(null);
     attachments.clear();
@@ -308,7 +315,7 @@ export default function Workspace() {
   const editMessage = (id, next) => {
     const old = messages.find((message) => message.id === id);
     if (!old) return;
-    send(next, answer(next, old.file, old.modes ?? [], model.id, section.id), old.file, { modes: old.modes, from: id });
+    send(next, answer(next, old.file, old.modes ?? [], model.id, section.id, old.thinking), old.file, { modes: old.modes, thinking: old.thinking, from: id });
   };
 
   const submit = (event) => {
@@ -791,7 +798,7 @@ export default function Workspace() {
                   ref={inputRef}
                   id="ws-message"
                   rows="2"
-                  maxLength="1000"
+                  maxLength="12000"
                   placeholder={project ? `Ask about ${project.name}…` : 'Type / for prompts, @ for models'}
                   value={text}
                   onChange={(event) => { setText(event.target.value); setBefore(null); setPointed(0); }}
@@ -810,6 +817,23 @@ export default function Workspace() {
                           {model.id === item.id && <Icon name="check" />}
                         </button>
                       ))}
+                    </Popover>
+                    <Popover
+                      className={thinking.id === 'off' ? 'ws-think' : 'ws-think on'}
+                      label={`Thinking level: ${thinking.label}`}
+                      trigger={<><Icon name="bulb" /><span>{thinking.id === 'off' ? 'Think' : `Think: ${thinking.label}`}</span><Icon name="chevron" /></>}
+                    >
+                      {(close) => (
+                        <>
+                          <p className="ws-pop-note">Thinking level</p>
+                          {THINKING.map((item) => (
+                            <button key={item.id} type="button" className="ws-option" aria-pressed={thinking.id === item.id} onClick={() => { updateSettings({ thinking: item.id }); close(); }}>
+                              <span><b>{item.label}</b><small>{item.note}</small></span>
+                              {thinking.id === item.id && <Icon name="check" />}
+                            </button>
+                          ))}
+                        </>
+                      )}
                     </Popover>
                     {TOGGLES.map(([name, icon]) => (
                       <button

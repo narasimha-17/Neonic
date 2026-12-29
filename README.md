@@ -42,6 +42,7 @@ npm run preview   # serve the built files locally
 | `src/components/SoundEffects.jsx`, `src/data/sounds.js`, `src/sounds.css` | Sound Effects: picture categories, a searchable library of sounds made in the browser, and a description box that reshapes the closest one |
 | `src/components/AdsEngine.jsx`, `src/lib/adArt.js`, `src/data/ads.js`, `src/ads.css` | Ads Engine: one ad localised into nine languages, drawn on canvas in seven styles and four sizes, downloaded for upload, and compared by the numbers you enter. The example ads use credited photos of India (`src/data/ads.js`) |
 | `src/components/AutonomyHome.jsx`, `src/autonomy.css` | Autonomy’s front page: your agents, agent cards, workflows drawn as steps, single tools |
+| `api/auth.js`, `src/lib/auth.js` | Sign-in with Google, Microsoft, GitHub, Facebook and Apple. Set the keys listed in `.env.example` and register `{your address}/api/auth` as the redirect address with each provider |
 | `src/components/TipCard.jsx` | Tip cards shown on the first visit to each section; their text is in `src/data/tips.js` |
 | `src/data/demoChat.js` | The ready-made conversation added once to Recent chats |
 | `src/components/Tour.jsx` | The guided tour after the welcome card, and again from Help |
@@ -70,8 +71,8 @@ npm run preview   # serve the built files locally
 
 ## Before launch
 
-- Set `AGNOCODE_API_KEY` in the Vercel project’s environment variables, then redeploy. `/api/chat` calls `https://api.agentosys.in/v1/chat/completions` (OpenAI chat format) with the key as a Bearer token and shows the first choice’s message. Set `Neonic_API_URL` if the API moves and `NEONIC_MODEL` if the API expects a model name other than `neonic`. Never put the key in `src/`. `npm run dev` runs `api/chat.js` through the Vite middleware using `.env.local`.
-- What Neonic is told for each mode (chat, image, video, code, dev, education, agent, writing, research, data) is in `api/_prompts.js`. The workspace picks the mode from what is asked and the open section (`modeFor` in `src/lib/chat.js`).
+- Set `AGNOCODE_API_KEY` in the Vercel project’s environment variables, then redeploy. `/api/chat` calls `https://api.agentosys.in/v1/chat/completions` (OpenAI chat format) with the key as a Bearer token and shows the first choice’s message. The **Think** menu in the workspace sets the thinking level (off, low, medium, high): the reply limit is 16,000, 20,000, 26,000 or 32,000 tokens, with `reasoning_effort` sent when thinking is on. If the API rejects that, the same request is retried with a 12,000 limit and no `reasoning_effort`. Set `Neonic_API_URL` if the API moves and `NEONIC_MODEL` if the API expects a model name other than `neonic`. Never put the key in `src/`. `npm run dev` runs `api/chat.js` through the Vite middleware using `.env.local`.
+- What Neonic is told for each mode (chat, image, video, code, dev, education, agent, writing, research, data) is in one Markdown file per mode under `api/_prompts/`, loaded by `api/_prompts.js`. The workspace picks the mode from what is asked and the open section (`modeFor` in `src/lib/chat.js`).
 - Set `API_REQUEST_WEBHOOK` in Vercel (a Slack or Discord incoming webhook, Zapier, Make or your own endpoint) so API access requests from the API & Pricing page reach you. `/api/api-request` has no rate limit either, only a hidden field that catches simple bots.
 - `/api/chat` has no sign-in or rate limit: anyone who finds it can spend your API usage. Add a limit before sharing the site widely.
 - Only the workspace chat asks the model, one message at a time: earlier turns and attached files aren’t sent. The home page demo, group chat and compare are still scripted, and Think and Search do nothing yet.

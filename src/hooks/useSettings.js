@@ -12,6 +12,7 @@ const DEFAULTS = {
   accountId: '',
   enterSends: true,
   model: 'quark',
+  thinking: 'off',
   largeText: false,
   wrapCode: false,
   breakMinutes: 0

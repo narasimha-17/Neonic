@@ -4,12 +4,18 @@ import Brand from './Brand.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import Icon from './Icon.jsx';
 import { demoUser } from '../data/workspace.js';
+import { PROVIDER_NAMES, useAccount } from '../lib/auth.js';
 
 /*
- * Front-end preview of sign up / sign in. No account system is connected:
- * the form is validated in the browser and nothing is sent or saved.
- * To make it real, call your auth service in `submit` and `social`.
+ * Sign up / sign in. The provider buttons sign you in through api/auth.js once their keys are set.
+ * The email form is still a preview: it is validated in the browser and nothing is sent or saved.
  */
+const PROBLEMS = {
+  setup: 'That sign-in isn’t set up yet.',
+  expired: 'That sign-in took too long or was started elsewhere. Please try again.',
+  cancelled: 'Sign-in was cancelled.',
+  failed: 'Sign-in didn’t work. Please try again.'
+};
 
 const DIAL_CODES = [['US', '+1'], ['IN', '+91'], ['GB', '+44'], ['BR', '+55'], ['DE', '+49'], ['AE', '+971']];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -33,6 +39,28 @@ const AppleLogo = () => (
   </svg>
 );
 
+const MicrosoftLogo = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#f25022" d="M2 2h9.5v9.5H2z" /><path fill="#7fba00" d="M12.5 2H22v9.5h-9.5z" />
+    <path fill="#00a4ef" d="M2 12.5h9.5V22H2z" /><path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z" />
+  </svg>
+);
+
+const GitHubLogo = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+  </svg>
+);
+
+const FacebookLogo = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="11" fill="#1877f2" />
+    <path fill="#fff" d="M13.4 23v-8h2.7l.5-3.3h-3.2V9.6c0-.9.4-1.7 1.8-1.7h1.6V5.1s-1.3-.2-2.5-.2c-2.6 0-4.2 1.5-4.2 4.3v2.5H7.3V15h2.8v8z" />
+  </svg>
+);
+
+const SOCIAL = [['google', GoogleLogo], ['microsoft', MicrosoftLogo], ['github', GitHubLogo], ['facebook', FacebookLogo], ['apple', AppleLogo]];
+
 function Field({ id, label, error, children, ...input }) {
   return (
     <div className={`field${error ? ' has-error' : ''}`}>
@@ -55,6 +83,8 @@ export default function LoginPage({ popup = false, initialMode, onClose }) {
   const formRef = useRef(null);
   const resultRef = useRef(null);
   const signingUp = mode === 'signup';
+  const account = useAccount();
+  const [problem, setProblem] = useState(() => (popup ? '' : PROBLEMS[new URLSearchParams(window.location.search).get('problem')] || ''));
 
   useEffect(() => {
     if (popup) return undefined; /* the address belongs to the page underneath */
@@ -104,7 +134,10 @@ export default function LoginPage({ popup = false, initialMode, onClose }) {
     setResult(signingUp ? 'No account was created.' : 'You have not been signed in.');
   };
 
-  const social = (provider) => setResult(`${provider} sign-in isn’t connected.`);
+  const social = (id) => {
+    if (account.providers.includes(id)) { window.location.assign(`/api/auth?start=${id}`); return; }
+    setProblem(`${PROVIDER_NAMES[id]} sign-in isn’t set up yet.`);
+  };
 
   const card = (
         <div className="auth-card">
@@ -159,9 +192,9 @@ export default function LoginPage({ popup = false, initialMode, onClose }) {
 
               <p className="auth-or"><span>or sign in with</span></p>
               <div className="auth-social">
-                <button type="button" aria-label="Continue with Google" onClick={() => social('Google')}><GoogleLogo /></button>
-                <button type="button" aria-label="Continue with Apple" onClick={() => social('Apple')}><AppleLogo /></button>
+                {SOCIAL.map(([id, Logo]) => <button key={id} type="button" aria-label={`Continue with ${PROVIDER_NAMES[id]}`} title={PROVIDER_NAMES[id]} onClick={() => social(id)}><Logo /></button>)}
               </div>
+              {problem && <p className="field-error" role="alert">{problem}</p>}
             </form>
           )}
 
@@ -183,7 +216,7 @@ export default function LoginPage({ popup = false, initialMode, onClose }) {
 
       <main className="auth-main">
         {card}
-        <p className="auth-note">Preview only · accounts aren’t connected yet</p>
+        <p className="auth-note">{account.providers.length ? 'Email sign-up is a preview. Sign in with one of the providers.' : 'Preview only · accounts aren’t connected yet'}</p>
       </main>
     </div>
   );

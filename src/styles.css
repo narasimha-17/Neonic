@@ -793,7 +793,7 @@ button { cursor: pointer; }
 .auth-submit:hover { transform: translateY(-1px); box-shadow: 0 16px 30px -14px rgba(254, 93, 63, .8); }
 .auth-or { display: flex; align-items: center; gap: 16px; margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .02em; color: var(--faint); }
 .auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
-.auth-social { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.auth-social { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .auth-social button { display: grid; place-items: center; height: 50px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--auth-field); transition: background-color .2s, transform .2s; }
 .auth-social button:hover { background: var(--surface-2); transform: translateY(-1px); }
 .auth-social svg { width: 20px; height: 20px; }

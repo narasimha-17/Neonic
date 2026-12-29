@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /*
- * `vite` doesn't run the api/ folder, so in development this answers /api/chat with the same handler Vercel runs,
+ * `vite` doesn't run the api/ folder, so in development this answers the api/ routes with the same handlers Vercel runs,
  * using the keys in .env.local. It only exists in the dev server: the built site is untouched.
  */
 function localApi() {
@@ -13,17 +13,21 @@ function localApi() {
       for (const [key, value] of Object.entries(loadEnv(server.config.mode, server.config.root, ''))) {
         if (process.env[key] === undefined) process.env[key] = value;
       }
-      for (const route of ['chat', 'api-request']) server.middlewares.use(`/api/${route}`, async (req, res) => {
+      for (const route of ['chat', 'api-request', 'auth']) server.middlewares.use(`/api/${route}`, async (req, res) => {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
-        try { req.body = JSON.parse(Buffer.concat(chunks).toString() || '{}'); } catch { req.body = {}; }
+        const body = Buffer.concat(chunks).toString();
+        /* Apple posts its answer as a form; everything else sends JSON. */
+        if (req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')) req.body = Object.fromEntries(new URLSearchParams(body));
+        else { try { req.body = JSON.parse(body || '{}'); } catch { req.body = {}; } }
         const reply = {
           status(code) { res.statusCode = code; return reply; },
           json(body) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); return reply; }
         };
         try {
           const { default: handler } = await server.ssrLoadModule(`/api/${route}.js`);
-          await handler(req, reply);
+          /* Sign-in redirects and sets cookies, so it gets the response itself. */
+          await handler(req, route === 'auth' ? res : reply);
         } catch (error) {
           console.error(`api/${route} failed:`, error.message);
           reply.status(500).json({ success: false, error: 'The local API failed' });

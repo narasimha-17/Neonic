@@ -60,9 +60,9 @@ export default function useConversation() {
 
   useEffect(() => () => { run.current += 1; }, []);
 
-  const send = useCallback(async (prompt, blocks, file, { fresh = false, modes, from } = {}) => {
+  const send = useCallback(async (prompt, blocks, file, { fresh = false, modes, thinking, from } = {}) => {
     const id = ++run.current;
-    const question = { id: ++nextId.current, role: 'user', text: prompt, file, modes };
+    const question = { id: ++nextId.current, role: 'user', text: prompt, file, modes, thinking };
     const answerId = ++nextId.current;
     const stream = !reducedMotion();
 

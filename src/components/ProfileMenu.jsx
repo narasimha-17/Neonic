@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
 import { names } from '../hooks/useSettings.js';
+import { PROVIDER_NAMES, signOut, useAccount } from '../lib/auth.js';
 
 /* The profile row at the foot of the sidebar, and the menu that opens above it. */
 export default function ProfileMenu({ onTour, settings, onSettings }) {
@@ -9,11 +10,12 @@ export default function ProfileMenu({ onTour, settings, onSettings }) {
   const ref = useRef(null);
   const triggerRef = useRef(null);
   const open = view !== null;
+  const { user } = useAccount();
 
   const identity = (
     <>
       <Avatar settings={settings} />
-      <span className="ws-who"><b>{names(settings).full}</b><small>Demo account</small></span>
+      <span className="ws-who"><b>{user ? user.name : names(settings).full}</b><small>{user ? `Signed in with ${PROVIDER_NAMES[user.provider]}` : 'Demo account'}</small></span>
     </>
   );
 
@@ -60,7 +62,9 @@ export default function ProfileMenu({ onTour, settings, onSettings }) {
               {row('gear', 'Settings', () => openSettings('appearance'))}
               <hr />
               {row('ring', 'Help', () => setView('help'))}
-              <a className="ws-row" href="login.html#signin"><Icon name="logout" /><span>Log out</span></a>
+              {user
+                ? <button type="button" className="ws-row" onClick={signOut}><Icon name="logout" /><span>Log out</span></button>
+                : <a className="ws-row" href="login.html#signin"><Icon name="logout" /><span>Log out</span></a>}
             </>
           )}
 
