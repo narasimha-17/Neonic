@@ -1,0 +1,70 @@
+/* Ads Engine: a headline, a moving strip of localised ads, three steps, then the maker. */
+.ws-page .ws-column.ae { width: min(1180px, 100%); container-type: inline-size; }
+.ae .icon { flex: none; width: 18px; height: 18px; }
+.ae canvas { display: block; width: 100%; border-radius: 18px; background: var(--surface-2); }
+.ae-hero { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 0 28px; text-align: center; }
+.ae-hero > span { padding: 4px 12px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ae .ae-hero h1 { font-size: clamp(2.1rem, 6cqw, 3.6rem); line-height: 1.05; letter-spacing: -.035em; }
+.ae-hero p { color: var(--muted); font-size: 15.5px; }
+.ae-main { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 14.5px; font-weight: 600; }
+.ae-main:disabled { opacity: .4; }
+/* Large ads drifting past, faded out at both edges. */
+.ae-strip { overflow: hidden; padding: 6px 0 4px; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.ae-strip ul { display: flex; width: max-content; animation: ae-drift 45s ease-in-out infinite alternate; list-style: none; }
+.ae-strip:hover ul { animation-play-state: paused; }
+.ae-strip li { position: relative; width: 232px; margin-right: 16px; transition: translate .3s var(--ease); }
+.ae-strip li:nth-child(even) { margin-top: 26px; }
+.ae-strip li:hover { translate: 0 -6px; }
+.ae-strip li > span { display: block; margin-top: 8px; text-align: center; font-size: 12px; color: var(--muted); }
+@keyframes ae-drift { to { translate: calc(100cqw - 100%) 0; } }
+@media (prefers-reduced-motion: reduce) { .ae-strip { overflow-x: auto; } .ae-strip ul { animation: none; } }
+.ae-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 34px 0; list-style: none; counter-reset: ae; }
+.ae-steps li { position: relative; padding: 20px; border-radius: 22px; background: var(--surface-2); counter-increment: ae; }
+.ae-steps li::after { content: '0' counter(ae); position: absolute; top: 18px; right: 20px; font-size: 13px; font-weight: 600; color: var(--faint); }
+.ae-steps i { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 26px; border-radius: 13px; background: var(--panel); }
+.ae-steps b { display: block; margin-bottom: 4px; font-size: 15.5px; }
+.ae-steps p { font-size: 13.5px; color: var(--muted); }
+/* The maker: what you write on the left, the ad as it will look on the right. */
+.ae-studio { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: clip; border: 1px solid var(--line-2); border-radius: 28px; background: var(--panel); scroll-margin-top: 8px; }
+.ae-form { padding: 6px 24px 24px; }
+.ae-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: var(--surface-2); }
+.ae .ae-preview canvas { width: auto; max-width: 100%; max-height: 430px; box-shadow: 0 24px 44px -26px rgba(0, 0, 0, .55); }
+.ae-preview div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ae h2 { margin: 30px 0 10px; font-size: 1.1rem; }
+.ae h3 { margin: 18px 0 8px; font-size: 13px; }
+.ae-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ae-fields label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 550; }
+.ae-full { grid-column: 1 / -1; }
+.ae input[type='text'], .ae input[type='number'] { min-height: 40px; min-width: 0; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 11px; background: var(--panel); color: var(--text); font-weight: 400; }
+.ae-pictures { display: flex; flex-wrap: wrap; gap: 8px; }
+.ae-pictures button, .ae-pictures label { width: 66px; height: 66px; overflow: hidden; border: 2px solid transparent; border-radius: 14px; padding: 0; background: none; }
+.ae-pictures button[aria-pressed='true'] { border-color: var(--text); }
+.ae-pictures img { width: 100%; height: 100%; object-fit: cover; border-radius: 11px; }
+.ae-pictures label { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed var(--line-2); font-size: 11.5px; color: var(--muted); cursor: pointer; }
+.ae-langs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+.ae-langs button, .ae-preview button, .ae-launch a { min-height: 32px; padding: 0 13px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--text); font-size: 13px; }
+.ae-langs button[aria-pressed='true'], .ae-preview button[aria-pressed='true'] { border-color: var(--text); background: var(--text); color: var(--bg); }
+.ae-made { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); align-items: start; gap: 16px; list-style: none; }
+.ae-made li { display: flex; flex-direction: column; gap: 7px; }
+.ae-made li div { display: flex; align-items: center; gap: 2px; }
+.ae-made b { flex: 1; font-size: 13px; }
+.ae-made em { margin-left: 8px; font-size: 11.5px; font-style: normal; font-weight: 500; color: var(--muted); }
+.ae-made li div button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.ae-made li div button:hover { background: var(--surface-2); color: var(--text); }
+.ae-launch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ae-launch a { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
+.ae-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ae-table th { padding: 0 8px 8px; font-weight: 500; text-align: left; color: var(--muted); }
+.ae-table td { padding: 7px 8px; border-top: 1px solid var(--line-2); }
+.ae-table input { width: 110px; max-width: 100%; }
+.ae-table tr[data-best='true'] { background: var(--surface-2); font-weight: 650; }
+@container (max-width: 760px) { .ae-steps, .ae-studio { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .ae-fields { grid-template-columns: 1fr; } }
+.ae-credits { margin-top: 6px; font-size: 11.5px; text-align: center; color: var(--faint); }
+.ae-credits summary { cursor: pointer; }
+.ae-credits ul { margin: 6px 0; list-style: none; }
+.ae-credits a { color: inherit; }
+.ae-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; list-style: none; }
+.ae-ideas button { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--muted); transition: translate .25s var(--ease); }
+.ae-ideas button:hover { translate: 0 -5px; }
+.ae-ideas span { display: block; margin-top: 8px; font-size: 12px; }

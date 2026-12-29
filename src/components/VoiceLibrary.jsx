@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from './Icon.jsx';
 import { Nothing } from './Page.jsx';
 import { languageOf, languages } from '../data/languages.js';
 import VoiceCreate from './VoiceCreate.jsx';
-import { LIBRARY, SAMPLES, USE_CASES, VOICE_CATEGORIES } from '../data/voices.js';
+import SquareFace from './SquareFace.jsx';
+import { ABOUT, LIBRARY, SAMPLES, USE_CASES, VOICE_CATEGORIES } from '../data/voices.js';
 import '../voices.css';
 import frontdesk from '../assets/photos/frontdesk.webp';
 import planner from '../assets/photos/planner.webp';
@@ -24,7 +26,7 @@ const speaks = (browserVoice, language) => browserVoice.lang.toLowerCase().start
 const orb = (hue) => ({ '--hue': hue });
 
 /* Plays one voice at a time. A device voice is used when there is one, an online one otherwise. */
-function usePlayer(browserVoices) {
+export function usePlayer(browserVoices) {
   const [playing, setPlaying] = useState(null);
   const [problem, setProblem] = useState('');
   const current = useRef(null);
@@ -58,29 +60,97 @@ function usePlayer(browserVoices) {
   return { playing, problem, play };
 }
 
-/* The add, listen and more buttons of one voice. */
-function VoiceCard({ item, added, mine, playing, onPlay, onToggle, menuOpen, onMenu, agents, onUse, onDelete, others }) {
-  const language = languageOf(item.language);
+const PACE = (rate) => (rate < 1 ? 'Slow' : rate > 1 ? 'Fast' : 'Normal');
+const TONE = (pitch) => (pitch < 1 ? 'Low' : pitch > 1.15 ? 'High' : 'Medium');
+/* A small round mark for the language: the tricolour for Indian languages, a globe for English. */
+const Flag = ({ language }) => (language === 'en' ? <Icon name="globe" /> : <i className="vl-flag" aria-hidden="true" />);
+
+/* What shows when you point at a voice. */
+function About({ item, mine, spoken, onPlay, playing }) {
+  const [more, setMore] = useState(false);
+  const text = mine ? `${item.mood}. A style you made.` : ABOUT[item.id] || item.mood;
+  const cases = USE_CASES.filter((set) => set.ids.includes(item.id)).map((set) => set.id.toLowerCase());
   return (
-    <li className={`vl-card${playing ? ' playing' : ''}`}>
+    <div className="vl-pop" role="group" aria-label={`About ${item.name}`}>
+      <span className="vl-pop-face"><SquareFace name={item.name} hue={item.hue} /></span>
+      <h4>{item.name} – {item.mood}</h4>
+      <p className={more ? undefined : 'vl-clamp'}>{text}</p>
+      {text.length > 120 && <button type="button" className="vl-read" onClick={() => setMore(!more)}>{more ? 'show less' : 'read more'}</button>}
+      <ul>
+        <li><Icon name="globe" />{spoken.length ? `Speaks ${spoken.length} language${spoken.length === 1 ? '' : 's'} in this browser` : 'No matching voice in this browser'}</li>
+        <li><Icon name="gauge" />{PACE(item.rate)} speed ({item.rate.toFixed(1)}×) · {TONE(item.pitch).toLowerCase()} pitch</li>
+        {cases.length > 0 && <li><Icon name="headset" />Picked for {cases.join(', ')}</li>}
+      </ul>
+      <button type="button" className="ws-pill ws-pill-strong" onClick={onPlay}>{playing ? 'Stop' : 'Listen'}</button>
+    </div>
+  );
+}
+
+/*
+ * Puts the information card where there is room for it: to the right of the voice, else to the left, below
+ * or above, and always inside the window. It is attached to the page itself, so no panel can clip it.
+ */
+function Floating({ anchor, onClose, children }) {
+  const ref = useRef(null);
+  const [place, setPlace] = useState(null);
+
+  useLayoutEffect(() => {
+    const put = () => {
+      if (!anchor.current || !ref.current) return;
+      const gap = 8;
+      const card = anchor.current.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = ref.current;
+      const room = { right: innerWidth - card.right, left: card.left, below: innerHeight - card.bottom, above: card.top };
+      const side = room.right >= width + gap * 2 ? 'right' : room.left >= width + gap * 2 ? 'left' : room.below >= room.above ? 'below' : 'above';
+      const inside = (value, size, max) => Math.max(gap, Math.min(value, max - size - gap));
+      const left = side === 'right' ? card.right + gap : side === 'left' ? card.left - width - gap : inside(card.left + (card.width - width) / 2, width, innerWidth);
+      const top = side === 'below' ? card.bottom + gap : side === 'above' ? card.top - height - gap : inside(card.top + (card.height - height) / 2, height, innerHeight);
+      setPlace({ left, top: inside(top, height, innerHeight), side });
+    };
+    put();
+    const watch = new ResizeObserver(put); /* "read more" makes it taller */
+    watch.observe(ref.current);
+    addEventListener('resize', put);
+    addEventListener('scroll', onClose, true); /* scrolling moves the voice away */
+    return () => { watch.disconnect(); removeEventListener('resize', put); removeEventListener('scroll', onClose, true); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return createPortal(<div ref={ref} className={`vl-pop-wrap ${place?.side || ''}`} style={place ? { left: place.left, top: place.top } : { visibility: 'hidden' }}>{children}</div>, document.body);
+}
+
+/* The add, listen and more buttons of one voice. */
+function VoiceCard({ item, added, mine, playing, onPlay, onToggle, onCreate, menuOpen, onMenu, agents, onUse, onDelete, others, spoken }) {
+  const language = languageOf(item.language);
+  const [about, setAbout] = useState(false);
+  const card = useRef(null);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  /* A short wait both ways: passing over a card shows nothing, and the pointer can reach into the card. */
+  const hover = (event, on) => {
+    if (event.pointerType !== 'mouse') return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAbout(on), on ? 450 : 200);
+  };
+  return (
+    <li ref={card} className={`vl-card${playing ? ' playing' : ''}${menuOpen || about ? ' held' : ''}`} onPointerEnter={(event) => hover(event, true)} onPointerLeave={(event) => hover(event, false)} onKeyDown={(event) => { if (event.key === 'Escape') setAbout(false); }}>
+      {about && !menuOpen && <Floating anchor={card} onClose={() => setAbout(false)}><About item={item} mine={mine} spoken={spoken} onPlay={onPlay} playing={playing} /></Floating>}
       <button type="button" className="vl-orb" style={orb(item.hue)} aria-label={`${playing ? 'Stop' : 'Play'} ${item.name}`} onClick={onPlay}>
+        <SquareFace name={item.name} hue={item.hue} />
         <Icon name={playing ? 'stop' : 'play'} />
       </button>
       <div className="vl-about">
         <b title={`${item.name} - ${item.mood}`}>{item.name} - {item.mood}</b>
         <span>{item.category}{mine && <em>Made by you</em>}</span>
-        <span>{language.name}{others > 0 && <em title="Other languages this browser can speak">+{others}</em>}</span>
+        <span className="vl-lang"><Flag language={item.language} />{language.name}{others > 0 && <em title="Other languages this browser can speak">+{others}</em>}</span>
       </div>
       <div className="vl-actions">
-        {!mine && (
-          <button type="button" className="icon-btn" aria-pressed={added} aria-label={added ? `Remove ${item.name} from My Voices` : `Add ${item.name} to My Voices`} onClick={onToggle}>
-            <Icon name={added ? 'check' : 'plus'} />
-          </button>
-        )}
+        <button type="button" className="icon-btn" aria-label="Create a voice" title="Create a voice" onClick={onCreate}><Icon name="plus" /></button>
+        <button type="button" className="icon-btn" aria-label={`${playing ? 'Stop' : 'Listen to'} ${item.name}`} onClick={onPlay}><Icon name={playing ? 'stop' : 'wave'} /></button>
         <div className="vl-more">
           <button type="button" className="icon-btn" aria-expanded={menuOpen} aria-label={`More for ${item.name}`} onClick={onMenu}><Icon name="more" /></button>
           {menuOpen && (
             <div className="vl-menu">
+              {!mine && <button type="button" onClick={onToggle}>{added ? 'Remove from My Voices' : 'Add to My Voices'}</button>}
               <p>Use in an agent</p>
               {agents.map((agent) => <button key={agent.id} type="button" onClick={() => onUse(agent)}>{agent.name || 'Unnamed agent'}</button>)}
               {!agents.length && <small>Make an agent first, from the Agents tab.</small>}
@@ -147,9 +217,11 @@ export default function VoiceLibrary({ browserVoices, agents, setAgents, savedVo
       item={item}
       mine={myVoices.some((other) => other.id === item.id)}
       added={savedVoices.includes(item.id)}
+      spoken={languages.filter((other) => browserVoices.some((voice) => speaks(voice, other.id)))}
       others={languages.filter((other) => other.id !== item.language && browserVoices.some((voice) => speaks(voice, other.id))).length}
       playing={player.playing === item.id}
       onPlay={() => player.play(item)}
+      onCreate={() => { setMenu(null); setCreating(true); }}
       onToggle={() => setSavedVoices((all) => (all.includes(item.id) ? all.filter((id) => id !== item.id) : [...all, item.id]))}
       menuOpen={menu === item.id}
       onMenu={() => setMenu(menu === item.id ? null : item.id)}

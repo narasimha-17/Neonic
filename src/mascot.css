@@ -1,9 +1,21 @@
-/* The pictures on Genie's agent cards and rows. */
-.va-mascot { display: block; flex: none; width: 100%; height: 150px; overflow: hidden; border-radius: 16px; }
-.va-mascot img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.08) contrast(1.04); transition: scale .5s var(--ease); }
-.va-mascot-small { width: 48px; height: 48px; border-radius: 12px; }
-.va-card:hover .va-mascot img, .va-card:focus-visible .va-mascot img { scale: 1.08; }
-.va-card { padding: 8px 8px 18px !important; }
-.va-card b, .va-card .va-note { padding-inline: 10px; }
-.va-card .va-go { z-index: 1; top: 18px !important; right: 18px !important; color: #fff !important; }
-@media (prefers-reduced-motion: reduce) { .va-mascot img { transition: none; } .va-card:hover .va-mascot img { scale: 1; } }
+/* The squared faces on Genie's agent cards and rows. */
+.va-mascot { display: block; flex: none; width: 60px; height: 60px; margin-bottom: 4px; }
+.am { display: block; width: 100%; height: 100%; overflow: visible; }
+.va-mascot-small { width: 40px; height: 40px; margin: 0; }
+.am-badge circle { fill: var(--bg); }
+.am-eyes { transform-box: fill-box; transform-origin: center; animation: am-blink 4.5s ease-in-out var(--delay) infinite; }
+@keyframes am-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.15); } }
+/* Pointing at a card sends a ripple across the squares and lets the eyes glance about. */
+.va-card:hover .am-cell, .va-card:focus-visible .am-cell { animation: am-ripple .9s ease-in-out calc(var(--i) * 45ms) infinite; }
+.va-card:hover .am-eyes, .va-card:focus-visible .am-eyes { animation: am-look 1.6s ease-in-out infinite; }
+@keyframes am-ripple { 50% { opacity: .55; } }
+@keyframes am-look { 30% { translate: -3px 0; } 70% { translate: 3px 0; } }
+.va-card { border-radius: 18px; }
+.va-card b { margin-top: 10px; }
+.am-mouth { opacity: 0; transform-box: fill-box; transform-origin: center; }
+/* A voice card: the face ripples when pointed at, and its mouth moves while the voice plays. */
+.vl-card:hover .am-cell { animation: am-ripple .9s ease-in-out calc(var(--i) * 45ms) infinite; }
+.vl-card:hover .am-eyes { animation: am-look 1.6s ease-in-out infinite; }
+.playing .am-mouth { opacity: 1; animation: am-talk .34s ease-in-out infinite alternate; }
+@keyframes am-talk { from { transform: scaleY(.25); } to { transform: scaleY(1.1); } }
+@media (prefers-reduced-motion: reduce) { .am * { animation: none !important; } }

@@ -1,31 +1,23 @@
-import frontdesk from '../assets/photos/frontdesk.webp';
-import planner from '../assets/photos/planner.webp';
-import touch from '../assets/photos/touch.webp';
-import van from '../assets/photos/van.webp';
-import cafe from '../assets/photos/cafe.webp';
-import wallet from '../assets/photos/wallet.webp';
-import clock from '../assets/photos/clock.webp';
-import house from '../assets/photos/house.webp';
-import rail from '../assets/photos/rail.webp';
-import '../mascot.css';
+import SquareFace from './SquareFace.jsx';
 
-/* The photo for each agent template, credited in assets/photos/SOURCES.md. */
-const PICTURES = {
-  Receptionist: frontdesk,
-  'Appointment booking': planner,
-  'Customer support': touch,
-  'Order enquiries': van,
-  'Sales discovery': cafe,
-  'Payment reminders': wallet,
-  'Renewal reminders': clock,
-  'Property enquiries': house,
-  'Cart recovery': rail
+/* An agent template's face: the colour comes from its category, and each template has its own outline. */
+const HUES = { 'Front desk': 226, Appointments: 226, Support: 160, Orders: 22, 'Lead qualification': 100, Collections: 250, Reminders: 345, Recovery: 22 };
+const LOOKS = {
+  Receptionist: 'round',
+  'Appointment booking': 'cog',
+  'Customer support': 'soft',
+  'Order enquiries': 'crown',
+  'Sales discovery': 'round',
+  'Payment reminders': 'cog',
+  'Renewal reminders': 'crown',
+  'Property enquiries': 'soft',
+  'Cart recovery': 'cog'
 };
 
-export default function AgentMascot({ label, large = false }) {
+export default function AgentMascot({ label, category, large = false }) {
   return (
     <span className={`va-mascot${large ? '' : ' va-mascot-small'}`} aria-hidden="true">
-      <img src={PICTURES[label] || frontdesk} alt="" loading="lazy" />
+      <SquareFace name={label} hue={HUES[category] ?? HUES['Front desk']} shape={LOOKS[label] || 'round'} />
     </span>
   );
 }

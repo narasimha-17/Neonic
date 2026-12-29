@@ -54,7 +54,15 @@ export async function readRecording(blob) {
     found.sort((a, b) => a - b);
     const hz = found.length >= 5 ? Math.round(found[found.length >> 1]) : 0;
     const pitch = hz ? Math.round(Math.min(1.8, Math.max(0.5, hz / TYPICAL_HZ)) * 10) / 10 : 0;
-    return { seconds: audio.duration, hz, pitch };
+    /* The loudness along the recording, for drawing its shape. */
+    const slot = Math.max(1, Math.floor(data.length / 72));
+    const loud = Array.from({ length: 72 }, (_, i) => {
+      let top = 0;
+      for (let at = i * slot; at < (i + 1) * slot && at < data.length; at += 16) top = Math.max(top, Math.abs(data[at]));
+      return top;
+    });
+    const most = Math.max(...loud, 0.01);
+    return { seconds: audio.duration, hz, pitch, peaks: loud.map((value) => value / most) };
   } finally {
     context.close();
   }

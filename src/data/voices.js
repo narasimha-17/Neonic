@@ -48,3 +48,19 @@ export const USE_CASES = [
   { id: 'Customer support', note: 'Calm when a caller is upset', ids: ['kiran', 'ravi', 'anu'], hue: 18 },
   { id: 'Order enquiries', note: 'Brisk and to the point', ids: ['arjun', 'tara', 'sahil'], hue: 210 }
 ];
+
+/* What each library voice is like, for the card that shows when you point at it. */
+export const ABOUT = {
+  kiran: "A low, unhurried delivery that gives every sentence room. It suits narration and calls where someone needs to follow each word, such as directions or a claim being explained.",
+  meera: "A higher, lively tone at a natural pace. Good for lessons and welcome messages, where it helps to sound pleased to be asked.",
+  arjun: "A slightly lower voice that moves briskly. Made for announcements and offers that should sound sure of themselves without dragging.",
+  noor: "A gentle, slower style for everyday conversation. Works well at a front desk, where callers may need a moment to think.",
+  tara: "High and quick, with plenty of energy. Made for short social clips and reminders that have to be over fast.",
+  dev: "Very low and very slow. A character voice for trailers, villains and dramatic openings more than for phone calls.",
+  lila: "A patient pace with a light lift. Good for explaining steps one at a time and for spelling out dates and numbers.",
+  ravi: "Close to a plain speaking voice, a touch lower. A safe choice when you want the call to sound ordinary and relaxed.",
+  anu: "A soft, higher style that takes its time. Suits stories, gentle updates and calls where someone is upset.",
+  sahil: "The fastest style here. Meant for promotions and short notices; too quick for detailed instructions.",
+  pixie: "A very high, bouncy style. Made for cartoon characters and games rather than business calls.",
+  isha: "A polite, slightly higher voice at a normal pace. Made for greeting callers and passing them to the right person."
+};

@@ -1,0 +1,13 @@
+/* The picture gallery at the foot of the sidebar's list. */
+.sg { display: grid; flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 0 6px; list-style: none; }
+.sg li { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 9px; background: var(--surface); }
+.sg img { display: block; width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; transition: scale .25s var(--ease); }
+.sg img:hover { scale: 1.08; }
+.sg .is-empty { display: block; min-height: 0; height: 100%; overflow: hidden; font-size: 0; }
+.sg-all { flex: none; align-self: flex-start; margin: 4px 6px 0; padding: 0; border: 0; background: none; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.sg-view { width: fit-content; max-width: min(820px, 100% - 32px); margin: auto; padding: 12px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); color: var(--text); }
+.sg-view::backdrop { background: rgba(10, 10, 20, .6); }
+.sg-view img { display: block; max-width: 100%; max-height: 70vh; border-radius: 12px; }
+.sg-view div { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.sg-view p { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.sg-view a { display: inline-flex; align-items: center; text-decoration: none; }

@@ -1,0 +1,32 @@
+/* Before and after cards on the image page. */
+.ba { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 14px; list-style: none; }
+.ba-frame { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--line-2); border-radius: 22px; --x: 50%; --y: 50%; }
+.ba-frame > div { position: absolute; inset: 0; }
+.ba-frame img, .ba-frame svg, .ba-frame canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ba-mono { filter: grayscale(1) contrast(1.08); }
+
+/* The sweep: a soft diagonal edge, so the picture seems to develop rather than being cut in two. */
+@property --sweep { syntax: '<percentage>'; inherits: true; initial-value: -20%; }
+.ba-frame { animation: ba-sweep 7s cubic-bezier(.65, 0, .25, 1) var(--delay) infinite; }
+.ba-after { -webkit-mask-image: linear-gradient(115deg, #000 calc(var(--sweep) - 9%), transparent calc(var(--sweep) + 9%)); mask-image: linear-gradient(115deg, #000 calc(var(--sweep) - 9%), transparent calc(var(--sweep) + 9%)); }
+.ba-shine { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent calc(var(--sweep) - 7%), rgba(255, 255, 255, .55) var(--sweep), transparent calc(var(--sweep) + 7%)); mix-blend-mode: soft-light; }
+@keyframes ba-sweep { 0%, 12% { --sweep: -20%; } 45%, 67% { --sweep: 120%; } 100% { --sweep: -20%; } }
+
+.ba-frame > span { position: absolute; bottom: 10px; padding: 3px 11px; border-radius: 999px; background: rgba(10, 10, 20, .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font-size: 11px; font-weight: 600; }
+.ba-frame > span:nth-of-type(1) { right: 10px; }
+.ba-frame > span:nth-of-type(2) { left: 10px; animation: ba-label 7s ease var(--delay) infinite; }
+@keyframes ba-label { 0%, 14% { opacity: 0; } 30%, 75% { opacity: 1; } 90%, 100% { opacity: 0; } }
+
+/* Pointing takes over: a round lens on the result follows the pointer. */
+.ba-frame:hover { animation-play-state: paused; cursor: none; }
+.ba-frame:hover .ba-after { -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), #000 0 74px, transparent 76px); mask-image: radial-gradient(circle at var(--x) var(--y), #000 0 74px, transparent 76px); }
+.ba-frame:hover .ba-shine { background: radial-gradient(circle at var(--x) var(--y), transparent 72px, #fff 74px 76px, transparent 78px); mix-blend-mode: normal; }
+.ba-frame:hover > span { opacity: 0; animation: none; }
+@media (hover: none) { .ba-frame:hover { animation-play-state: running; } }
+@media (prefers-reduced-motion: reduce) { .ba-frame, .ba-frame > span { animation: none !important; } .ba-frame { --sweep: 50%; } }
+.ba li > button { display: flex; flex-direction: column; gap: 3px; width: 100%; margin-top: 9px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+.ba li > button:disabled { cursor: default; }
+.ba b { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; }
+.ba em { padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: 10.5px; font-style: normal; color: var(--faint); }
+.ba small { font-size: 13px; color: var(--muted); }
+@media (max-width: 720px) { .ba { grid-template-columns: minmax(0, 1fr); } }

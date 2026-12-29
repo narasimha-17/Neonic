@@ -143,13 +143,24 @@ export const sections = [
     items: [
       { label: 'Group chat', icon: 'users', view: 'group' },
       { label: 'Brainstorm', icon: 'sparkle', view: 'brainstorm' },
-      { label: 'Workspaces', icon: 'grid', view: 'workspaces' }
+      { label: 'Workspaces', icon: 'grid', view: 'workspaces' },
+      { label: 'Write a draft', icon: 'pen', prompt: example('write') }
     ]
   },
   {
     id: 'voice', label: 'Genie', view: 'voice',
     items: [
       { label: 'My agents', icon: 'users', view: 'voice' },
+      { heading: 'Tools' },
+      { label: 'Text to Speech', icon: 'wave', view: 'g-speech' },
+      { label: 'Voice Creation', icon: 'mic', view: 'g-create' },
+      { label: 'Sound Effects', icon: 'bolt', view: 'g-effects' },
+      { label: 'Voice Isolator', icon: 'funnel', view: 'g-isolator' },
+      { label: 'Voice Changer', icon: 'users', view: 'g-changer' },
+      { label: 'Music', icon: 'star', view: 'g-music' },
+      { label: 'Speech to Text', icon: 'doc', view: 'g-text' },
+      { label: 'Dubbing', icon: 'globe', view: 'g-dubbing' },
+      { label: 'Audiobooks', icon: 'book', view: 'g-books' },
       { heading: 'New from template' },
       ...agentTemplates.filter((template) => !template.more).map((template) => ({ label: template.label, icon: template.icon, template }))
     ]
@@ -174,13 +185,11 @@ export const sections = [
     ]
   },
   {
-    id: 'create', label: 'Create',
+    id: 'create', label: 'Design studio', view: 'studio',
     items: [
-      { label: 'Design studio', icon: 'image', view: 'studio' },
-      { label: 'Generate images', icon: 'generate', prompt: 'Generate an image of ' },
-      { label: 'Upload images', icon: 'image', action: 'images' },
-      { label: 'Write a draft', icon: 'pen', prompt: example('write') },
-      { label: 'Brainstorm ideas', icon: 'bulb', prompt: 'Brainstorm ten ideas for ' }
+      { label: 'Image studio', icon: 'image', logo: 'design', view: 'studio' },
+      { label: 'Video studio', icon: 'play', view: 'videos' },
+      { label: 'Ads Engine', icon: 'target', view: 'ads' },
     ]
   },
   {

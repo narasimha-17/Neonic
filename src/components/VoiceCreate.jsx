@@ -52,16 +52,66 @@ function Settings({ start, player, onCreate, onCancel }) {
 
 const BLANK = { name: '', mood: '', category: 'Conversational', language: 'en', pitch: 1, rate: 1, hue: 260 };
 
+const SCRIPT = 'Hello, and thank you for calling. I can help you with our opening hours, book a visit or take a message. Tell me what you need, and take your time.';
+const BARS = 72;
+const clock = (value) => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`;
+
+/*
+ * The voiceprint: a ring of bars round the button. While recording, one bar is drawn for each slice of the
+ * first ten seconds, as long as the voice is loud; a full circle means enough. Later laps draw over it.
+ */
+function Print({ stream, peaks }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!stream) return undefined;
+    const context = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 512;
+    context.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    const bars = ref.current.querySelectorAll('line');
+    bars.forEach((bar) => { bar.style.removeProperty('--level'); bar.classList.remove('on'); });
+    const began = performance.now();
+    let frame = 0;
+    let at = -1;
+    let top = 0;
+    const draw = (now) => {
+      frame = requestAnimationFrame(draw);
+      analyser.getByteTimeDomainData(samples);
+      for (const value of samples) top = Math.max(top, Math.abs(value - 128) / 128);
+      const next = Math.floor(((now - began) / (MIN_SECONDS * 1000)) * BARS) % BARS;
+      if (next === at) return;
+      at = next;
+      bars[at].style.setProperty('--level', Math.min(1, top * 2.2).toFixed(3));
+      bars[at].classList.add('on');
+      top = 0;
+    };
+    frame = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(frame); context.close(); };
+  }, [stream]);
+  return (
+    <svg className={`vs-print${stream ? ' live' : peaks ? ' done' : ''}`} ref={ref} viewBox="-150 -150 300 300" aria-hidden="true">
+      {Array.from({ length: BARS }, (_, i) => (
+        <g key={i} transform={`rotate(${(360 / BARS) * i})`}>
+          <line y1="-92" y2="-140" className={!stream && peaks ? 'on' : undefined} style={{ '--i': i, ...(!stream && peaks && { '--level': peaks[i] }) }} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /* Record or upload, then turn the recording's pitch into a voice style. The audio never leaves the page. */
 function Match({ onMatched }) {
-  const [clip, setClip] = useState(null); /* { url, name, seconds, hz, pitch } */
-  const [recording, setRecording] = useState(false);
+  const [clip, setClip] = useState(null); /* { url, name, seconds, hz, pitch, peaks } */
+  const [stream, setStream] = useState(null); /* the microphone, while recording */
   const [seconds, setSeconds] = useState(0);
   const [problem, setProblem] = useState('');
   const [reading, setReading] = useState(false);
+  const [over, setOver] = useState(false); /* a file is being dragged over */
   const recorder = useRef(null);
   const fileRef = useRef(null);
   const alive = useRef(true);
+  const recording = Boolean(stream);
 
   const release = () => {
     const active = recorder.current;
@@ -78,7 +128,8 @@ function Match({ onMatched }) {
   useEffect(() => () => { if (clip) URL.revokeObjectURL(clip.url); }, [clip]);
   useEffect(() => {
     if (!recording) return undefined;
-    const timer = setInterval(() => setSeconds((value) => value + 1), 1000);
+    const began = Date.now();
+    const timer = setInterval(() => setSeconds((Date.now() - began) / 1000), 200);
     return () => clearInterval(timer);
   }, [recording]);
 
@@ -94,72 +145,85 @@ function Match({ onMatched }) {
     if (alive.current) setReading(false);
   };
 
-  const upload = (event) => {
-    const file = event.target.files[0];
-    event.target.value = '';
-    if (!file) return;
+  const accept = (file) => {
+    if (!file || recording) return;
     if (file.size > MAX_BYTES) { setProblem('That file is over 10MB.'); return; }
     take(file, file.name);
   };
+  const upload = (event) => { const file = event.target.files[0]; event.target.value = ''; accept(file); };
+  const drop = (event) => { event.preventDefault(); setOver(false); accept(event.dataTransfer.files[0]); };
 
   const record = async () => {
     if (recording) { recorder.current.stop(); return; }
     setProblem('');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!alive.current) { stream.getTracks().forEach((track) => track.stop()); return; }
-      const next = new MediaRecorder(stream);
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!alive.current) { mic.getTracks().forEach((track) => track.stop()); return; }
+      const next = new MediaRecorder(mic);
       const parts = [];
       next.ondataavailable = (event) => parts.push(event.data);
       next.onstop = () => {
-        stream.getTracks().forEach((track) => track.stop());
+        mic.getTracks().forEach((track) => track.stop());
         recorder.current = null;
-        setRecording(false);
+        setStream(null);
         take(new Blob(parts, { type: next.mimeType }), 'Your recording');
       };
       recorder.current = next;
       setClip(null);
       setSeconds(0);
-      setRecording(true);
+      setStream(mic);
       next.start();
     } catch {
       setProblem('The microphone couldn’t be used. Allow it, or upload a file.');
     }
   };
 
-  const length = recording ? seconds : clip?.seconds || 0;
   const long = clip && clip.seconds >= MIN_SECONDS;
+  const matched = long && clip.hz > 0;
+  const enough = seconds >= MIN_SECONDS;
+  const again = () => { setClip(null); setSeconds(0); setProblem(''); };
+  /* Why a recording didn't work, in one line. */
+  const failed = clip && !matched && (long ? 'No clear voice was heard. Try somewhere quieter.' : `That was ${Math.round(clip.seconds)} seconds. At least ${MIN_SECONDS} are needed.`);
+
+  const player = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => setPlaying(false), [clip]);
+  /* The one big button records, stops, or plays back, according to the moment. */
+  const press = () => {
+    if (recording || !clip) { record(); return; }
+    if (playing) player.current.pause();
+    else player.current.play();
+  };
+  const [title, note] = recording ? [enough ? 'Full circle. Stop when you like.' : 'Keep going until the ring closes', clock(seconds)]
+    : reading ? ['Checking your recording…', '']
+      : matched ? ['This is your voiceprint', `About ${clip.hz} Hz, so the style’s pitch is ${clip.pitch.toFixed(1)}`]
+        : clip ? ['Let’s try that again', failed]
+          : ['Tap and say hello', `Speak for ${MIN_SECONDS} seconds to close the ring`];
 
   return (
-    <div className="vc-match">
-      <div className="vc-drop">
-        <b>{recording ? `Recording… ${seconds}s` : reading ? 'Reading the audio…' : clip ? clip.name : 'Upload an audio file or record audio'}</b>
-        <span>Max 10MB. Use your own voice, or one you have permission to use.</span>
-        {clip && <audio controls src={clip.url} aria-label={`Play ${clip.name}`} />}
-        {problem && <p className="ws-notice" role="alert">{problem}</p>}
-        <div>
-          <button type="button" disabled={recording} onClick={() => fileRef.current.click()}><Icon name="download" />Upload file</button>
-          <button type="button" aria-pressed={recording} onClick={record}><Icon name={recording ? 'stop' : 'mic'} />{recording ? 'Stop recording' : 'Record audio'}</button>
-        </div>
-        <input ref={fileRef} type="file" accept="audio/*" hidden onChange={upload} />
+    <div className={`vs${recording ? ' recording' : ''}${over ? ' over' : ''}`} onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }} onDrop={drop}>
+      <p className="vs-say"><small>Say something like</small>“{SCRIPT}”</p>
+
+      <div className="vs-dial">
+        <Print stream={stream} peaks={clip?.peaks} />
+        <button type="button" className="vs-mic" aria-label={recording ? 'Stop recording' : clip ? (playing ? 'Pause' : 'Play your recording') : 'Record audio'} onClick={press}>
+          <Icon name={recording ? 'stop' : clip ? (playing ? 'stop' : 'play') : 'mic'} />
+        </button>
       </div>
-      <div className="vc-gauge">
-        <div className="vc-meter">
-          <Arc share={length / BEST_SECONDS} />
-          <span className="vc-orb soft" style={{ '--hue': 165 }} />
-          <small>Min<br />{MIN_SECONDS} sec</small>
-          <small>Best<br />3 min</small>
-        </div>
-        <p>
-          {!clip && 'We measure how high the voice is and pick a matching style. It is not a clone: the voice you hear stays your browser’s own.'}
-          {clip && !long && `That’s ${Math.round(clip.seconds)} seconds. At least ${MIN_SECONDS} are needed.`}
-          {long && !clip.hz && 'No clear voice was heard. Try somewhere quieter.'}
-          {long && clip.hz > 0 && `Your recording is around ${clip.hz} Hz, so the style’s pitch is ${clip.pitch.toFixed(1)}.`}
-        </p>
-        {long && clip.hz > 0 && (
-          <button type="button" className="ws-pill ws-pill-strong" onClick={() => onMatched({ ...BLANK, mood: 'Matched to a recording', pitch: clip.pitch, hue: 165 })}>Continue</button>
-        )}
+      {clip && <audio ref={player} src={clip.url} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />}
+
+      <div className="vs-text" role="status"><h3>{title}</h3><p>{note}</p></div>
+
+      <div className="vs-actions">
+        {clip && !recording
+          ? <button type="button" className="vs-plain" onClick={again}><Icon name="refresh" />Record again</button>
+          : !recording && <button type="button" className="vs-plain" onClick={() => fileRef.current.click()}><Icon name="download" />Upload a file</button>}
+        {matched && !recording && <button type="button" className="vs-next" onClick={() => onMatched({ ...BLANK, mood: 'Matched to a recording', pitch: clip.pitch, hue: 165 })}>Continue<Icon name="arrow" /></button>}
       </div>
+      <input ref={fileRef} type="file" accept="audio/*" hidden onChange={upload} />
+
+      {problem && <p className="ws-notice" role="alert">{problem}</p>}
+      <p className="vs-fine">Use your own voice or one you have permission to use. This matches the pitch only; it doesn’t clone your voice. Your audio stays on this device.</p>
     </div>
   );
 }

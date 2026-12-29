@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { Nothing, Page } from './Page.jsx';
 import { AssistantMessage } from './Messages.jsx';
-import { autonomyLevels, workflowSteps, workflowTemplates } from '../data/workspace.js';
+import { autonomyLevels, workflowSteps } from '../data/workspace.js';
 import { autonomyAgents } from '../data/agents.js';
-import { agentTools, frameworkOf, frameworks } from '../data/agentTools.js';
+import { frameworkOf, frameworks } from '../data/agentTools.js';
+import AutonomyHome from './AutonomyHome.jsx';
+import FlowCanvas from './FlowCanvas.jsx';
 import { RUNNERS } from '../lib/agents.js';
 import { runTool } from '../lib/agentTools.js';
 
@@ -213,6 +215,7 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
   return (
     <Page title={workflow.name || (own ? 'Unnamed agent' : 'Unnamed workflow')} note="Changes are saved in this browser as you type.">
       <button type="button" className="ws-pill" onClick={onBack}>{own ? 'All agents' : 'All workflows'}</button>
+      <FlowCanvas trigger={workflow.trigger} steps={steps} label="This workflow" onRemove={(i) => change({ steps: steps.filter((_, other) => other !== i) })} />
       <div className="ws-agent">
         <div className="ws-fields">
           <label>{own ? 'Agent name' : 'Workflow name'}<input type="text" maxLength="60" value={workflow.name} onChange={(event) => change({ name: event.target.value })} /></label>
@@ -308,71 +311,7 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
 export default function Workflows({ workflows, setWorkflows, setGroups, workspaceId, flowId, onFlow, onFlowTemplate, onAgentTemplate }) {
   const workflow = workflows.find((item) => item.id === flowId);
 
-  if (!workflow) {
-    return (
-      <Page title="Autonomy" note="Agents for single jobs, and workflows for a list of steps, where you choose how much runs on its own. Call notes and Group chat posts really happen here; calendar, email and text steps are simulated until those services are connected.">
-        <h2>Agent templates</h2>
-        <ul className="ws-tiles">
-          {autonomyAgents.map((agent) => (
-            <li key={agent.id} className="ws-tile">
-              <span className="ws-tile-icon"><Icon name={agent.icon} /></span>
-              <b>{agent.label}</b>
-              <p>{agent.job}</p>
-              <button type="button" className="ws-pill" aria-label={`Use template: ${agent.label}`} onClick={() => onAgentTemplate(agent)}>Use template</button>
-            </li>
-          ))}
-        </ul>
-
-        <h2>Workflow templates</h2>
-        <ul className="ws-tiles">
-          {workflowTemplates.map((template) => (
-            <li key={template.label} className="ws-tile">
-              <span className="ws-tile-icon"><Icon name={template.icon} /></span>
-              <b>{template.label}</b>
-              <p>{template.note}</p>
-              <button type="button" className="ws-pill" aria-label={`Use template: ${template.label}`} onClick={() => onFlowTemplate(template)}>Use template</button>
-            </li>
-          ))}
-        </ul>
-
-        <h2>Tools</h2>
-        <ul className="ws-tiles">
-          {Object.entries(agentTools).map(([id, tool]) => (
-            <li key={id} className="ws-tile">
-              <span className="ws-tile-icon"><Icon name={tool.icon} /></span>
-              <b>{tool.label}</b>
-              <p>{tool.note}</p>
-              <button type="button" className="ws-pill" aria-label={`Use tool: ${tool.label}`} onClick={() => onFlowTemplate({ label: tool.label, name: tool.label, trigger: 'manual', steps: [id] })}>Use tool</button>
-            </li>
-          ))}
-        </ul>
-
-        <h2>Frameworks</h2>
-        <ul className="ws-tiles">
-          {frameworks.map((item) => (
-            <li key={item.id} className="ws-tile">
-              <span className="ws-tile-icon"><Icon name={item.icon} /></span>
-              <b>{item.label}</b>
-              <p>{item.note}</p>
-            </li>
-          ))}
-        </ul>
-
-        <h2>Your agents and workflows</h2>
-        {!workflows.length && <Nothing>Nothing here yet. Pick a template to make one.</Nothing>}
-        <ul className="ws-rows">
-          {workflows.map((item) => (
-            <li key={item.id}>
-              <span className="ws-tile-icon"><Icon name={agentOf(item.kind)?.icon || 'branch'} /></span>
-              <p><b>{item.name || 'Unnamed workflow'}</b><small>{stepCount(item.steps.length)} · {item.trigger === 'call' ? 'after a test call' : 'when you press Run'}</small></p>
-              <button type="button" className="ws-pill" aria-label={`Open ${item.name || 'unnamed workflow'}`} onClick={() => onFlow(item.id)}>Open</button>
-              <button type="button" className="icon-btn" aria-label={`Delete workflow ${item.name || 'unnamed workflow'}`} onClick={() => setWorkflows((all) => all.filter((other) => other.id !== item.id))}><Icon name="close" /></button>
-            </li>
-          ))}
-        </ul>
-      </Page>
-    );
-  }
+  if (!workflow) return <AutonomyHome workflows={workflows} setWorkflows={setWorkflows} onFlow={onFlow} onFlowTemplate={onFlowTemplate} onAgentTemplate={onAgentTemplate} />;
 
   return <Editor key={workflow.id} workflow={workflow} onBack={() => onFlow(null)} setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />;
 }

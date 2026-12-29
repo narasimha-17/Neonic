@@ -272,7 +272,7 @@ export const tips = {
     art: ['#ffd0e2', '#ffedc2'],
     cards: [
       {
-        eyebrow: 'Tips for', title: 'Create',
+        eyebrow: 'Tips for', title: 'Design studio',
         text: 'Drafts, ideas and pictures.',
         points: [
           ['pen', 'Say who it is for and how long it should be'],

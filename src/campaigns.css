@@ -1,0 +1,26 @@
+/* The campaign cards on the video page. */
+.cp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 14px; list-style: none; }
+.cp button { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+.cp b { margin-top: 9px; font-size: 14.5px; font-weight: 600; }
+.cp small { font-size: 13px; color: var(--muted); }
+.cp-stage { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--line-2); border-radius: 22px; background: var(--panel); transition: border-color .2s, box-shadow .3s; }
+.cp button:hover .cp-stage { border-color: var(--faint); box-shadow: 0 24px 40px -28px var(--shadow); }
+.cp-stage img { position: absolute; object-fit: cover; border-radius: 14px; transition: all .9s cubic-bezier(.65, 0, .25, 1); }
+
+/* Sliding showcase: one picture framed in the middle, its neighbours turned away on each side. */
+.cp-stage.flow { perspective: 900px; }
+.flow img { top: 9%; left: 26%; width: 48%; height: 82%; opacity: 0; transform: translateX(0) scale(.6); filter: grayscale(1); }
+.flow img[data-place='0'] { z-index: 2; opacity: 1; transform: none; filter: none; outline: 1.5px solid var(--faint); outline-offset: 7px; }
+.flow img[data-place='1'] { z-index: 1; opacity: .4; transform: translateX(108%) rotateY(-32deg) scale(.92); }
+.flow img[data-place='4'] { z-index: 1; opacity: .4; transform: translateX(-108%) rotateY(32deg) scale(.92); }
+
+/* Stacked deck: the front picture leaves and the next steps forward. */
+.cp-stage.stack { background: color-mix(in srgb, #8b6cf0 11%, var(--panel)); }
+.stack img { left: 22%; top: 34%; width: 56%; height: 62%; box-shadow: 0 12px 26px -12px rgba(20, 20, 50, .45); }
+.stack img[data-place='0'] { z-index: 5; }
+.stack img[data-place='1'] { z-index: 4; transform: translateY(-16%) scale(.9); }
+.stack img[data-place='2'] { z-index: 3; transform: translateY(-30%) scale(.8); }
+.stack img[data-place='3'] { z-index: 2; transform: translateY(-42%) scale(.7); }
+.stack img[data-place='4'] { z-index: 1; transform: translateY(30%) scale(.8); opacity: 0; }
+@media (max-width: 720px) { .cp { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .cp-stage img { transition: none; } }

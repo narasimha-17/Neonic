@@ -7,7 +7,11 @@ import Workspaces from './WorkspaceHub.jsx';
 import GroupChat from './GroupChat.jsx';
 import VoiceAgents from './VoiceAgents.jsx';
 import ImageStudio from './ImageStudio.jsx';
+import VideoStudio from './VideoStudio.jsx';
+import { Audiobooks, CreateVoice, Dubbing, Music, SpeechToText, TextToSpeech, VoiceChanger, VoiceIsolator } from './GenieTools.jsx';
 import Workflows from './Workflows.jsx';
+import SoundEffects from './SoundEffects.jsx';
+import AdsEngine from './AdsEngine.jsx';
 import { answer } from '../lib/chat.js';
 import Integrations from './Integrations.jsx';
 import { library, models } from '../data/workspace.js';
@@ -178,7 +182,7 @@ function Compare() {
 /* These pages are about your own work, so the demo chat is left out. */
 const OWN_WORK = ['activity', 'insights', 'sessions'];
 
-const PAGES = { integrations: Integrations, activity: Activity, insights: Insights, sessions: Sessions, context: SharedContext, compare: Compare, group: GroupChat, brainstorm: Brainstorm, workspaces: Workspaces, voice: VoiceAgents, workflows: Workflows, studio: ImageStudio };
+const PAGES = { integrations: Integrations, activity: Activity, insights: Insights, sessions: Sessions, context: SharedContext, compare: Compare, group: GroupChat, brainstorm: Brainstorm, workspaces: Workspaces, voice: VoiceAgents, workflows: Workflows, studio: ImageStudio, videos: VideoStudio, ads: AdsEngine, 'g-speech': TextToSpeech, 'g-create': CreateVoice, 'g-effects': SoundEffects, 'g-isolator': VoiceIsolator, 'g-changer': VoiceChanger, 'g-music': Music, 'g-text': SpeechToText, 'g-dubbing': Dubbing, 'g-books': Audiobooks };
 
 export default function WorkPanel({ view, ...props }) {
   const Current = PAGES[view];

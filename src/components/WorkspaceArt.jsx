@@ -109,3 +109,10 @@ function AutonomyLogo() {
 }
 
 export const SECTION_LOGOS = { autonomy: AutonomyLogo, chat: ChatLogo, voice: GenieLogo, build: CodeLogo, create: ImageLogo, learn: CapLogo };
+
+/* The colour marks of the studio tools. */
+const STUDIO = {
+  design: <><rect x="2.500" y="3.500" width="14" height="14" rx="4" fill="#7c5cff" /><rect x="8" y="8" width="13.500" height="13" rx="4" fill="#ff5c9f" opacity=".92" /><path d="m11 18 3-4 2 2.500 1.500-1.500 2 3Z" fill="#fff" /></>
+};
+export const StudioLogo = ({ name, className = 'ws-logo' }) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true">{STUDIO[name]}</svg>;
+

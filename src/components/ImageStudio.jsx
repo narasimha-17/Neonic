@@ -2,38 +2,54 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { askText } from '../lib/chat.js';
 import { toBlocks } from '../lib/markdown.js';
-import { readPicture } from '../lib/pictures.js';
+import Picture from './Picture.jsx';
+import turntable from '../assets/photos/turntable.webp';
+import canyon from '../assets/photos/canyon.webp';
+import camera from '../assets/photos/camera.webp';
+import terrarium from '../assets/photos/terrarium.webp';
+import BeforeAfter from './BeforeAfter.jsx';
+import StudioBar from './StudioBar.jsx';
+import studioKit from '../assets/photos/studio-kit.webp';
+import concert from '../assets/photos/concert.webp';
+import goldenhour from '../assets/photos/goldenhour.webp';
+import sparkler from '../assets/photos/sparkler.webp';
+import redcup from '../assets/photos/redcup.webp';
+import tiger from '../assets/photos/tiger.webp';
+import cars from '../assets/photos/cars.webp';
+import cafe from '../assets/photos/cafe.webp';
+import book from '../assets/photos/book.webp';
+import openRoad from '../assets/photos/open-road.webp';
 import '../studio.css';
 
+/* The image side of Design studio. */
+/* Picture ideas: choosing one fills the prompt box. */
 const IDEAS = [
-  ['Surreal landscape', 'A surreal landscape with floating islands and a violet sky'],
-  ['Clockwork city', 'A clockwork city of brass towers and airships at dusk'],
-  ['Glowing forest', 'An enchanted forest lit by glowing mushrooms and fireflies']
+  { title: 'Floating islands', photo: canyon, make: 'A surreal landscape with floating islands and a violet sky' },
+  { title: 'Retro camera', photo: camera, make: 'A studio product photo of an unbranded vintage camera on warm wood' },
+  { title: 'Glass garden', photo: terrarium, make: 'A calm poster of a small garden of succulents in a glass bowl' },
+  { title: 'Stage lights', photo: turntable, make: 'A black and white photo of an imaginary band under stage lights' }
 ];
-const RATIOS = ['16:9', '1:1', '4:5', '9:16'];
-const LOOKS = ['Any style', 'Photo', 'Illustration', 'Watercolour', '3D render'];
 
-/* A saved picture is a reference into the browser's database; a new one is still the data itself. */
-function Picture({ src, alt }) {
-  const [url, setUrl] = useState(src.startsWith('idb:') ? null : src);
-  useEffect(() => {
-    if (!src.startsWith('idb:')) { setUrl(src); return undefined; }
-    let live = true;
-    readPicture(src).then((data) => { if (live) setUrl(data || ''); }).catch(() => { if (live) setUrl(''); });
-    return () => { live = false; };
-  }, [src]);
-  if (url === null) return <span className="is-empty" />;
-  return url ? <img src={url} alt={alt} /> : <span className="is-empty">Picture no longer saved</span>;
-}
+/* Kinds of picture: each starts the description for you. Shape and style are typed in with it. */
+const MAKERS = [
+  { title: 'Logo', photo: studioKit, make: 'A simple, original logo on a plain background for ' },
+  { title: 'Poster', photo: concert, make: 'A bold event poster with space for a headline, about ' },
+  { title: 'Social post', photo: goldenhour, make: 'An eye-catching square social media picture about ' },
+  { title: 'Thumbnail', photo: sparkler, make: 'A high-contrast video thumbnail with one clear subject, about ' },
+  { title: 'Product shot', photo: redcup, make: 'A clean studio product shot of an unbranded ' },
+  { title: 'Character', photo: tiger, make: 'An original cartoon character who is ' },
+  { title: 'Wallpaper', photo: openRoad, make: 'A calm, detailed desktop wallpaper of ' },
+  { title: 'Sticker', photo: cars, make: 'A die-cut sticker with a white outline of ' },
+  { title: 'Interior', photo: cafe, make: 'An interior design concept for a ' },
+  { title: 'Book cover', photo: book, make: 'A book cover illustration with room for a title, about ' }
+];
 
 export default function ImageStudio({ shots, setShots, brief, onBrief }) {
   const [text, setText] = useState('');
-  const [ratio, setRatio] = useState(RATIOS[0]);
-  const [look, setLook] = useState(LOOKS[0]);
   const [making, setMaking] = useState(false);
   const [problem, setProblem] = useState('');
   const inputRef = useRef(null);
-
+  const use = (idea) => { setText(idea.make); inputRef.current.focus(); inputRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   /* A quickstart arrives with its description already written. */
   useEffect(() => {
     if (!brief) return;
@@ -42,14 +58,12 @@ export default function ImageStudio({ shots, setShots, brief, onBrief }) {
     inputRef.current.focus();
   }, [brief]);
 
-  const make = async (event) => {
-    event?.preventDefault();
+  const make = async () => {
     const words = text.trim();
     if (!words || making) return;
     setMaking(true);
     setProblem('');
-    const style = look === LOOKS[0] ? '' : ` Style: ${look}.`;
-    const reply = await askText(`Generate an image of ${words}. Aspect ratio ${ratio}.${style}`, '', 'image');
+    const reply = await askText(`Generate an image of ${words}.`, '', 'image');
     const picture = reply ? toBlocks(reply).find((block) => block.type === 'image') : null;
     if (picture) {
       setShots((all) => [{ id: Date.now(), prompt: words, src: picture.src }, ...all].slice(0, 40));
@@ -63,51 +77,45 @@ export default function ImageStudio({ shots, setShots, brief, onBrief }) {
   return (
     <div className="is">
       <div className="is-scroll">
-        <h1>Design studio</h1>
-        {!shots.length && !making && <p className="ws-page-note">Your pictures show up here. Start with one of the ideas below, or describe your own.</p>}
-        <ul className="is-grid">
-          {making && <li className="is-making" role="status">Making your picture…</li>}
-          {shots.map((shot) => (
-            <li key={shot.id}>
-              <Picture src={shot.src} alt={shot.prompt} />
-              <div>
-                <p>{shot.prompt}</p>
-                <button type="button" onClick={() => { setText(shot.prompt); inputRef.current.focus(); }}>Reuse</button>
-                <button type="button" aria-label={`Delete picture: ${shot.prompt}`} onClick={() => setShots((all) => all.filter((other) => other.id !== shot.id))}><Icon name="trash" /></button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
+        <div className="is-column">
+          <h1 className="is-title">What picture will you make?</h1>
+          <StudioBar ref={inputRef} value={text} onChange={setText} onSubmit={make} onProblem={setProblem} kind="Image" placeholder="Describe a picture to make..." busy={making} />
+          {problem && <p className="ws-notice" role="alert">{problem}</p>}
 
-      <form className="is-composer" onSubmit={make}>
-        <div className="is-top">
-          <div className="is-kinds" role="group" aria-label="What to make">
-            <button type="button" aria-pressed="true">Image</button>
-            <button type="button" disabled>Video <small>Soon</small></button>
-            <button type="button" disabled>Lip sync <small>Soon</small></button>
-          </div>
-          <div className="is-ideas">{IDEAS.map(([label, words]) => <button key={label} type="button" onClick={() => { setText(words); inputRef.current.focus(); }}><Icon name="sparkle" />{label}</button>)}</div>
+          <h2>What kind of picture?</h2>
+          <ul className="is-makers">
+            {MAKERS.map((item) => (
+              <li key={item.title}><button type="button" onClick={() => use(item)}><img src={item.photo} alt="" /><span>{item.title}</span></button></li>
+            ))}
+          </ul>
+
+          <h2>Transform a picture</h2>
+          <BeforeAfter onPick={use} />
+
+          <h2>Start with an idea</h2>
+          <ul className="is-ideas">
+            {IDEAS.map((idea) => (
+              <li key={idea.title}><button type="button" onClick={() => use(idea)}><img src={idea.photo} alt="" /><span>{idea.title}</span></button></li>
+            ))}
+          </ul>
+
+          <h2>Your pictures</h2>
+          {!shots.length && !making && <p className="ws-page-note">Pictures you make show up here.</p>}
+          <ul className="is-grid">
+            {making && <li className="is-making" role="status">Making your picture…</li>}
+            {shots.map((shot) => (
+              <li key={shot.id}>
+                <Picture src={shot.src} alt={shot.prompt} />
+                <div>
+                  <p>{shot.prompt}</p>
+                  <button type="button" onClick={() => { setText(shot.prompt); inputRef.current.focus(); }}>Reuse</button>
+                  <button type="button" aria-label={`Delete picture: ${shot.prompt}`} onClick={() => setShots((all) => all.filter((other) => other.id !== shot.id))}><Icon name="trash" /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-        {problem && <p className="ws-notice" role="alert">{problem}</p>}
-        <div className="is-line">
-          <textarea
-            ref={inputRef}
-            rows="1"
-            maxLength="800"
-            aria-label="Describe your image"
-            placeholder="Describe your design..."
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) make(event); }}
-          />
-          <div className="is-tools">
-            <label><Icon name="shape" /><select aria-label="Aspect ratio" value={ratio} onChange={(event) => setRatio(event.target.value)}>{RATIOS.map((item) => <option key={item}>{item}</option>)}</select></label>
-            <label><Icon name="wand" /><select aria-label="Style" value={look} onChange={(event) => setLook(event.target.value)}>{LOOKS.map((item) => <option key={item}>{item}</option>)}</select></label>
-            <button type="submit" aria-label="Make the picture" disabled={!text.trim() || making}><Icon name="up" /></button>
-          </div>
-        </div>
-      </form>
+      </div>
     </div>
   );
 }

@@ -36,6 +36,12 @@ npm run preview   # serve the built files locally
 | `src/components/DevLook.jsx`, `src/devlight.css` | Buson Dev’s light and dark switch in its top bar (dark by default, saved apart from the site theme) |
 | `src/components/DevPanels.jsx`, `src/lib/devTools.js`, `src/lib/github.js`, `src/data/devExtensions.js`, `src/devpanels.css` | Buson Dev’s side panels: source control (commits, diffs and restore in the browser; push to GitHub with a token held in memory only), extensions (Open VSX listings to install or download, outside libraries that install into the page, Prettier, and built-in tools), connections and settings |
 | `src/components/DevMenu.jsx`, `src/devmenu.css` | Buson Dev’s gear menu: command palette, profiles, keyboard shortcuts, your snippets, tasks, themes, layout density, backup and restore, update check. There is no cloud sync |
+| `src/components/VideoStudio.jsx`, `StudioTiles.jsx` | Design studio is its own section, with an image side (`ImageStudio.jsx`) and a video side |
+| `src/components/GenieTools.jsx`, `src/lib/audio.js`, `src/genietools.css` | Genie’s tools: text to speech, voice creation, sound effects, voice isolator (filters), voice changer (effects), music (pattern player), speech to text, dubbing (scripts) and audiobooks. All in the browser; no audio models |
+| `src/components/SidebarGallery.jsx`, `Picture.jsx`, `src/gallery.css` | The sidebar gallery: pictures from Design studio and chats, with a viewer and download |
+| `src/components/SoundEffects.jsx`, `src/data/sounds.js`, `src/sounds.css` | Sound Effects: picture categories, a searchable library of sounds made in the browser, and a description box that reshapes the closest one |
+| `src/components/AdsEngine.jsx`, `src/lib/adArt.js`, `src/data/ads.js`, `src/ads.css` | Ads Engine: one ad localised into nine languages, drawn on canvas in seven styles and four sizes, downloaded for upload, and compared by the numbers you enter. The example ads use credited photos of India (`src/data/ads.js`) |
+| `src/components/AutonomyHome.jsx`, `src/autonomy.css` | Autonomy’s front page: your agents, agent cards, workflows drawn as steps, single tools |
 | `src/components/TipCard.jsx` | Tip cards shown on the first visit to each section; their text is in `src/data/tips.js` |
 | `src/data/demoChat.js` | The ready-made conversation added once to Recent chats |
 | `src/components/Tour.jsx` | The guided tour after the welcome card, and again from Help |

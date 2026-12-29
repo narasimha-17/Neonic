@@ -39,11 +39,6 @@
 @container (max-width: 540px) { .vl-grid { grid-template-columns: minmax(0, 1fr); } }
 .vl-card { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px; border-radius: 20px; }
 .vl-card:hover, .vl-card:focus-within, .vl-card.playing { background: var(--surface-2); }
-.vl-orb { position: relative; display: grid; flex: none; place-items: center; width: 76px; height: 76px; border: 0; border-radius: 16px; background: var(--surface); color: #fff; }
-.vl-orb .icon { position: relative; opacity: 0; fill: currentColor; }
-.vl-orb:hover .icon, .vl-orb:focus-visible .icon, .playing .vl-orb .icon { opacity: 1; }
-@media (hover: none) { .vl-orb .icon { opacity: 1; } }
-@keyframes vl-pulse { to { transform: scale(1.14); } }
 .vl-about { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
 .vl-about b, .vl-about span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .vl-about b { font-size: 14px; font-weight: 600; }
@@ -93,19 +88,29 @@
 .vc-go.strong { border-color: transparent; background: var(--text); color: var(--bg); }
 .vc-go:disabled { color: var(--faint); cursor: default; }
 
-.vc-match { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; padding: 14px; border-radius: 28px; background: var(--bg-2); }
-.vc-drop, .vc-gauge { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 400px; padding: 20px; border-radius: 20px; text-align: center; }
-.vc-drop { border: 2px dashed var(--line-2); }
-.vc-drop > b { max-width: 100%; margin-top: auto; overflow-wrap: anywhere; }
-.vc-drop > span { font-size: 12.5px; color: var(--faint); }
-.vc-drop audio { width: 100%; max-width: 320px; }
-.vc-drop > div { display: flex; align-self: stretch; margin-top: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
-.vc-drop > div button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 60px; border: 0; background: none; color: var(--text); font-size: 14px; font-weight: 550; }
-.vc-drop > div button + button { border-left: 1px solid var(--line); }
-.vc-drop > div button:disabled { opacity: .4; }
-.vc-gauge { border: 1px solid var(--line-2); background: var(--panel); }
-.vc-gauge .vc-meter { margin: 0 auto; }
-.vc-gauge p { max-width: 340px; font-size: 14px; color: var(--muted); }
+.vs { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 620px; margin: 10px auto 0; padding: 12px; border: 2px dashed transparent; border-radius: 28px; text-align: center; }
+.vs.over { border-color: var(--sky); background: var(--bg-2); }
+.vs-say { max-width: 460px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.vs-say small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.vs-dial { position: relative; display: grid; place-items: center; width: min(300px, 76vw); aspect-ratio: 1; }
+.vs-print { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Each bar is drawn from the inner edge outwards; its length is the loudness at that moment. */
+.vs-print line { stroke: var(--line-2); stroke-width: 4; stroke-linecap: round; stroke-dasharray: calc(2px + var(--level, 0) * 46px) 60px; transition: stroke-dasharray .15s, stroke .2s; }
+.vs-print:not(.live):not(.done) line { animation: vs-idle 3s ease-in-out calc(var(--i) * -.083s) infinite; }
+@keyframes vs-idle { 50% { stroke-dasharray: 14px 60px; } }
+.vs-print line.on { stroke: hsl(calc(var(--i) * 5 + 320) 88% 58%); }
+.vs-mic { position: relative; display: grid; place-items: center; width: 46%; aspect-ratio: 1; border: 0; border-radius: 50%; background: var(--text); color: var(--bg); box-shadow: 0 24px 40px -22px var(--shadow); transition: scale .2s var(--ease), background-color .2s; }
+.vs-mic:hover { scale: 1.05; }
+.vs .vs-mic .icon { width: 38px; height: 38px; }
+.recording .vs-mic { background: #e5383b; color: #fff; animation: vs-breathe 1.2s ease-in-out infinite alternate; }
+@keyframes vs-breathe { to { scale: 1.07; } }
+.vs-text h3 { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.vs-text p { min-height: 1.5em; margin-top: 2px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--faint); }
+.vs-actions { display: flex; gap: 8px; min-height: 40px; }
+.vs-next, .vs-plain { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 18px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--text); font-size: 13px; font-weight: 600; }
+.vs-next { border-color: transparent; background: var(--text); color: var(--bg); }
+.vs-fine { max-width: 460px; font-size: 11px; line-height: 1.5; color: var(--faint); }
+@media (prefers-reduced-motion: reduce) { .vs-print line, .vs-mic { animation: none !important; } }
 
 .vc-design { max-width: 720px; margin: 40px auto; text-align: center; }
 .vc-design h2 { margin: 0 0 24px !important; font-size: clamp(1.4rem, 3vw, 2.1rem) !important; font-weight: 500; }
@@ -126,36 +131,57 @@
 .vc-settings > p, .vc-buttons { grid-column: 1 / -1; }
 .vc-buttons { display: flex; justify-content: flex-end; gap: 8px; }
 
-/* The voice orbs: patches of colour swirling over each other. Two layers turn opposite ways inside one circle. */
-.vl-orb::before, .vl-orb::after { content: ''; position: absolute; width: 54px; height: 54px; border-radius: 50%; }
-.vl-orb::before {
-  background:
-    radial-gradient(circle at 22% 30%, hsl(calc(var(--hue) + 75) 100% 72%), transparent 46%),
-    radial-gradient(circle at 80% 28%, hsl(calc(var(--hue) - 55) 95% 60%), transparent 50%),
-    radial-gradient(circle at 62% 84%, hsl(calc(var(--hue) + 160) 90% 66%), transparent 48%),
-    radial-gradient(circle at 24% 78%, hsl(calc(var(--hue) + 20) 80% 24%), transparent 55%),
-    hsl(var(--hue) 85% 56%);
-  animation: orb-turn 9s linear infinite;
-}
-.vl-orb::after {
-  background:
-    radial-gradient(ellipse 42% 24% at 68% 62%, rgba(255, 255, 255, .85), transparent 70%),
-    radial-gradient(ellipse 26% 46% at 24% 48%, hsl(calc(var(--hue) - 100) 100% 68% / .8), transparent 70%),
-    radial-gradient(ellipse 50% 22% at 52% 16%, hsl(calc(var(--hue) + 40) 100% 84% / .75), transparent 70%);
-  box-shadow: inset -3px -5px 10px rgba(0, 0, 0, .22), inset 2px 3px 7px rgba(255, 255, 255, .4);
-  animation: orb-sheen 6s linear infinite;
-}
-.vl-orb .icon { z-index: 1; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .55)); }
-.vl-card:hover .vl-orb::before, .playing .vl-orb::before { animation: orb-turn 3s linear infinite; }
-.vl-card:hover .vl-orb::after, .playing .vl-orb::after { animation: orb-sheen 2s linear infinite; }
-.playing .vl-orb { animation: vl-pulse 1s ease-in-out infinite alternate; }
-/* Each card starts at its own point, so a grid of them doesn't turn in step. */
-.vl-card:nth-child(3n+2) .vl-orb::before, .vl-card:nth-child(3n+2) .vl-orb::after { animation-delay: -2.3s; }
-.vl-card:nth-child(3n) .vl-orb::before, .vl-card:nth-child(3n) .vl-orb::after { animation-delay: -4.7s; }
 .vc-orb:not(.soft) { isolation: isolate; }
 .vc-orb:not(.soft)::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: radial-gradient(ellipse 45% 24% at 66% 66%, rgba(255, 255, 255, .8), transparent 70%), radial-gradient(ellipse 26% 48% at 22% 46%, hsl(calc(var(--hue) - 60) 100% 66% / .75), transparent 70%), radial-gradient(ellipse 52% 24% at 50% 14%, hsl(calc(var(--hue) + 45) 100% 80% / .7), transparent 70%); animation: orb-sheen 7s linear infinite; }
 @keyframes orb-turn { to { rotate: 360deg; } }
 @keyframes orb-sheen { to { rotate: -360deg; } }
 @media (prefers-reduced-motion: reduce) {
-  .vl-orb, .vl-orb::before, .vl-orb::after, .vc-orb::before { animation: none !important; }
+  .vc-orb::before { animation: none !important; }
 }
+
+/* The voice faces (mascot.css draws and moves them). */
+.vl-orb { position: relative; display: grid; flex: none; place-items: center; width: 76px; height: 76px; padding: 12px; border: 0; border-radius: 16px; background: var(--surface); }
+.playing .vl-orb { box-shadow: inset 0 0 0 2px hsl(var(--hue) 68% 52%); }
+/* The play button takes the phone badge's place when you point at a voice. */
+.vl-orb .icon { position: absolute; right: 7px; bottom: 7px; box-sizing: content-box; width: 9px; height: 9px; padding: 6px; border-radius: 50%; background: var(--text); color: var(--bg); fill: currentColor; opacity: 0; transition: opacity .15s; }
+.vl-card:hover .vl-orb .icon, .vl-orb:focus-visible .icon, .playing .vl-orb .icon { opacity: 1; }
+
+/* Cards keep their width for the name until pointed at; then a small pill of buttons appears beside it. */
+.vl-card { position: relative; }
+.vl-card.held { background: var(--surface-2); }
+.ws-page .vl-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+@media (hover: hover) {
+  /* The pill sits on the name's line only, and the name makes room for it, so nothing is covered. */
+  .vl-actions { position: absolute; right: 8px; top: 10px; gap: 0; padding: 1px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); opacity: 0; pointer-events: none; }
+  .vl-actions .icon-btn { width: 26px; height: 26px; }
+  .vl-actions .icon-btn .icon { width: 14px; height: 14px; }
+  .vl-card:hover .vl-actions, .vl-card:has(:focus-visible) .vl-actions, .vl-card.held .vl-actions { opacity: 1; pointer-events: auto; }
+  .vl-about { justify-content: center; min-height: 76px; }
+  .vl-card:hover .vl-about b, .vl-card:has(:focus-visible) .vl-about b, .vl-card.held .vl-about b { padding-right: 88px; }
+}
+.vl-card:focus-within:not(:hover):not(.held):not(:has(:focus-visible)) { background: none; }
+.vl-about .vl-lang { display: flex; align-items: center; gap: 6px; }
+.vl-about .vl-lang .icon { width: 14px; height: 14px; }
+.vl-flag { flex: none; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #1f3c88 0 1.8px, transparent 2.2px), linear-gradient(#ff9933 0 33%, #fff 33% 66%, #138808 66%); box-shadow: 0 0 0 1px var(--line-2); }
+
+/* The information card. The wrapper reaches to the voice, so the pointer can cross the gap. */
+.vl-pop-wrap { position: fixed; z-index: 60; width: min(250px, calc(100vw - 16px)); }
+/* A strip on the side facing the voice, so the pointer can cross the gap. */
+.vl-pop-wrap::before { content: ''; position: absolute; inset: 0; z-index: -1; }
+.vl-pop-wrap.right::before { left: -10px; }
+.vl-pop-wrap.left::before { right: -10px; }
+.vl-pop-wrap.below::before { top: -10px; }
+.vl-pop-wrap.above::before { bottom: -10px; }
+.vl-pop { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel); box-shadow: 0 22px 44px -22px var(--shadow); text-align: left; animation: rise .18s var(--ease) both; }
+.vl-pop-face { display: none; }
+.vl-pop h4 { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.vl-pop p { font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.vl-pop .vl-clamp { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.vl-read { padding: 0; border: 0; background: none; color: var(--muted); font-size: 11.5px; text-decoration: underline; text-underline-offset: 3px; }
+.vl-pop ul { display: flex; flex-direction: column; gap: 5px; margin: 2px 0; list-style: none; }
+.vl-pop li { display: flex; align-items: center; gap: 8px; font-size: 11.5px; }
+.vl-pop li .icon { width: 13px; height: 13px; }
+.vl-pop .ws-pill { min-height: 26px; padding: 0 12px; font-size: 11.5px; }
+
+/* The three dots need more weight at this size. */
+.vl .vl-more .icon { stroke-width: 3; }

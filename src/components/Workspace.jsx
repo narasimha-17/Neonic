@@ -15,13 +15,14 @@ import ProfileMenu from './ProfileMenu.jsx';
 import Settings from './Settings.jsx';
 import WorkPanel from './WorkPanels.jsx';
 import HomeShowcase from './HomeShowcase.jsx';
+import SidebarGallery from './SidebarGallery.jsx';
 import { HOME_CARDS } from '../data/homeCards.js';
 import PlanBar from './PlanBar.jsx';
 import TipCard, { useTips } from './TipCard.jsx';
 import Tour from './Tour.jsx';
 import { Message } from './Messages.jsx';
 import { ChatContext } from './ChatContext.js';
-import { ImageLogo, SECTION_LOGOS } from './WorkspaceArt.jsx';
+import { ImageLogo, SECTION_LOGOS, StudioLogo } from './WorkspaceArt.jsx';
 import goldenhour from '../assets/photos/goldenhour.webp';
 import canyon from '../assets/photos/canyon.webp';
 import desk from '../assets/photos/desk.webp';
@@ -274,7 +275,7 @@ export default function Workspace() {
     if (item.prompt) { fill(item.prompt); return; }
     if (item.template) { createAgent(agentTemplates.find((template) => template.label === item.template)); return; }
     setBrief(item.brief || '');
-    const home = { voice: 'voice', studio: 'create', workflows: 'autonomy', group: 'chat', brainstorm: 'chat', compare: 'work' }[item.view];
+    const home = { voice: 'voice', studio: 'create', videos: 'create', ads: 'create', workflows: 'autonomy', group: 'chat', brainstorm: 'chat', compare: 'work' }[item.view];
     const next = sections.find((entry) => entry.id === home);
     if (next) setSection(next);
     setAgentId(null);
@@ -511,7 +512,7 @@ export default function Workspace() {
       setSection(item);
       /* Genie and Autonomy are pages: choosing one opens it, choosing another section leaves it. */
       if (item.view) { setView(item.view); setAgentId(null); setFlowId(null); }
-      else if (['voice', 'workflows', 'studio'].includes(view)) setView(null);
+      else if (['voice', 'workflows', 'studio', 'videos', 'ads'].includes(view) || view?.startsWith('g-')) setView(null);
     };
     return (
       <button key={item.id} type="button" aria-pressed={section.id === item.id} aria-label={item.label} title={item.label} onClick={open}>
@@ -582,7 +583,7 @@ export default function Workspace() {
             >
               {item.icon === 'generate'
                 ? <ImageLogo className="ws-logo ws-logo-sm" />
-                : <Icon name={item.icon} />}
+                : item.logo ? <StudioLogo name={item.logo} className="ws-logo ws-logo-sm" /> : <Icon name={item.icon} />}
               <span>{item.label}</span>
             </button>
           )))}
@@ -636,6 +637,7 @@ export default function Workspace() {
             </div>
           ))}
           {!found.length && <p className="ws-empty">{listed.length ? 'No chats match.' : 'Your chats show up here.'}</p>}
+          {section.id === 'create' && <SidebarGallery shots={saved.shots} chats={chats} onOpenStudio={() => openShowcase({ view: 'studio' })} />}
         </div>
 
         <ProfileMenu onTour={startTour} settings={settings} onSettings={openSettings} />

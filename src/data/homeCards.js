@@ -28,10 +28,10 @@ export const HOME_CARDS = {
     { title: 'Buson Dev', text: 'Open the editor with a live preview', photo: gearDesk, href: 'dev.html' }
   ],
   create: [
-    { title: 'Generate images', text: 'Describe an idea and turn it into a picture', photo: canyon, prompt: 'Generate an image of ' },
-    { title: 'Design studio', text: 'Keep your pictures in one gallery', photo: camera, view: 'studio' },
-    { title: 'Write a draft', text: 'Emails, posts and stories to edit', photo: typewriter, prompt: 'Write a first draft of ' },
-    { title: 'Brainstorm ideas', text: 'Ten directions to push further', photo: studioKit, prompt: 'Brainstorm ten ideas for ' }
+    { title: 'Design studio', text: 'Describe a picture and keep it in your gallery', photo: canyon, view: 'studio' },
+    { title: 'Video studio', text: 'Plan a campaign, captions and voiceover', photo: camera, view: 'videos' },
+    { title: 'Brainstorm', text: 'Put ideas on a board and star the best', photo: studioKit, view: 'brainstorm' },
+    { title: 'Write a draft', text: 'Emails, posts and stories to edit', photo: typewriter, prompt: 'Write a first draft of ' }
   ],
   learn: [
     { title: 'Explain a topic', text: 'From the basics, with an example', photo: book, prompt: 'Explain this to me simply: ' },
