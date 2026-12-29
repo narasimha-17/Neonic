@@ -1,0 +1,9 @@
+/* The pictures on Genie's agent cards and rows. */
+.va-mascot { display: block; flex: none; width: 100%; height: 150px; overflow: hidden; border-radius: 16px; }
+.va-mascot img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.08) contrast(1.04); transition: scale .5s var(--ease); }
+.va-mascot-small { width: 48px; height: 48px; border-radius: 12px; }
+.va-card:hover .va-mascot img, .va-card:focus-visible .va-mascot img { scale: 1.08; }
+.va-card { padding: 8px 8px 18px !important; }
+.va-card b, .va-card .va-note { padding-inline: 10px; }
+.va-card .va-go { z-index: 1; top: 18px !important; right: 18px !important; color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { .va-mascot img { transition: none; } .va-card:hover .va-mascot img { scale: 1; } }

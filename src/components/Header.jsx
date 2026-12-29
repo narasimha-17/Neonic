@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Brand from './Brand.jsx';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import ProductsMenu from './ProductsMenu.jsx';
 import { navLinks } from '../data/content.js';
 
 export default function Header() {
@@ -38,11 +39,11 @@ export default function Header() {
         <Brand />
         <div className="nav-menu" id="nav-menu">
           <ul className="nav-links">
-            {navLinks.map(([id, label, page]) => (
+            {navLinks.map(([id, label, page]) => (id === 'products' ? <ProductsMenu key={id} onPick={() => setOpen(false)} /> : (
               <li key={id}>
                 <a href={page || `#${id}`} aria-current={!page && active === id ? 'true' : undefined} onClick={() => setOpen(false)}>{label}</a>
               </li>
-            ))}
+            )))}
           </ul>
           <div className="nav-actions">
             <a className="btn btn-quiet" href="login.html#signin">Sign In</a>

@@ -6,6 +6,8 @@ import { agentTemplates } from '../data/workspace.js';
 import { languageOf, languages, linesIn, stylesOf } from '../data/languages.js';
 import { WorkflowRun } from './Workflows.jsx';
 import AgentMascot from './AgentMascot.jsx';
+import VoiceLibrary from './VoiceLibrary.jsx';
+import { LIBRARY } from '../data/voices.js';
 
 /*
  * Genie, the voice agent for a business: set one up, then try it in a test call. The browser does the
@@ -67,6 +69,7 @@ function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
     next.voice = voice;
     next.lang = voice.lang;
     next.rate = agent.rate;
+    next.pitch = agent.pitch || 1;
     /* A cancelled sentence reports its end late; only the newest one may change the picture. */
     const done = () => { if (utterance.current === next) setSpeaking(false); };
     next.onend = done;
@@ -256,15 +259,24 @@ function Start({ agents, onTemplate }) {
   );
 }
 
-export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgent: setOpenId, onTemplate, workflows, setWorkflows, setGroups, workspaceId }) {
+export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgent: setOpenId, onTemplate, workflows, setWorkflows, setGroups, workspaceId, savedVoices, setSavedVoices, myVoices, setMyVoices }) {
   const voices = useVoices();
+  const [view, setView] = useState('agents');
   const agent = agents.find((item) => item.id === openId);
   const change = (key, value) => setAgents((all) => all.map((item) => (item.id === openId ? { ...item, [key]: value } : item)));
   const field = (key) => ({ value: agent[key], onChange: (event) => change(key, event.target.value) });
 
   if (!agent) {
     return (
-      <Page title="Genie" note="Your business’s voice agent. It greets callers and answers common questions, and Autonomy workflows take it from there. Connecting a phone number isn’t available in this preview.">
+      <Page title="Genie" quiet>
+        <div className="va-views" role="group" aria-label="Genie sections">
+          <button type="button" aria-pressed={view === 'agents'} onClick={() => setView('agents')}>Agents</button>
+          <button type="button" aria-pressed={view === 'voices'} onClick={() => setView('voices')}>Voices</button>
+        </div>
+        {view === 'voices' ? (
+          <VoiceLibrary browserVoices={voices} agents={agents} setAgents={setAgents} savedVoices={savedVoices} setSavedVoices={setSavedVoices} myVoices={myVoices} setMyVoices={setMyVoices} onAgent={setOpenId} />
+        ) : (
+        <>
         <Start agents={agents} onTemplate={onTemplate} />
 
         <h2>Your agents</h2>
@@ -279,6 +291,8 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
             </li>
           ))}
         </ul>
+        </>
+        )}
       </Page>
     );
   }
@@ -305,6 +319,7 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
     const dialect = stylesOf(next) && !stylesOf(next).some((item) => item.id === wanted) ? 'standard' : wanted;
     apply({ language: next, dialect, voice: '', ...(untouched(agent) && linesIn(templateOf(agent), next, dialect)) });
   };
+  const styleChoices = [...myVoices, ...LIBRARY];
   const useExamples = () => apply(linesIn(templateOf(agent), language.id, agent.dialect || 'standard'));
 
   return (
@@ -360,6 +375,20 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
               Use an online {language.name} voice. What the agent says is sent to the browser’s maker.
             </label>
           )}
+          <label>
+            Voice style
+            <small>A pitch and speed from the Voices tab.</small>
+            <select
+              value={styleChoices.some((item) => item.id === agent.style) ? agent.style : ''}
+              onChange={(event) => {
+                const picked = styleChoices.find((item) => item.id === event.target.value);
+                apply({ style: picked?.id || '', pitch: picked?.pitch || 1, rate: picked?.rate || 1 });
+              }}
+            >
+              <option value="">Plain voice</option>
+              {styleChoices.map((item) => <option key={item.id} value={item.id}>{item.name} - {item.mood}</option>)}
+            </select>
+          </label>
           <label>
             Speaking speed: {agent.rate.toFixed(1)}×
             <input type="range" min="0.7" max="1.4" step="0.1" value={agent.rate} onChange={(event) => change('rate', Number(event.target.value))} />

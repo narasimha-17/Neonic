@@ -91,7 +91,7 @@ export default function Builder({ table, cfg, setCfg, onPin, onFull, say }) {
   const plot = PLOTS.includes(cfg.type);
   const picture = PICTURES.includes(cfg.type);
   const png = async () => {
-    try { download(`neonic-bi-${cfg.x}-${cfg.y.replace(/[()]/g, '')}.png`, await pngOf(box.current, { title, data })); say('Picture saved.'); } catch (error) { say(error.message); }
+    try { download(`datadot-${cfg.x}-${cfg.y.replace(/[()]/g, '')}.png`, await pngOf(box.current, { title, data })); say('Picture saved.'); } catch (error) { say(error.message); }
   };
   const pin = () => { onPin(cfg, title); setPinned(true); setTimeout(() => setPinned(false), 2200); };
   const fields = table.columns.filter((c) => c.toLowerCase().includes(find.trim().toLowerCase()));
@@ -104,7 +104,7 @@ export default function Builder({ table, cfg, setCfg, onPin, onFull, say }) {
           {ready && (
             <div className="bi-canvas-tools">
               {cfg.type !== 'table' && <button type="button" className="bi-ghost bi-tiny" aria-pressed={showTable} onClick={() => setShowTable((on) => !on)}>{showTable ? 'Hide table' : 'Table'}</button>}
-              <button type="button" className="bi-icon bi-small" aria-label="Download the numbers as CSV" title="Download CSV" onClick={() => download('neonic-bi-chart.csv', csvOfChart(data))}><Icon name="download" /></button>
+              <button type="button" className="bi-icon bi-small" aria-label="Download the numbers as CSV" title="Download CSV" onClick={() => download('datadot-chart.csv', csvOfChart(data))}><Icon name="download" /></button>
               {picture && <button type="button" className="bi-icon bi-small" aria-label="Download the chart as a picture" title="Download PNG" onClick={png}><Icon name="image" /></button>}
               <button type="button" className="bi-ghost bi-tiny" onClick={pin}>{pinned ? 'Pinned ✓' : 'Pin to dashboard'}</button>
               <button type="button" className="bi-icon bi-small" aria-label="View this chart on a big screen" title="Big screen" onClick={() => onFull({ cfg, title })}><Icon name="expand" /></button>

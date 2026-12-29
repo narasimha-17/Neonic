@@ -81,7 +81,7 @@ export default function Pipeline({ raw, steps, setSteps, result, output, dirty, 
           <button type="button" className="bi-ghost" aria-expanded={showRows} onClick={() => setShowRows((on) => !on)}>{showRows ? 'Hide rows' : 'Look at rows'}</button>
           <button type="button" className="bi-ghost" onClick={() => go('studio')}><Icon name="chart" />Make a chart</button>
           <button type="button" className="bi-ghost" onClick={() => go('ask')}><Icon name="chat" />Ask a question</button>
-          <button type="button" className="bi-ghost" onClick={() => download('neonic-bi-output.csv', csvOfTable(output))}><Icon name="download" />Download CSV</button>
+          <button type="button" className="bi-ghost" onClick={() => download('datadot-output.csv', csvOfTable(output))}><Icon name="download" />Download CSV</button>
         </div>
       </footer>
     </section>

@@ -30,7 +30,7 @@ function Answer({ item, onStudio, onPin, onFull }) {
         {data && <button type="button" className="bi-ghost bi-tiny" aria-pressed={table} onClick={() => setTable((on) => !on)}>{table ? 'Hide table' : 'Table'}</button>}
         {data && <button type="button" className="bi-ghost bi-tiny" onClick={() => onPin(cfg, title.split(':')[0])}>Pin to dashboard</button>}
         {data && <button type="button" className="bi-ghost bi-tiny" onClick={() => onFull({ cfg, title: title.split(':')[0] })}>Big screen</button>}
-        {data && <button type="button" className="bi-ghost bi-tiny" onClick={() => download('neonic-bi-answer.csv', csvOfChart(data))}>CSV</button>}
+        {data && <button type="button" className="bi-ghost bi-tiny" onClick={() => download('datadot-answer.csv', csvOfChart(data))}>CSV</button>}
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import Features from './components/Features.jsx';
 import Showcase from './components/Showcase.jsx';
 import { Why, HowItWorks } from './components/Sections.jsx';
 import Finale from './components/Finale.jsx';
+import WorkShowcase from './components/WorkShowcase.jsx';
 import Footer from './components/Footer.jsx';
 import NoticeDialog from './components/NoticeDialog.jsx';
 import { links, notices } from './data/content.js';
@@ -31,6 +32,7 @@ export default function App() {
         <Hero onAsk={startChat} />
         <Features />
         <Showcase onTry={startChat} />
+        <WorkShowcase />
         <Why />
         <HowItWorks />
         <Finale />

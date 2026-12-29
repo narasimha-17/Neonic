@@ -167,7 +167,7 @@ export default function Stages({ raw, result, steps, open, setOpen, running, act
                     <h4>The data after {info.live.length === 1 ? `step ${last.i + 1}` : `step ${last.i + 1}, the last step in this stage`}</h4>
                     <p className="bi-find-line">{plural(last.node.after.rows.length, 'row')} · {plural(last.node.after.columns.length, 'column')}{last.node.after.rows.length > 12 ? ' · showing the first 12' : ''}</p>
                     <div className="bi-stage-data"><MiniTable columns={last.node.after.columns} rows={last.node.after.rows.slice(0, 12)} kinds={kindsOf(last.node.after)} /></div>
-                    <button type="button" className="bi-ghost bi-tiny" onClick={() => download(`neonic-bi-${stage.id}.csv`, csvOfTable(last.node.after))}><Icon name="download" />Download this data (CSV)</button>
+                    <button type="button" className="bi-ghost bi-tiny" onClick={() => download(`datadot-${stage.id}.csv`, csvOfTable(last.node.after))}><Icon name="download" />Download this data (CSV)</button>
                   </>
                 )}
               </>
@@ -188,7 +188,7 @@ export default function Stages({ raw, result, steps, open, setOpen, running, act
               <h4>The result</h4>
               <p className="bi-find-line">{plural(result.table.rows.length, 'row')} · {plural(result.table.columns.length, 'column')}{result.table.rows.length > 12 ? ' · showing the first 12' : ''}</p>
               <div className="bi-stage-data"><MiniTable columns={result.table.columns} rows={result.table.rows.slice(0, 12)} kinds={kindsOf(result.table)} /></div>
-              <button type="button" className="bi-ghost bi-tiny" onClick={() => download('neonic-bi-validated.csv', csvOfTable(result.table))}><Icon name="download" />Download this data (CSV)</button>
+              <button type="button" className="bi-ghost bi-tiny" onClick={() => download('datadot-validated.csv', csvOfTable(result.table))}><Icon name="download" />Download this data (CSV)</button>
             </>
           )}
         </section>

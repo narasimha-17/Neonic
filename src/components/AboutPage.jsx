@@ -57,7 +57,7 @@ const CAPABILITIES = [
     text: `${integrations.length} services to connect, from Gmail, Google Drive and Notion to GitHub, Shopify, PayPal and PostgreSQL, each with search, categories and a form for what it would need.`
   },
   {
-    id: 'bi', name: 'Neonic BI', href: 'bi.html',
+    id: 'bi', name: 'DataDot', href: 'bi.html',
     text: 'Dashboards and analytics. Prepare data in six stages (profiling, cleansing, reduction, transformation, enrichment and validation), ask questions about it in plain language, build charts in a studio with eleven kinds of visual, switch between daily, weekly, monthly and annual views, and export to CSV or PNG.'
   }
 ];
@@ -136,7 +136,7 @@ export default function AboutPage() {
 
         <p id="more"><b>Everything else.</b> Light and dark themes, settings that stay in your browser, guided tips and a tour for each section, four proposed plans (Free, Starter, Pro and Neonic Ultra) and a form to request API access.</p>
 
-        <p id="status"><b>Where it stands.</b> Neonic is a preview. Chat in the workspace is answered by a live model. The rest is working but made to try, not to rely on yet: Genie’s test calls are spoken by your browser with no phone line, Integrations only mark a service as connected in your browser, Neonic BI and Buson Dev use sample data, Autonomy follows fixed rules with no AI behind it, Group chat, Compare and image generation show written examples, attached files are never opened or sent, and Think and Search don’t change answers yet. The interface is in English, and the Indian-language lines in Genie are waiting for review by native speakers. No payments are set up.</p>
+        <p id="status"><b>Where it stands.</b> Neonic is a preview. Chat in the workspace is answered by a live model. The rest is working but made to try, not to rely on yet: Genie’s test calls are spoken by your browser with no phone line, Integrations only mark a service as connected in your browser, DataDot and Buson Dev use sample data, Autonomy follows fixed rules with no AI behind it, Group chat, Compare and image generation show written examples, attached files are never opened or sent, and Think and Search don’t change answers yet. The interface is in English, and the Indian-language lines in Genie are waiting for review by native speakers. No payments are set up.</p>
 
         <p className="about-lets">Let’s begin</p>
         <ul className="about-links">

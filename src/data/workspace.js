@@ -1,4 +1,5 @@
 /* Copy and sample data for the signed-in workspace (app.html). */
+import { agentTools } from './agentTools.js';
 import { demos, showcase } from './content.js';
 import { autonomyAgents } from './agents.js';
 
@@ -31,6 +32,8 @@ export const library = [
  * Only `real` steps do anything in this preview; the rest need services that aren't connected.
  */
 export const workflowSteps = {
+  /* Tools that work on the task and what earlier steps found. */
+  ...Object.fromEntries(Object.entries(agentTools).map(([id, tool]) => [id, { label: tool.label, icon: tool.icon, real: true, sends: tool.kind === 'ai', tool: id }])),
   /* The agents' own jobs. */
   ...Object.fromEntries(autonomyAgents.map((agent) => [agent.id, { label: agent.step, icon: agent.icon, real: true, agent: agent.id }])),
   record: { label: 'Save the result', icon: 'doc', real: true, result: 'Saved in past runs' },
@@ -51,7 +54,9 @@ export const autonomyLevels = [
 export const workflowTemplates = [
   { label: 'Booking follow-up', icon: 'clock', note: 'After a booking call: note it, schedule it, confirm it', name: 'Booking follow-up', trigger: 'call', steps: ['notes', 'calendar', 'email', 'team'] },
   { label: 'Hand over to the team', icon: 'users', note: 'Passes what the caller asked to your team', name: 'Hand over to the team', trigger: 'call', steps: ['notes', 'team'] },
-  { label: 'Order update', icon: 'layers', note: 'Record an order change and tell the customer', name: 'Order update', trigger: 'manual', steps: ['sheet', 'sms'] }
+  { label: 'Order update', icon: 'layers', note: 'Record an order change and tell the customer', name: 'Order update', trigger: 'manual', steps: ['sheet', 'sms'] },
+  { label: 'Reply to a customer', icon: 'pen', note: 'Checks urgency, then drafts and reviews an answer', name: 'Reply to a customer', trigger: 'manual', framework: 'review', steps: ['urgent', 'reply', 'record'] },
+  { label: 'Meeting follow-up', icon: 'tasks', note: 'To-dos, dates and a summary from your notes', name: 'Meeting follow-up', trigger: 'manual', framework: 'plan', steps: ['todos', 'contacts', 'summarise', 'team'] }
 ];
 
 /* Starting points for a voice agent. The answers are examples for the business to replace. */
@@ -171,6 +176,7 @@ export const sections = [
   {
     id: 'create', label: 'Create',
     items: [
+      { label: 'Design studio', icon: 'image', view: 'studio' },
       { label: 'Generate images', icon: 'generate', prompt: 'Generate an image of ' },
       { label: 'Upload images', icon: 'image', action: 'images' },
       { label: 'Write a draft', icon: 'pen', prompt: example('write') },

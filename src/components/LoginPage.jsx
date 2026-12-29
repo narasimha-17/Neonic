@@ -46,8 +46,9 @@ function Field({ id, label, error, children, ...input }) {
   );
 }
 
-export default function LoginPage() {
-  const [mode, setMode] = useState(modeFromHash);
+/* The sign-in page, or with `popup` just its card, shown over another page. */
+export default function LoginPage({ popup = false, initialMode, onClose }) {
+  const [mode, setMode] = useState(initialMode || modeFromHash);
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState('');
@@ -56,6 +57,7 @@ export default function LoginPage() {
   const signingUp = mode === 'signup';
 
   useEffect(() => {
+    if (popup) return undefined; /* the address belongs to the page underneath */
     const onHash = () => { setMode(modeFromHash()); setErrors({}); setResult(''); };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -67,7 +69,7 @@ export default function LoginPage() {
     setMode(next);
     setErrors({});
     setResult('');
-    window.history.replaceState(null, '', `#${next}`);
+    if (!popup) window.history.replaceState(null, '', `#${next}`);
   };
 
   const bind = (key) => ({
@@ -104,17 +106,11 @@ export default function LoginPage() {
 
   const social = (provider) => setResult(`${provider} sign-in isn’t connected.`);
 
-  return (
-    <div className="auth">
-      <Aurora />
-      <header className="auth-top">
-        <Brand href="index.html" />
-        <ThemeToggle />
-      </header>
-
-      <main className="auth-main">
+  const card = (
         <div className="auth-card">
-          <a className="auth-close" href="index.html" aria-label="Close and return to Neonic"><Icon name="close" /></a>
+          {popup
+            ? <button type="button" className="auth-close" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+            : <a className="auth-close" href="index.html" aria-label="Close and return to Neonic"><Icon name="close" /></a>}
 
           <div className={`segmented ${mode}`} role="group" aria-label="Sign up or sign in">
             <span className="segmented-thumb" aria-hidden="true" />
@@ -123,6 +119,7 @@ export default function LoginPage() {
           </div>
 
           <h1>{signingUp ? 'Create an account' : 'Welcome back'}</h1>
+          {popup && !result && <p className="auth-sub">{signingUp ? 'A few details and you’re in.' : 'Enter your email to carry on.'}</p>}
 
           {result ? (
             <div className="auth-result" ref={resultRef} tabIndex="-1" role="status">
@@ -172,6 +169,20 @@ export default function LoginPage() {
             By continuing, you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.
           </p>
         </div>
+  );
+
+  if (popup) return card;
+
+  return (
+    <div className="auth">
+      <Aurora />
+      <header className="auth-top">
+        <Brand href="index.html" />
+        <ThemeToggle />
+      </header>
+
+      <main className="auth-main">
+        {card}
         <p className="auth-note">Preview only · accounts aren’t connected yet</p>
       </main>
     </div>

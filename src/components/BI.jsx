@@ -11,7 +11,7 @@ import Studio from './BIStudio.jsx';
 import useSettings, { names } from '../hooks/useSettings.js';
 import { channels, cohorts, countries, csvOf, payments, periods, seriesFor, split } from '../data/bi.js';
 import { RAW_COLUMNS, STEP_TYPES, chartData, defaultConfig, defaultSteps, rawOrders, runPipeline } from '../data/biTable.js';
-import logo from '../assets/apps/neonic-bi-mark.webp';
+import logo from '../assets/apps/datadot.svg';
 import '../bi.css';
 import '../bi-tools.css';
 
@@ -202,8 +202,8 @@ export default function BI() {
   return (
     <div className="bi" id="bi-top">
       <header className="bi-top">
-        <nav className="bi-bar bi-nav" aria-label="Neonic BI">
-          <a className="bi-brand" href="app.html" title="Back to the Neonic workspace"><img src={logo} alt="" width="32" height="32" /><b>Neonic BI</b></a>
+        <nav className="bi-bar bi-nav" aria-label="DataDot">
+          <a className="bi-brand" href="app.html" title="Back to the Neonic workspace"><img src={logo} alt="" width="32" height="32" /><b>DataDot</b></a>
           <ul>
             {VIEWS.map(([id, label]) => (
               <li key={id}><a href={id === 'dashboard' ? '#' : `#${id}`} aria-current={view === id ? 'page' : undefined} onClick={(event) => { event.preventDefault(); goView(id); }}>{label}</a></li>
@@ -266,7 +266,7 @@ export default function BI() {
                     <div className="bi-segment" role="group" aria-label="Period">
                       {periods.map((item) => <button key={item.id} type="button" aria-pressed={period === item.id} onClick={() => setPeriod(item.id)}>{item.label}</button>)}
                     </div>
-                    <button type="button" className="bi-icon" aria-label="Download these numbers as a CSV file" title="Download CSV" onClick={() => download(`neonic-bi-orders-${period}.csv`, csvOf(series))}><Icon name="download" /></button>
+                    <button type="button" className="bi-icon" aria-label="Download these numbers as a CSV file" title="Download CSV" onClick={() => download(`datadot-orders-${period}.csv`, csvOf(series))}><Icon name="download" /></button>
                   </div>
                   <LineChart key={period} series={series} />
                 </div>

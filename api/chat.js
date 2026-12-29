@@ -1,21 +1,15 @@
 /*
  * The workspace chat. The browser sends only the user's message (and which model/mode it is in); this function adds the
- * API key, calls Neonic's OpenAI-style chat endpoint and returns { success, response }. The key never reaches the browser.
+ * instructions for that mode (_prompts.js) and the API key, calls Neonic's OpenAI-style chat endpoint and returns { success, response }. The key never reaches the browser.
  *
  * Environment (server only):
  *   AGNOCODE_API_KEY  the Neonic API key (required)
  *   Neonic_API_URL    optional, defaults to https://api.agentosys.in/v1/chat/completions
  *   NEONIC_MODEL      optional, the "model" sent to the API, defaults to "neonic"
  */
-const API_URL = "https://api.agentosys.in/v1/chat/completions";
+import { promptFor } from "./_prompts.js";
 
-/* What Buson Dev's editor needs: the whole page in one code block, which it puts in the file. Set here, not by the browser. */
-const DEV_PROMPT =
-  "You are Quark, the coding assistant inside Buson Dev, a small browser code editor with a live preview. " +
-  "When the user asks for a page or an app, reply with one short sentence, then the complete result as ONE self-contained HTML file " +
-  "(inline <style> and <script>, no build step, no external images; Google Fonts are fine) in a single ```html code block. " +
-  "Make it polished, responsive and accessible, and keep it compact: under about 300 lines. Write nothing after the code block. " +
-  "If the question needs no code, answer briefly in plain text.";
+const API_URL = "https://api.agentosys.in/v1/chat/completions";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -35,7 +29,7 @@ export default async function handler(req, res) {
   }
 
   const messages = [
-    ...(mode === "dev" ? [{ role: "system", content: DEV_PROMPT }] : []),
+    { role: "system", content: promptFor(mode) },
     { role: "user", content: message }
   ];
 

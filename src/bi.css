@@ -1,4 +1,4 @@
-/* Neonic BI: the dashboard page. Colours are set once on .bi and swapped for dark mode. */
+/* DataDot: the dashboard page. Colours are set once on .bi and swapped for dark mode. */
 .bi { --bi-bg: #eceff4; --bi-card: #fff; --bi-ink: #101a33; --bi-muted: #6b7488; --bi-line: #e7eaf1; --bi-orange: #f26a1b; --bi-navy: #14213f; --bi-slate: #a3adc2; --bi-green: #12935f; --bi-red: #d93a3f; --bi-on-ink: #fff; --bi-soft: #f4f6fa;
   min-height: 100vh; padding: 14px; background: var(--bi-bg); color: var(--bi-ink); font-size: 14px; }
 [data-theme='dark'] .bi { --bi-bg: #090b13; --bi-card: #141829; --bi-ink: #eef1fb; --bi-muted: #98a2bb; --bi-line: #232944; --bi-navy: #6f86e0; --bi-slate: #5c6685; --bi-green: #3ecf91; --bi-red: #ff6b70; --bi-on-ink: #101a33; --bi-soft: #1b2036; }
@@ -16,7 +16,7 @@
 .bi-bar { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px; border-radius: 999px; background: var(--bi-card); }
 .bi-nav { gap: 28px; padding-left: 18px; }
 .bi-brand { display: flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; }
-.bi-brand img { border-radius: 8px; }
+.bi-brand img { border-radius: 50%; }
 .bi-brand b { font-size: 17px; letter-spacing: -.01em; }
 .bi-nav ul { display: flex; gap: 2px; }
 .bi-nav li a { display: block; padding: 8px 14px; border-radius: 999px; color: var(--bi-muted); text-decoration: none; font-weight: 500; }
@@ -184,3 +184,6 @@
   .bi-segment button { padding: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .bi * { scroll-behavior: auto !important; } }
+
+/* The name beside the dot mark, in one even weight. */
+.bi-brand b { font-weight: 600; letter-spacing: -.02em; }

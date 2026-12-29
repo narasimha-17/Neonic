@@ -1,4 +1,4 @@
-/* Neonic BI tools: pipeline, ask data, chart studio, charts, big-screen view. Chart colours are the validated categorical set. */
+/* DataDot tools: pipeline, ask data, chart studio, charts, big-screen view. Chart colours are the validated categorical set. */
 .bi { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s-other: #9aa3b2; }
 [data-theme='dark'] .bi { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s-other: #6b7590; }
 

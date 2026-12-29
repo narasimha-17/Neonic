@@ -41,14 +41,30 @@ export async function askText(message, model = '', mode = '') {
   return '';
 }
 
+/*
+ * Which instructions the server should use (api/_prompts.js). What is asked for wins over where it was asked:
+ * a picture request gets the picture instructions from any section.
+ */
+const VIDEO = /\b(video|reel|storyboard|shot list|youtube short)\b/i;
+const PICTURE = /^\s*(?:please\s+)?(?:generate|create|make|draw|design|paint|sketch)\b[^.?!\n]{0,60}?\b(?:image|picture|photo|logo|illustration|poster|wallpaper|artwork)s?\b/i;
+const AGENT = /\b(agent|automation|workflow|chatbot)\b/i;
+const SECTION_MODES = { build: 'code', learn: 'education', create: 'writing', voice: 'agent', autonomy: 'agent' };
+
+export function modeFor(question, section = '') {
+  if (PICTURE.test(question)) return 'image';
+  if (VIDEO.test(question)) return 'video';
+  if (AGENT.test(question)) return 'agent';
+  return SECTION_MODES[section] || 'chat';
+}
+
 /* The model's reply as blocks, or null where there is no /api/chat to ask. */
-async function askNeonic(message, model) {
-  const text = await askText(message, model);
+async function askNeonic(message, model, mode) {
+  const text = await askText(message, model, mode);
   return text === null ? null : text ? toBlocks(text) : FAILED;
 }
 
-export async function answer(question, file, modes = [], model = '') {
-  const live = await askNeonic(question, model);
+export async function answer(question, file, modes = [], model = '', section = '') {
+  const live = await askNeonic(question, model, modeFor(question, section));
   if (!live) {
     const scripted = replyFor(question, file, modes);
     return exampleFor(question) ? [...scripted, note('This is a scripted example: no AI model is connected here.')] : scripted;

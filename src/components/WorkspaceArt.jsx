@@ -1,85 +1,11 @@
 import { useId } from 'react';
 
-/* Original artwork for the four workspace cards, drawn in the logo colours. Decorative only. */
-
-export function UploadArt() {
-  return (
-    <div className="wa wa-upload" aria-hidden="true">
-      <span className="wa-drop" />
-      <span className="wa-photo">
-        <svg viewBox="0 0 64 56" preserveAspectRatio="xMidYMid slice">
-          <rect width="64" height="56" fill="#8fb4ff" />
-          <circle cx="45" cy="17" r="8" fill="#ffbe3d" />
-          <path d="M0 38 Q16 20 34 35 T64 30 V56 H0Z" fill="#ff7a5c" />
-          <path d="M0 46 Q22 34 42 46 T64 44 V56 H0Z" fill="#a788d2" />
-        </svg>
-        <b>sunrise.png</b>
-      </span>
-      <svg className="wa-cursor" viewBox="0 0 24 24">
-        <path d="m5 3 14 7-6 1.6L10.5 18 5 3Z" />
-      </svg>
-    </div>
-  );
-}
-
-export function GenerateArt() {
-  return (
-    <div className="wa wa-generate" aria-hidden="true">
-      <span className="wa-tile">
-        <svg viewBox="0 0 60 64" preserveAspectRatio="xMidYMid slice">
-          <rect width="60" height="64" fill="#fff1ea" />
-          <path d="M-4 64 C10 18 24 52 36 24 S58 14 66 4 V64Z" fill="#ff9fd0" />
-          <path d="M-4 64 C16 34 30 62 44 40 S58 36 66 28 V64Z" fill="#a788d2" />
-        </svg>
-      </span>
-      <span className="wa-tile">
-        <svg viewBox="0 0 60 64" preserveAspectRatio="xMidYMid slice">
-          <rect width="60" height="64" fill="#cfe0ff" />
-          <circle cx="30" cy="27" r="14" fill="#fda341" />
-          <circle cx="35" cy="22" r="6" fill="#ffd9a0" />
-          <path d="M0 45 Q15 36 30 45 T60 45 V64 H0Z" fill="#1c66d2" />
-          <path d="M0 53 Q15 46 30 53 T60 53 V64 H0Z" fill="#106294" />
-        </svg>
-      </span>
-      <span className="wa-tile">
-        <svg viewBox="0 0 60 64" preserveAspectRatio="xMidYMid slice">
-          <rect width="60" height="64" fill="#0a1a4a" />
-          <path d="M0 64 24 22 42 64Z" fill="#14804f" />
-          <path d="M18 64 42 30 60 64Z" fill="#2aa77a" />
-          <circle cx="45" cy="15" r="6" fill="#ff9fd0" />
-        </svg>
-      </span>
-    </div>
-  );
-}
+/* The section logos of the workspace sidebar. */
 
 const FILES = [['CSV', '#14804f', '#4cc59a'], ['PDF', '#e2321c', '#ff8a74'], ['DOC', '#1c66d2', '#7fa8f5']];
 
-export function FilesArt() {
-  return (
-    <div className="wa wa-files" aria-hidden="true">
-      <span className="wa-folder" />
-      {FILES.map(([label, colour, fold]) => (
-        <svg key={label} className="wa-file" viewBox="0 0 60 74">
-          <path d="M7 0H40L60 20V67a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7Z" fill={colour} />
-          <path d="M40 0 60 20H45a5 5 0 0 1-5-5Z" fill={fold} />
-          <text x="30" y="52" textAnchor="middle">{label}</text>
-        </svg>
-      ))}
-    </div>
-  );
-}
-
 /* A fixed waveform: tall in the middle of each half, like speech. */
 const BARS = Array.from({ length: 33 }, (_, i) => 14 + Math.round(Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21)) * 70));
-
-export function VoiceArt({ recording }) {
-  return (
-    <div className={`wa wa-voice${recording ? ' recording' : ''}`} aria-hidden="true">
-      {BARS.map((height, i) => <i key={i} style={{ height: `${height}%`, animationDelay: `${(i % 9) * -0.11}s` }} />)}
-    </div>
-  );
-}
 
 /* Logos for the sidebar sections. Chat: a speech bubble with a face. */
 function ChatLogo() {

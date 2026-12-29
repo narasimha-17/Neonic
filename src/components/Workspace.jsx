@@ -5,7 +5,7 @@ import useSaved from '../hooks/useSaved.js';
 import useSettings, { names } from '../hooks/useSettings.js';
 import { answer } from '../lib/chat.js';
 import { titleFor, UNTITLED } from '../lib/title.js';
-import { library, models, sections } from '../data/workspace.js';
+import { agentTemplates, library, models, sections } from '../data/workspace.js';
 import { autonomyAgents } from '../data/agents.js';
 import Brand, { Mark } from './Brand.jsx';
 import Icon from './Icon.jsx';
@@ -14,11 +14,18 @@ import AppsMenu from './AppsMenu.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
 import Settings from './Settings.jsx';
 import WorkPanel from './WorkPanels.jsx';
+import HomeShowcase from './HomeShowcase.jsx';
+import { HOME_CARDS } from '../data/homeCards.js';
+import PlanBar from './PlanBar.jsx';
 import TipCard, { useTips } from './TipCard.jsx';
 import Tour from './Tour.jsx';
 import { Message } from './Messages.jsx';
 import { ChatContext } from './ChatContext.js';
-import { FilesArt, GenerateArt, ImageLogo, SECTION_LOGOS, UploadArt, VoiceArt } from './WorkspaceArt.jsx';
+import { ImageLogo, SECTION_LOGOS } from './WorkspaceArt.jsx';
+import goldenhour from '../assets/photos/goldenhour.webp';
+import canyon from '../assets/photos/canyon.webp';
+import desk from '../assets/photos/desk.webp';
+import singer from '../assets/photos/singer.webp';
 import '../workspace.css';
 
 const MAX_FILES = 5;
@@ -259,6 +266,22 @@ export default function Workspace() {
     setTimeout(() => inputRef.current?.focus(), 0);
   }, []);
 
+  const [brief, setBrief] = useState(''); /* a picture description on its way to the studio */
+
+  /* A banner or quickstart on the home page. */
+  const openShowcase = (item) => {
+    if (item.tour) { startTour(); return; }
+    if (item.prompt) { fill(item.prompt); return; }
+    if (item.template) { createAgent(agentTemplates.find((template) => template.label === item.template)); return; }
+    setBrief(item.brief || '');
+    const home = { voice: 'voice', studio: 'create', workflows: 'autonomy', group: 'chat', brainstorm: 'chat', compare: 'work' }[item.view];
+    const next = sections.find((entry) => entry.id === home);
+    if (next) setSection(next);
+    setAgentId(null);
+    setFlowId(null);
+    setView(item.view);
+  };
+
   const fill = (prompt) => {
     /* The message box may be hidden behind a Work page: show it before focusing it. */
     flushSync(() => {
@@ -274,7 +297,7 @@ export default function Workspace() {
     const names = attachments.files.map((file) => file.name).join(', ') || undefined;
     const question = prompt || 'Here is a file.';
     if (!chatting && !temporary) setCurrent(Date.now());
-    send(question, answer(question, names, modes, model.id), names, { modes });
+    send(question, answer(question, names, modes, model.id, section.id), names, { modes });
     setText('');
     setBefore(null);
     attachments.clear();
@@ -284,7 +307,7 @@ export default function Workspace() {
   const editMessage = (id, next) => {
     const old = messages.find((message) => message.id === id);
     if (!old) return;
-    send(next, answer(next, old.file, old.modes ?? [], model.id), old.file, { modes: old.modes, from: id });
+    send(next, answer(next, old.file, old.modes ?? [], model.id, section.id), old.file, { modes: old.modes, from: id });
   };
 
   const submit = (event) => {
@@ -488,7 +511,7 @@ export default function Workspace() {
       setSection(item);
       /* Genie and Autonomy are pages: choosing one opens it, choosing another section leaves it. */
       if (item.view) { setView(item.view); setAgentId(null); setFlowId(null); }
-      else if (['voice', 'workflows'].includes(view)) setView(null);
+      else if (['voice', 'workflows', 'studio'].includes(view)) setView(null);
     };
     return (
       <button key={item.id} type="button" aria-pressed={section.id === item.id} aria-label={item.label} title={item.label} onClick={open}>
@@ -622,6 +645,8 @@ export default function Workspace() {
       <main className={`ws-main${dragging ? ' ws-dragging' : ''}`} {...drag}>
         <div className="ws-dots" aria-hidden="true" />
 
+        <PlanBar onPlans={() => openSettings('billing')} onView={(name) => openShowcase({ view: name })} />
+
         <header className={`ws-top${view === 'group' ? ' ws-top-bare' : ''}`}>
           <button type="button" className="icon-btn ws-open" aria-label="Show sidebar" onClick={() => { setCollapsed(false); setDrawer(true); }}>
             <Icon name="panelOpen" />
@@ -668,6 +693,14 @@ export default function Workspace() {
             setIdeas={setIdeas}
             agents={saved.agents.filter(inWorkspace(workspaceId))}
             setAgents={setAgents}
+            savedVoices={saved.savedVoices}
+            setSavedVoices={saved.setSavedVoices}
+            myVoices={saved.myVoices}
+            setMyVoices={saved.setMyVoices}
+            shots={saved.shots}
+            setShots={saved.setShots}
+            brief={brief}
+            onBrief={setBrief}
             workflows={saved.workflows.filter(inWorkspace(workspaceId))}
             setWorkflows={setWorkflows}
             connections={saved.connections}
@@ -823,30 +856,41 @@ export default function Workspace() {
             <div className="ws-shelf">
               <div className="ws-column">
                 <div className="ws-cards">
-                  <div className="ws-card">
-                    <UploadArt />
-                    <button type="button" onClick={() => imageRef.current.click()}>Upload images</button>
-                    <p>Add pictures to your message, or drop them here</p>
-                  </div>
-                  <div className="ws-card">
-                    <GenerateArt />
-                    <button type="button" onClick={() => fill('Generate an image of ')}>Generate images</button>
-                    <p>Describe an idea and turn it into a picture</p>
-                  </div>
-                  <div className="ws-card">
-                    <FilesArt />
-                    <button type="button" onClick={() => fileRef.current.click()}>Upload files</button>
-                    <p>Work with spreadsheets, PDFs and documents</p>
-                  </div>
-                  <div className="ws-card">
-                    <VoiceArt recording={recorder.recording} />
-                    <span className="ws-mic" aria-hidden="true"><Icon name={recorder.recording ? 'stop' : 'mic'} /></span>
-                    <button type="button" onClick={recorder.toggle}>
-                      {recorder.recording ? `Stop recording ${clock(recorder.seconds)}` : 'Voice Memo'}
-                    </button>
-                    <p>Record a memo, or <button type="button" className="ws-inline" onClick={() => audioRef.current.click()}>upload audio</button></p>
-                  </div>
+                  {HOME_CARDS[section.id] ? HOME_CARDS[section.id].map((card) => (
+                    <div key={card.title} className="ws-card">
+                      <img className="ws-photo" src={card.photo} alt="" />
+                      <button type="button" onClick={() => (card.href ? window.location.assign(card.href) : runFeature(card))}>{card.title}</button>
+                      <p>{card.text}</p>
+                    </div>
+                  )) : (
+                    <>
+                    <div className="ws-card">
+                      <img className="ws-photo" src={goldenhour} alt="" />
+                      <button type="button" onClick={() => imageRef.current.click()}>Upload images</button>
+                      <p>Add pictures to your message, or drop them here</p>
+                    </div>
+                    <div className="ws-card">
+                      <img className="ws-photo" src={canyon} alt="" />
+                      <button type="button" onClick={() => fill('Generate an image of ')}>Generate images</button>
+                      <p>Describe an idea and turn it into a picture</p>
+                    </div>
+                    <div className="ws-card">
+                      <img className="ws-photo" src={desk} alt="" />
+                      <button type="button" onClick={() => fileRef.current.click()}>Upload files</button>
+                      <p>Work with spreadsheets, PDFs and documents</p>
+                    </div>
+                    <div className="ws-card">
+                      <img className="ws-photo" src={singer} alt="" />
+                      <span className={`ws-mic${recorder.recording ? ' on' : ''}`} aria-hidden="true"><Icon name={recorder.recording ? 'stop' : 'mic'} /></span>
+                      <button type="button" onClick={recorder.toggle}>
+                        {recorder.recording ? `Stop recording ${clock(recorder.seconds)}` : 'Voice Memo'}
+                      </button>
+                      <p>Record a memo, or <button type="button" className="ws-inline" onClick={() => audioRef.current.click()}>upload audio</button></p>
+                    </div>
+                    </>
+                  )}
                 </div>
+                <HomeShowcase onOpen={openShowcase} />
               </div>
             </div>
           )}

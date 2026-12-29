@@ -3,7 +3,7 @@ import { DEMO_VERSION, demoChat } from '../data/demoChat.js';
 import { saveWithPictures } from '../lib/pictures.js';
 
 const KEY = 'neonic-workspace';
-const EMPTY = { projects: [], chats: [], context: '', groups: [], ideas: [], topic: '', workspaces: [], workspaceId: null, agents: [], workflows: [], connections: [], demoVersion: 0 };
+const EMPTY = { projects: [], chats: [], context: '', groups: [], ideas: [], topic: '', workspaces: [], workspaceId: null, agents: [], workflows: [], connections: [], savedVoices: [], myVoices: [], shots: [], demoVersion: 0 };
 
 /*
  * The demo chat is added once; deleting it is final. A newer version of it arrives once too, in
@@ -43,6 +43,9 @@ export default function useSaved() {
     setAgents: change('agents'),
     setWorkflows: change('workflows'),
     setConnections: change('connections'),
+    setSavedVoices: change('savedVoices'),
+    setMyVoices: change('myVoices'),
+    setShots: change('shots'),
     setWorkspaceId: change('workspaceId')
   };
 }

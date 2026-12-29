@@ -1,0 +1,38 @@
+/* The Products mega menu. */
+.pm-trigger { display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; }
+.pm-trigger:hover, .pm-trigger[aria-expanded='true'], .pm-trigger[aria-current] { background: var(--surface-2); color: var(--text); }
+.pm-trigger .icon { width: 13px; height: 13px; transition: rotate .2s; }
+.pm-trigger[aria-expanded='true'] .icon { rotate: 180deg; }
+.pm-panel { position: absolute; z-index: 70; top: 100%; left: 0; right: 0; border-block: 1px solid var(--line); background: var(--panel); box-shadow: 0 34px 60px -40px var(--shadow); text-align: left; animation: pm-in .28s var(--ease) both; }
+@keyframes pm-in { from { opacity: 0; translate: 0 -10px; } }
+.pm-inner { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 30px; width: min(1180px, 100% - 48px); margin-inline: auto; padding: 24px 0; }
+.pm-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-right: 26px; border-right: 1px solid var(--line); }
+.pm-intro img { width: 100%; height: 96px; border-radius: 12px; object-fit: cover; }
+.pm-intro b { font-size: 15px; }
+.pm-intro p { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.pm-intro a { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; font-size: 13px; font-weight: 600; color: var(--accent); }
+.pm-intro .icon { width: 14px; height: 14px; }
+.pm-inner ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; list-style: none; }
+.pm-inner ul li { animation: pm-in .4s var(--ease) calc(.05s + var(--i) * .06s) both; }
+.pm-inner ul a { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; height: 100%; padding: 16px; border-radius: 16px; color: var(--text); white-space: normal; transition: background-color .2s; }
+.pm-inner ul a:hover { background: var(--surface); }
+.pm-logo { display: grid; place-items: center; width: 38px; height: 38px; overflow: hidden; border-radius: 50%; background: #fff; color: #14141f; box-shadow: 0 0 0 1px var(--line-2); }
+.pm-logo img { width: 88%; height: 88%; object-fit: cover; border-radius: 50%; }
+.pm-logo .icon { width: 15px; height: 15px; fill: currentColor; }
+.pm-inner b { font-size: 14.5px; }
+.pm-inner em { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: 10.5px; font-style: normal; font-weight: 600; color: var(--faint); }
+.pm-text { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.pm-points { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; padding-top: 9px; align-self: stretch; border-top: 1px solid var(--line); }
+.pm-points small { font-size: 12px; color: var(--faint); }
+
+/* Phones and tablets: the panel is a plain list inside the menu. */
+@media (max-width: 900px) {
+  .nav-menu .pm-panel { position: static; border: 1px solid var(--line-2); border-radius: 16px; box-shadow: none; }
+  .pm-inner { grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; padding: 8px; }
+  .pm-intro { order: 2; padding: 8px 12px; border: 0; }
+  .pm-intro img, .pm-intro b, .pm-intro p, .pm-points { display: none; }
+  .pm-inner ul { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .pm-inner ul a { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; padding: 8px; }
+  .pm-logo { grid-row: span 2; }
+}
+@media (prefers-reduced-motion: reduce) { .pm-panel, .pm-inner ul li { animation: none; } .pm-trigger .icon { transition: none; } }

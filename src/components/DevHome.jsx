@@ -5,6 +5,7 @@ import { TEMPLATES, templateOf } from '../data/devTemplates.js';
 import { MAX_PROJECTS, timeAgo } from '../lib/devProjects.js';
 import logo from '../assets/apps/buson-dev.webp';
 import '../devhome.css';
+import { LookSwitch, useLook } from './DevLook.jsx';
 
 /*
  * The page you land on in Buson Dev: start a new project from a template, or open one you made before.
@@ -114,6 +115,7 @@ function ProjectCard({ project, onOpen, onRename, onDuplicate, onDelete, full })
 }
 
 export default function DevHome({ projects, onCreate, onOpen, onRename, onDuplicate, onDelete }) {
+  const look = useLook();
   const [tab, setTab] = useState(projects.length ? 'mine' : 'new');
   const [find, setFind] = useState('');
 
@@ -124,11 +126,12 @@ export default function DevHome({ projects, onCreate, onOpen, onRename, onDuplic
   const full = projects.length >= MAX_PROJECTS;
 
   return (
-    <div className="dv dh">
+    <div className="dv dh" data-look={look}>
       <header className="dv-top">
         <a className="dv-brand" href="app.html" title="Back to the Neonic workspace"><img src={logo} alt="" width="26" height="26" /></a>
         <p className="dv-crumb"><a href="app.html">Neonic</a><span>/</span><b>Buson Dev</b></p>
         <span className="dv-grow" />
+        <LookSwitch />
         <a className="dv-pill" href="app.html">Back to workspace</a>
       </header>
 

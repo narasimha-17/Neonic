@@ -4,6 +4,15 @@ import PageHeader from './PageHeader.jsx';
 import { mark } from './Brand.jsx';
 import { useCases } from '../data/content.js';
 import '../usecases.css';
+import book from '../assets/photos/book.webp';
+import workspace from '../assets/photos/workspace.webp';
+import notebook from '../assets/photos/notebook.webp';
+import terrarium from '../assets/photos/terrarium.webp';
+import bar from '../assets/photos/bar.webp';
+import cafe from '../assets/photos/cafe.webp';
+
+/* One photo per use case, in the order of `useCases`. Credits are in assets/photos/SOURCES.md. */
+const PHOTOS = [book, workspace, notebook, terrarium, bar, cafe];
 
 /*
  * The floating bubbles behind the headline: the questions people ask (clear glass) and Neonic's answers (gradient).
@@ -53,82 +62,13 @@ function Pills({ sharp }) {
 }
 
 /* usecases.html: what Neonic is used for, shown as a scene and then as six cards. */
-/* The little interface at the top of each card. Illustrative only; the words come from the use case itself. */
+/* The picture at the top of each card, with the question somebody might ask laid over it. */
 function Visual({ item, index }) {
-  const ask = <p className="v-ask">{item.quote}</p>;
-  const w = item.widget;
-  if (index === 0) {
-    return (
-      <div className="uc-visual is-dark">
-        <div className="v-bar"><i className="v-dot" />{w.title}<span className="v-meta">Practice</span></div>
-        {ask}
-        <div className="v-steps">
-          {['Intuition', 'Example', 'Practice'].map((step, k) => (
-            <span key={step} className={`v-step${k < 2 ? ' done' : ''}`}>{k < 2 && <Icon name="check" />}{step}</span>
-          ))}
-        </div>
-      </div>
-    );
-  }
-  if (index === 1) {
-    return (
-      <div className="uc-visual is-light">
-        {ask}
-        <div className="u-list">
-          <b className="u-list-title">{w.title}</b>
-          {w.items.map(([icon, label]) => (
-            <span key={label} className={`v-row ${icon === 'check' ? 'ok' : 'bad'}`}><i><Icon name={icon} /></i>{label}</span>
-          ))}
-        </div>
-        <div className="v-chips"><span>Read the error</span><span>Narrow causes</span><span className="on">Test a fix</span></div>
-      </div>
-    );
-  }
-  if (index === 2) {
-    return (
-      <div className="uc-visual is-dark">
-        {ask}
-        <div className="v-doc">
-          <div className="v-doc-head"><Icon name="doc" />{w.title}</div>
-          {w.note.split(' · ').map((part, k) => (
-            <div key={part} className="v-doc-row"><b>{part}</b><i style={{ width: `${72 - k * 16}%` }} /></div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-  if (index === 3) {
-    return (
-      <div className="uc-visual is-light is-pills">
-        <div className="u-pills" aria-hidden="true">
-          <span className="blank" /><span>Core questions</span><span>Key terms</span><span className="blank" />
-        </div>
-        <div className="u-pills shift" aria-hidden="true">
-          <span className="blank" /><span>Sources</span><span className="on">Read next</span><span className="blank" />
-        </div>
-        {ask}
-      </div>
-    );
-  }
-  if (index === 4) {
-    return (
-      <div className="uc-visual is-light">
-        {ask}
-        <div className="v-chips big"><span>Direction 1</span><span className="on">Direction 2</span><span>Direction 3</span></div>
-        <div className="v-flow"><span>Pick one</span><Icon name="arrow" /><span className="on">Outline</span></div>
-      </div>
-    );
-  }
   return (
-    <div className="uc-visual is-dark">
-      {ask}
-      <div className="u-list dark">
-        <b className="u-list-title">{w.title}</b>
-        {w.items.map(([icon, label]) => (
-          <span key={label} className="v-row ok"><i><Icon name={icon} /></i>{label}</span>
-        ))}
-      </div>
-    </div>
+    <figure className="uc-photo">
+      <img src={PHOTOS[index]} alt="" loading="lazy" />
+      <figcaption>{item.quote}</figcaption>
+    </figure>
   );
 }
 

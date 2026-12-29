@@ -1,5 +1,6 @@
 import Brand from './Brand.jsx';
 import Icon from './Icon.jsx';
+import Reveal from './Reveal.jsx';
 import { links, footerColumns } from '../data/content.js';
 
 const SOCIALS = [['x', 'X'], ['linkedin', 'LinkedIn'], ['github', 'GitHub'], ['youtube', 'YouTube']];
@@ -28,10 +29,10 @@ export default function Footer({ onNotice }) {
         ))}
       </div>
 
-      <div className="container poster" aria-hidden="true">
+      <Reveal className="container poster" aria-hidden="true">
         <p>Your intelligence<br />partner for<br />everything</p>
         <span>NEONIC</span>
-      </div>
+      </Reveal>
 
       <div className="container footer-base">
         <p>© {new Date().getFullYear()} Neonic</p>

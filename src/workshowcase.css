@@ -1,0 +1,99 @@
+/* The landing page's four expanding work panels. */
+.wk { display: flex; gap: 0; height: 560px; }
+.wk .icon { flex: none; width: 17px; height: 17px; }
+.wk-panel { display: flex; flex: 0 0 76px; min-width: 0; margin-left: -10px; overflow: hidden; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); transition: flex-grow .5s var(--ease); }
+.wk-panel:first-child { margin-left: 0; }
+.wk-panel.open { flex: 1 1 0; }
+.wk-panel h3 { flex: none; font-size: 15px; font-weight: 500; }
+.wk-panel h3 button { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 18px; width: 74px; height: 100%; padding: 26px 0; border: 0; background: none; color: var(--text); }
+.wk-panel h3 span { writing-mode: vertical-rl; rotate: 180deg; white-space: nowrap; }
+.wk-panel.open h3 { display: none; }
+.wk-panel:not(.open):hover { background: var(--surface); }
+.wk-body { position: relative; display: flex; flex: 1; flex-direction: column; align-items: flex-start; min-width: 0; padding: 34px 38px 0; overflow: hidden; background: radial-gradient(110% 75% at 0 100%, hsl(var(--hue) 80% 58% / .75), transparent 70%), radial-gradient(70% 60% at 100% 100%, hsl(calc(var(--hue) + 40) 85% 65% / .4), transparent 70%); animation: rise .4s var(--ease) both; }
+.wk-body[hidden] { display: none; }
+.wk-text { max-width: 520px; font-size: 1.25rem; line-height: 1.45; color: var(--muted); }
+.wk-status { margin-top: 12px; padding: 3px 11px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); font-size: 12px; color: var(--muted); }
+
+.wk-window { align-self: stretch; flex: 1; min-height: 0; margin: 40px -38px 0 40px; padding: 22px 26px; overflow: hidden; border: 1px solid var(--line-2); border-radius: 20px 0 0 0; background: var(--panel); box-shadow: 0 -18px 50px -30px var(--shadow); font-size: 14px; line-height: 1.55; }
+.wk-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; font-weight: 600; }
+.wk-title small { font-weight: 400; color: var(--faint); }
+.wk-window table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+.wk-window th, .wk-window td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.wk-window th { background: var(--bg-2); font-weight: 550; }
+.wk-window td.up { color: var(--green); }
+.wk-window td.down { color: var(--accent); }
+.wk-split { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 24px; }
+.wk-ask { margin-bottom: 8px; color: var(--muted); }
+.wk-split ol { padding-left: 18px; }
+.wk-split li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.wk-split aside span { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; overflow-wrap: anywhere; }
+
+.wk-apps { display: flex; flex-direction: column; justify-content: flex-end; flex: 1; align-self: stretch; gap: 14px; margin: 0 -38px; padding-bottom: 28px; overflow: hidden; }
+.wk-row { display: flex; gap: 14px; width: max-content; animation: wk-drift 38s linear infinite; }
+.wk-row.back { animation-direction: reverse; }
+.wk-row span { display: inline-flex; flex: none; align-items: center; gap: 12px; height: 62px; padding: 0 20px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: #14141f; font-size: 14px; }
+.wk-row img { width: 30px; height: 30px; object-fit: contain; }
+/* Half the row plus half a gap: exactly one copy of the list. */
+@keyframes wk-drift { to { transform: translateX(calc(-50% - 7px)); } }
+
+.wk-deck { position: relative; display: flex; flex: 1; flex-direction: column; align-self: stretch; min-height: 0; margin: 0 -38px; }
+.wk-prompt { position: relative; z-index: 1; width: min(460px, 100% - 40px); margin: 30px auto 0; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 18px; background: var(--panel); box-shadow: 0 22px 44px -26px var(--shadow); }
+.wk-prompt small { display: flex; align-items: center; gap: 6px; color: var(--sky); font-size: 12px; }
+.wk-prompt p { margin: 8px 40px 0 0; font-size: 15px; line-height: 1.45; }
+.wk-prompt i { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sky); color: #fff; }
+.wk-slides { position: absolute; left: 40px; bottom: -40px; display: flex; }
+.wk-slides > div { display: flex; flex: none; flex-direction: column; gap: 9px; width: 250px; height: 190px; margin-right: -90px; padding: 18px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); box-shadow: -14px 10px 30px -20px var(--shadow); transform: skewY(-14deg); transition: translate .3s var(--ease); }
+.wk-slides > div:first-child { border-color: transparent; background: var(--sky); color: #fff; }
+.wk-slides > div:hover { translate: 0 -18px; }
+.wk-slides b { font-size: 17px; }
+.wk-slides span { font-size: 12px; opacity: .75; }
+.wk-slides em { display: block; height: 7px; border-radius: 4px; background: currentColor; opacity: .13; }
+
+@media (max-width: 860px) {
+  .wk { flex-direction: column; gap: 8px; height: auto; }
+  .wk-panel { display: block; flex: none; margin-left: 0; }
+  .wk-panel.open { flex: none; }
+  .wk-panel.open h3 { display: block; }
+  .wk-panel h3 button { flex-direction: row; gap: 12px; width: 100%; height: auto; padding: 16px 18px; }
+  .wk-panel h3 span { writing-mode: horizontal-tb; rotate: none; }
+  .wk-body { height: 480px; padding: 8px 18px 0; }
+  .wk-text { font-size: 1.02rem; }
+  .wk-window { margin: 22px -18px 0 0; padding: 16px; font-size: 13px; }
+  .wk-window th, .wk-window td { padding: 9px 6px; }
+  .wk-split { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .wk-apps, .wk-deck { margin-inline: -18px; }
+}
+/* Motion. A panel's animations start afresh each time it opens, because a hidden body has none. */
+.wk-body { background-size: 140% 140%; animation: rise .4s var(--ease) both, wk-glow 9s ease-in-out infinite alternate; }
+@keyframes wk-glow { to { background-position: 100% 30%; } }
+.wk-time { position: absolute; z-index: 2; top: 0; left: 0; width: 0; height: 3px; background: hsl(var(--hue) 75% 52%); }
+.wk.playing .wk-time { animation: wk-fill 6s linear forwards; }
+@keyframes wk-fill { to { width: 100%; } }
+@keyframes wk-up { from { opacity: 0; translate: 0 18px; } }
+
+.wk-text, .wk-status { animation: wk-up .5s var(--ease) both; }
+.wk-status { animation-delay: .1s; }
+.wk-window { animation: wk-rise .7s var(--ease) .15s both; }
+@keyframes wk-rise { from { opacity: 0; translate: 40px 60px; } }
+.wk-window tbody tr, .wk-split li, .wk-split aside span { animation: wk-up .45s var(--ease) both; animation-delay: calc(.5s + var(--i) * .18s); }
+.wk-split aside span { animation-delay: calc(1.2s + var(--i) * .25s); }
+.wk-window td.up, .wk-window td.down { animation: wk-pop .5s var(--ease) 1.4s both; }
+@keyframes wk-pop { 50% { scale: 1.2; } }
+
+.wk-row { animation-duration: 30s; }
+.wk-row:nth-child(2) { animation-duration: 36s; }
+.wk-row:nth-child(4) { animation-duration: 42s; }
+.wk-apps .wk-row span { transition: translate .25s var(--ease), box-shadow .25s; }
+.wk-apps .wk-row span:hover { translate: 0 -5px; box-shadow: 0 12px 24px -14px var(--shadow); }
+
+.wk-prompt { animation: wk-up .6s var(--ease) .2s both; }
+.wk-prompt p { animation: wk-type 1.6s steps(48, end) .6s both; }
+@keyframes wk-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.wk-prompt i { animation: wk-pop .5s var(--ease) 2.2s; }
+.wk-slides > div { animation: wk-deal .7s var(--ease) both, wk-float 4s ease-in-out infinite; animation-delay: calc(1.6s + var(--i) * .15s), calc(2.6s + var(--i) * .35s); }
+@keyframes wk-deal { from { opacity: 0; transform: translate(-80px, 90px) skewY(-14deg); } }
+@keyframes wk-float { 50% { margin-bottom: 10px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wk *, .wk-body { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,24 @@
+/* The Free-plan strip above the workspace. */
+.pb { position: relative; display: flex; flex: none; align-items: center; justify-content: center; gap: 22px; min-height: 34px; padding: 4px 110px 4px 38px; transition: border-color .4s; border-radius: 12px; background: linear-gradient(180deg, transparent, color-mix(in srgb, hsl(var(--hue) 80% 55%) 16%, transparent)); border-bottom: 1px solid color-mix(in srgb, hsl(var(--hue) 80% 55%) 35%, transparent); font-size: 13px; text-align: center; }
+.pb p button { padding: 0; border: 0; background: none; color: hsl(var(--hue) 75% 42%); font: inherit; font-weight: 550; text-decoration: underline; text-underline-offset: 3px; }
+.pb-stars { display: flex; align-items: center; gap: 16px; }
+.pb-stars.right { flex-direction: row-reverse; }
+.pb-stars svg { width: 8px; height: 8px; fill: hsl(var(--hue) 80% 55%); opacity: .15; animation: pb-twinkle 2.4s ease-in-out infinite; }
+.pb-stars svg:nth-child(2) { width: 11px; height: 11px; opacity: .3; animation-delay: .3s; }
+.pb-stars svg:nth-child(3) { width: 14px; height: 14px; opacity: .55; animation-delay: .6s; }
+@keyframes pb-twinkle { 50% { scale: .6; rotate: 45deg; } }
+.pb-close { position: absolute; right: 8px; display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--faint); }
+.pb-close:hover { background: var(--surface-2); }
+.pb-close .icon { width: 12px; height: 12px; }
+@media (max-width: 560px) { .pb-stars { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pb-stars svg { animation: none; } }
+.pb em { display: inline-block; margin-right: 6px; padding: 1px 9px; border-radius: 999px; background: hsl(var(--hue) 70% 42%); color: #fff; font-size: 11px; font-style: normal; font-weight: 600; }
+.pb p { animation: pb-in .45s var(--ease) both; }
+@keyframes pb-in { from { opacity: 0; translate: 0 10px; } }
+.pb-dots { position: absolute; right: 38px; display: flex; }
+.pb-dots button { display: grid; place-items: center; width: 13px; height: 24px; padding: 0; border: 0; background: none; }
+.pb-dots button::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--line-2); }
+.pb-dots button[aria-current='true']::after { background: hsl(var(--hue) 75% 45%); }
+[data-theme='dark'] .pb p button { color: hsl(var(--hue) 90% 74%); }
+@media (max-width: 900px) { .pb { padding-inline: 10px 38px; } .pb-dots { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pb p { animation: none; } }

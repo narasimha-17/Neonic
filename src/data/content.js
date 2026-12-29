@@ -95,6 +95,7 @@ export const showcase = [
     heading: 'Answers you can follow',
     text: 'Ask the way you’d ask a knowledgeable friend and get a clear explanation back.',
     points: ['Plain-language explanations', 'Follow-up questions welcome', 'Detail that matches what you need'],
+    paths: [{ title: "Longer path", line: "At sunset, light crosses much more air before it reaches you.", ask: "Why is sunlight’s path longer at sunset?" }, { title: "Blue drops out", line: "Air scatters short wavelengths most, leaving oranges and reds.", ask: "Why does air scatter blue light more?" }, { title: "Dust and smoke", line: "They can make some evenings look especially vivid.", ask: "How does smoke change a sunset?" }],
     prompt: 'Why does the sky turn orange at sunset?',
     reply: [
       { type: 'p', text: 'Near sunset, sunlight travels through **much more atmosphere** to reach you.' },
@@ -107,6 +108,7 @@ export const showcase = [
     heading: 'From blank page to solid draft',
     text: 'Emails, reports, stories and campaigns, drafted in the tone you ask for.',
     points: ['Drafts you can edit', 'Change tone or length on request', 'Feedback on your own writing'],
+    paths: [{ title: "The ask", line: "Two more days to check the details properly, with a new date.", ask: "Write a polite email asking for a two-day extension." }, { title: "The goodwill", line: "Offer to share what is ready today.", ask: "Add a line offering to share my progress so far." }, { title: "The tone", line: "Warmer, more formal or shorter: your call.", ask: "Make my extension request shorter and warmer." }],
     prompt: 'Write a polite email asking for a two-day extension.',
     reply: [
       { type: 'doc', title: 'Draft email', meta: 'Subject: Request for a two-day extension', lines: [
@@ -123,6 +125,7 @@ export const showcase = [
     heading: 'Code with the reasoning attached',
     text: 'Generate, explain and debug code, from a single function to the shape of an app.',
     points: ['Working examples', 'Explanations alongside the code', 'Help reading error messages'],
+    paths: [{ title: "The timer", line: "Each keystroke cancels the last one.", ask: "Explain clearTimeout inside a debounce." }, { title: "The wait", line: "Search runs once, after a 300 ms pause.", ask: "How long should a search debounce wait?" }, { title: "The hookup", line: "Listen for input and call the debounced search.", ask: "Build a JavaScript debounce for my search box." }],
     prompt: 'Build a JavaScript debounce for my search box.',
     reply: [
       { type: 'p', text: 'This waits until typing pauses before running your search:' },
@@ -135,6 +138,7 @@ export const showcase = [
     heading: 'A patient study partner',
     text: 'Build understanding step by step, then practice until it sticks.',
     points: ['Explanations at your level', 'Worked examples', 'Practice questions'],
+    paths: [{ title: "The idea", line: "You earn interest on your interest, not only on what you put in.", ask: "Explain compound interest like I’m new to money." }, { title: "Worked example", line: "100 at 10% becomes 110, then 121, then 133.10.", ask: "Show compound interest year by year." }, { title: "Your turn", line: "200 at 5% for two years: what do you have?", ask: "Quiz me on compound interest." }],
     prompt: 'Explain compound interest like I’m new to money, then quiz me.',
     reply: [
       { type: 'p', text: 'Compound interest means you earn interest **on your interest**, not only on what you first put in.' },
@@ -148,6 +152,7 @@ export const showcase = [
     heading: 'Find what matters in the numbers',
     text: 'Share data or text and ask what stands out, what’s missing and what to check.',
     points: ['Patterns and outliers', 'Clear summaries', 'Questions worth investigating'],
+    paths: [{ title: "The outlier", line: "April is up 48 on March, a 37.5% rise.", ask: "Monthly sign-ups: Jan 120, Feb 135, Mar 128, Apr 176. What stands out?" }, { title: "The baseline", line: "January to March stayed fairly flat.", ask: "How do I judge whether sign-ups are flat?" }, { title: "Check first", line: "A campaign, a season, or a change in how you count.", ask: "What should I check before calling a rise a trend?" }],
     prompt: 'Monthly sign-ups: Jan 120, Feb 135, Mar 128, Apr 176. What stands out?',
     reply: [
       { type: 'bars', label: 'Monthly sign-ups', data: [['Jan', 120], ['Feb', 135], ['Mar', 128], ['Apr', 176]] },
@@ -160,6 +165,7 @@ export const showcase = [
     heading: 'Follow your curiosity',
     text: 'Start with a vague interest and leave with directions worth pursuing.',
     points: ['Starting maps for new topics', 'Connections between ideas', 'Next questions to ask'],
+    paths: [{ title: "Living light", line: "Why so many animals glow, and what they use it for.", ask: "Why do so many deep-sea animals glow?" }, { title: "Hydrothermal vents", line: "Ecosystems powered by chemistry instead of sunlight.", ask: "How do hydrothermal vent ecosystems work?" }, { title: "Life under pressure", line: "How bodies cope with cold, darkness and depth.", ask: "How do animals survive deep-sea pressure?" }],
     prompt: 'I’m curious about deep-sea life. Where do I start?',
     reply: [
       { type: 'p', text: 'Three doors into the deep, each leading somewhere different:' },
@@ -182,6 +188,7 @@ export const notices = {
 };
 
 export const navLinks = [
+  ['products', 'Products', 'products.html'],
   ['use-cases', 'Use Cases', 'usecases.html'],
   ['about', 'About', 'about.html'],
   ['api', 'API & Pricing', 'api.html']

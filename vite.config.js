@@ -48,6 +48,7 @@ export default defineConfig({
         about: resolve(import.meta.dirname, 'about.html'),
         api: resolve(import.meta.dirname, 'api.html'),
         usecases: resolve(import.meta.dirname, 'usecases.html'),
+        products: resolve(import.meta.dirname, 'products.html'),
         privacy: resolve(import.meta.dirname, 'privacy.html'),
         terms: resolve(import.meta.dirname, 'terms.html')
       }

@@ -4,7 +4,9 @@ import { Nothing, Page } from './Page.jsx';
 import { AssistantMessage } from './Messages.jsx';
 import { autonomyLevels, workflowSteps, workflowTemplates } from '../data/workspace.js';
 import { autonomyAgents } from '../data/agents.js';
+import { agentTools, frameworkOf, frameworks } from '../data/agentTools.js';
 import { RUNNERS } from '../lib/agents.js';
+import { runTool } from '../lib/agentTools.js';
 
 /*
  * Autonomy: workflows, each a list of steps worked through without you, asking first as often as you
@@ -20,6 +22,7 @@ const undone = (result) => result.startsWith('Skipped') || result === 'Stopped';
 const asksFirst = (autonomy, step) => autonomy === 'every' || (autonomy === 'send' && step.sends);
 const agentOf = (id) => autonomyAgents.find((agent) => agent.id === id);
 /* The agent jobs among these steps, each once. */
+const usesTools = (steps) => steps.some((id) => workflowSteps[id].tool);
 const agentsIn = (steps) => [...new Set(steps.filter((id) => workflowSteps[id].agent))].map(agentOf);
 
 /* What an agent works on: what is in the workflow, or what the caller said where the field takes that. */
@@ -43,8 +46,11 @@ export function WorkflowRun({ workflow, trigger, questions = [], setWorkflows, s
   const [outputs, setOutputs] = useState([]);
   const recorded = useRef(false);
   const { steps, autonomy, name } = start.workflow;
+  const framework = start.workflow.framework || 'steps';
+  const [planned, setPlanned] = useState(framework !== 'plan'); /* has the plan been approved? */
   const step = workflowSteps[steps[done.length]];
-  const waiting = Boolean(step) && !approved && asksFirst(autonomy, step);
+  /* An approved plan covers its own steps; only asking before every step still asks. */
+  const waiting = Boolean(step) && planned && !approved && asksFirst(framework === 'plan' && autonomy === 'send' ? 'auto' : autonomy, step);
   const finished = done.length === steps.length;
 
   const postToTeam = () => {
@@ -63,9 +69,24 @@ export function WorkflowRun({ workflow, trigger, questions = [], setWorkflows, s
     setApproved(false);
   };
 
+  const stop = (rest) => setDone((list) => [...list, ...steps.slice(list.length).map(() => rest)]);
+
   useEffect(() => {
-    if (!step || waiting) return undefined;
-    const timer = setTimeout(() => {
+    if (!step || waiting || !planned) return undefined;
+    let live = true;
+    const timer = setTimeout(async () => {
+      if (step.tool) {
+        /* A tool works on the task (or what the caller said) together with what earlier steps found. */
+        const task = start.questions.join(' ') || start.workflow.inputs?.task?.trim() || '';
+        const input = [task, ...outputs.map((output) => output.text || output.summary)].filter(Boolean).join('\n\n');
+        if (!input) { advance('Skipped: nothing to work on'); return; }
+        const output = await runTool(step.tool, input, framework === 'review');
+        if (!live) return;
+        if (!output) { advance('Skipped: no AI answer'); return; }
+        setOutputs((list) => [...list, { id: `${step.tool}-${done.length}`, ...output }]);
+        advance(output.summary);
+        return;
+      }
       if (step.agent) {
         const agent = agentOf(step.agent);
         const values = inputsFor(agent, start.workflow, start.questions);
@@ -81,8 +102,12 @@ export function WorkflowRun({ workflow, trigger, questions = [], setWorkflows, s
       if (steps[done.length] === 'team') postToTeam();
       advance(step.real ? step.result : 'Simulated: nothing was sent');
     }, 900);
-    return () => clearTimeout(timer);
-  }, [done.length, approved]);
+    return () => { live = false; clearTimeout(timer); };
+  }, [done.length, approved, planned]);
+
+  useEffect(() => {
+    if (framework === 'guard' && !finished && done.length && undone(done[done.length - 1])) stop('Stopped');
+  }, [done.length]);
 
   useEffect(() => {
     if (!finished || recorded.current) return;
@@ -95,11 +120,17 @@ export function WorkflowRun({ workflow, trigger, questions = [], setWorkflows, s
     <div className="ws-run" aria-label={`Run: ${name}`} role="group">
       <p className="ws-run-title" role="status">
         <b>{name}</b>
-        <span>{finished ? 'Finished' : waiting ? 'Waiting for you' : 'Running…'}</span>
+        <span>{finished ? 'Finished' : waiting || !planned ? 'Waiting for you' : 'Running…'}</span>
       </p>
+      {!planned && !finished && (
+        <p className="ws-plan">
+          Here is the plan: {steps.length} step{steps.length === 1 ? '' : 's'}.{usesTools(steps) && ' Steps marked AI send the task to Neonic’s model.'}
+          <button type="button" className="ws-pill ws-pill-strong" onClick={() => setPlanned(true)}>Approve</button>
+        </p>
+      )}
       <ol>
         {steps.map((id, i) => {
-          const state = i < done.length ? 'done' : i === done.length ? (waiting ? 'waiting' : 'running') : 'next';
+          const state = i < done.length ? 'done' : i === done.length && planned ? (waiting ? 'waiting' : 'running') : 'next';
           return (
             <li key={`${id}-${i}`} data-state={state}>
               <span className="ws-run-mark" aria-hidden="true">{state === 'done' && <Icon name={undone(done[i]) ? 'close' : 'check'} />}</span>
@@ -119,7 +150,7 @@ export function WorkflowRun({ workflow, trigger, questions = [], setWorkflows, s
       </ol>
       <Results outputs={outputs} />
       {!finished && (
-        <button type="button" className="ws-pill ws-end" onClick={() => setDone((list) => [...list, ...steps.slice(list.length).map(() => 'Stopped')])}>Stop run</button>
+        <button type="button" className="ws-pill ws-end" onClick={() => stop('Stopped')}>Stop run</button>
       )}
     </div>
   );
@@ -199,7 +230,23 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
             </select>
           </label>
 
+          <label>
+            Framework
+            <select value={frameworkOf(workflow.framework).id} onChange={(event) => change({ framework: event.target.value })}>
+              {frameworks.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+            <small>{frameworkOf(workflow.framework).note}</small>
+          </label>
+
           {agents.map((agent) => <AgentFields key={agent.id} agent={agent} inputs={workflow.inputs || {}} onChange={fill} />)}
+
+          {usesTools(steps) && (
+            <label>
+              The task
+              <small>The text your tools work on. After a test call, what the caller said is used instead.</small>
+              <textarea rows="5" maxLength="4000" value={workflow.inputs?.task || ''} onChange={(event) => fill({ task: event.target.value })} />
+            </label>
+          )}
 
           <h2>Steps</h2>
           {!steps.length && <Nothing>Add a step for Genie to do.</Nothing>}
@@ -218,7 +265,11 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
             Add a step
             <select value="" disabled={steps.length >= 8} onChange={(event) => change({ steps: [...steps, event.target.value] })}>
               <option value="" disabled>Choose a step…</option>
-              {Object.entries(workflowSteps).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+              {[['Tools', (item) => item.tool], ['Agents', (item) => item.agent], ['Actions', (item) => !item.tool && !item.agent]].map(([group, fits]) => (
+                <optgroup key={group} label={group}>
+                  {Object.entries(workflowSteps).filter(([, item]) => fits(item)).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+                </optgroup>
+              ))}
             </select>
           </label>
         </div>
@@ -280,6 +331,29 @@ export default function Workflows({ workflows, setWorkflows, setGroups, workspac
               <b>{template.label}</b>
               <p>{template.note}</p>
               <button type="button" className="ws-pill" aria-label={`Use template: ${template.label}`} onClick={() => onFlowTemplate(template)}>Use template</button>
+            </li>
+          ))}
+        </ul>
+
+        <h2>Tools</h2>
+        <ul className="ws-tiles">
+          {Object.entries(agentTools).map(([id, tool]) => (
+            <li key={id} className="ws-tile">
+              <span className="ws-tile-icon"><Icon name={tool.icon} /></span>
+              <b>{tool.label}</b>
+              <p>{tool.note}</p>
+              <button type="button" className="ws-pill" aria-label={`Use tool: ${tool.label}`} onClick={() => onFlowTemplate({ label: tool.label, name: tool.label, trigger: 'manual', steps: [id] })}>Use tool</button>
+            </li>
+          ))}
+        </ul>
+
+        <h2>Frameworks</h2>
+        <ul className="ws-tiles">
+          {frameworks.map((item) => (
+            <li key={item.id} className="ws-tile">
+              <span className="ws-tile-icon"><Icon name={item.icon} /></span>
+              <b>{item.label}</b>
+              <p>{item.note}</p>
             </li>
           ))}
         </ul>

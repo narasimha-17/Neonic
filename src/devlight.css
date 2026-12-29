@@ -1,0 +1,60 @@
+/* The theme switch, and Buson Dev's light look. Dark is the base in dev.css and devhome.css. */
+.dv-look { display: inline-flex; flex: none; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
+.dv .dv-look button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.dv .dv-look button[aria-pressed='true'] { background: var(--raise-2); color: var(--text); }
+.dv-look .icon { width: 13px; height: 13px; }
+
+.dv[data-look='light'] { --bg: #ffffff; --panel: #f7f8fa; --raise: #eef0f4; --raise-2: #e3e6ec; --line: #e0e3e9; --text: #13141b; --muted: #555b6e; --faint: #868c9c; --clay: #13141b; --clay-deep: #13141b; --ok: #13141b; --cyan: #1262e8; color-scheme: light; }
+.dv[data-look='light'] ::selection { background: rgba(27, 108, 255, .2); }
+
+/* Buttons that are white on dark turn black on white. */
+.dv[data-look='light'] .dv-publish, .dv[data-look='light'] .dh-go, .dv[data-look='light'] .dh-tabs button[aria-selected='true'], .dv[data-look='light'] .dh-tick, .dv[data-look='light'] .dv-me { background: #13141b; color: #fff; }
+.dv[data-look='light'] .dv-publish:hover, .dv[data-look='light'] .dh-go:hover:not(:disabled) { background: #2c2e3a; }
+.dv[data-look='light'] .dh-tabs [aria-selected='true'] i { background: #3a3d4c; color: #fff; }
+.dv[data-look='light'] .dh-edit:hover { border-color: #13141b; background: #13141b; color: #fff; }
+.dv[data-look='light'] .dh-card:hover { border-color: #c4c9d4; box-shadow: 0 22px 40px -28px rgba(20, 24, 50, .35); }
+.dv[data-look='light'] .dh-fresh button { border-color: #cdd1da; }
+.dv[data-look='light'] .dh-fresh button:hover:not(:disabled), .dv[data-look='light'] .dv-tree-foot button:hover { border-color: #13141b; color: #13141b; }
+
+/* Text that was written as a light grey or white. */
+.dv[data-look='light'] :is(.dv-tool[aria-pressed='true'], .dv-tab[data-on='true'], .dv-run .dv-spark, .dv-steps li[data-state='now'], .dv-say b, .dv-react button:hover, .dv-react button[aria-pressed='true'], .dv-tree button:hover, .dv-tree button[aria-current='true'], .dv-tree em, .dv-x:hover) { color: var(--text); }
+.dv[data-look='light'] :is(.dv-steps li, .dv-todos ul, .dv-say, .dv-tree button, .dv-surface pre) { color: #2b2e3b; }
+.dv[data-look='light'] .dv-steps li[data-state='done'] { color: var(--muted); }
+.dv[data-look='light'] .dv-steps li[data-state='now'] .mark::before { border-color: #c9cdd8; border-top-color: #13141b; }
+.dv[data-look='light'] .dv-run[data-live='true'] > button > b { background-image: linear-gradient(90deg, var(--muted) 30%, #13141b 50%, var(--muted) 70%); }
+.dv[data-look='light'] .dv-tree button[aria-current='true']::before { background: #13141b; }
+.dv[data-look='light'] .dv-x:hover { background: rgba(0, 0, 0, .07); }
+
+/* Prompt box, chips and menus. */
+.dv[data-look='light'] .dv-compose { --raise: #eef0f4; --raise-2: #e3e6ec; --text: #13141b; --muted: #6a7084; }
+.dv[data-look='light'] .dv-box { background: #fff; }
+.dv[data-look='light'] .dv-sq { color: #3a3f52; }
+.dv[data-look='light'] .dv-chips button { border-color: var(--line); background: #fff; color: #2b2e3b; }
+.dv[data-look='light'] .dv-chips button:hover:not(:disabled) { border-color: #13141b; background: var(--raise); }
+.dv[data-look='light'] .dv-menu { border-color: var(--line); background: #fff; color: var(--text); box-shadow: 0 18px 34px -16px rgba(20, 24, 50, .3); }
+.dv[data-look='light'] :is(.dv-menu dl div, .dv-menu button) { background: var(--raise); color: var(--text); }
+.dv[data-look='light'] .dv-menu :is(dt, small, p) { color: var(--muted); }
+.dv[data-look='light'] .dv-menu .dv-skill-x, .dv[data-look='light'] .dv-menu .dv-create { background: none; }
+.dv[data-look='light'] .dv-make, .dv[data-look='light'] :is(.dv-make input, .dv-make select, .dv-make textarea) { border-color: var(--line); background: #fff; color: var(--text); }
+.dv[data-look='light'] .dv-menu .dv-make-row .dv-make-save { border-color: #13141b; background: #13141b; color: #fff; }
+
+/* Code colours darkened to read on white. */
+.dv[data-look='light'] .dv-gutter { color: #a0a6b6; }
+.dv[data-look='light'] .dv-surface textarea::selection { background: rgba(27, 108, 255, .18); }
+.dv[data-look='light'] .tk-tag { color: #0b63c5; }
+.dv[data-look='light'] .tk-attr { color: #6b3fc4; }
+.dv[data-look='light'] .tk-str { color: #9a5b00; }
+.dv[data-look='light'] .tk-com { color: #6e7686; }
+.dv[data-look='light'] .tk-key { color: #9a27a8; }
+.dv[data-look='light'] .tk-num { color: #c2471f; }
+.dv[data-look='light'] .tk-fn { color: #2350c9; }
+.dv[data-look='light'] .dv-file[data-kind='html']::before { color: #c65a0c; }
+.dv[data-look='light'] .dv-file[data-kind='js']::before { color: #8a6d00; }
+.dv[data-look='light'] .dv-file[data-kind='css']::before { color: #1565c0; }
+.dv[data-look='light'] .dv-file[data-kind='json']::before { color: #0d7a57; }
+
+/* Preview column. The phone itself and the page inside it stay as they are. */
+.dv[data-look='light'] .dv-canvas { background-image: radial-gradient(circle, #d3d7e0 1px, transparent 1.2px); }
+.dv[data-look='light'] .dv-tools button[aria-pressed='true'] { border-color: #13141b; background: #fff; color: #13141b; }
+.dv[data-look='light'] .dv-device-pick select option { background: #fff; }
+.dv[data-look='light'] .dv-toast { box-shadow: 0 16px 30px -14px rgba(20, 24, 50, .35); }

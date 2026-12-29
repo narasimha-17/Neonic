@@ -420,15 +420,8 @@ button { cursor: pointer; }
 .tab:focus-visible { outline-offset: -2px; }
 .tab[aria-selected='true'] { background: var(--grad-warm); color: #1c0a08; }
 .panels { display: grid; }
-.panel { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 20px; visibility: hidden; opacity: 0; transform: translateY(10px); }
+.panel { grid-area: 1 / 1; min-width: 0; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--panel-glass); visibility: hidden; opacity: 0; transform: translateY(10px); }
 .panel.is-active { visibility: visible; opacity: 1; transform: none; transition: opacity .4s var(--ease), transform .4s var(--ease); }
-.panel-info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 24px 24px 24px 4px; }
-.panel-info h3 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
-.panel-info > p { margin-top: 14px; color: var(--muted); }
-.panel-info ul { list-style: none; display: flex; flex-direction: column; gap: 10px; margin: 24px 0 28px; }
-.panel-info li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
-.panel-info li .icon { color: var(--amber); }
-.panel-chat { min-height: 440px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--panel); box-shadow: 0 30px 70px -40px var(--shadow); }
 
 /* ================= Why ================= */
 .why { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 56px; align-items: start; }
@@ -491,7 +484,13 @@ button { cursor: pointer; }
 
 .poster { display: flex; flex-direction: column; gap: 28px; margin-top: 72px; container-type: inline-size; }
 .poster p { text-transform: uppercase; font-size: 15px; line-height: 1.35; letter-spacing: .02em; }
-.poster span { display: block; font-size: 25vw; font-size: 26.4cqw; line-height: .78; font-weight: 500; letter-spacing: -.035em; white-space: nowrap; margin-left: -.03em; user-select: none; background: linear-gradient(100deg, var(--text) 35%, #ff9fd0 52%, #fe5d3f 66%, #fda341 78%, #1c66d2 96%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.poster span { display: block; font-size: 25vw; font-size: 26.4cqw; line-height: .78; font-weight: 500; letter-spacing: -.035em; white-space: nowrap; margin-left: -.03em; user-select: none; background: linear-gradient(90deg, var(--text) 0 17%, #ff9fd0 26%, #fe5d3f 33%, #fda341 39%, #1c66d2 48%, var(--text) 60% 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* The name is wiped in as it comes into view, then the logo colours keep travelling through it. */
+.poster span { opacity: 0; }
+.poster.in span { opacity: 1; animation: poster-wipe 1.3s var(--ease) both, poster-flow 7s linear 1.3s infinite; }
+@keyframes poster-wipe { from { clip-path: inset(-10% 100% -10% 0); translate: 0 .18em; } to { clip-path: inset(-10% -5% -10% 0); translate: 0 0; } }
+@keyframes poster-flow { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .poster span, .poster.in span { opacity: 1; animation: none; } }
 
 /* ================= Footer ================= */
 .site-footer { padding: 72px 0 32px; font-size: 14.5px; }
@@ -559,9 +558,6 @@ button { cursor: pointer; }
   .side-list { flex-direction: row; }
   .side-list button { flex: none; white-space: nowrap; border: 1px solid var(--line); padding: 9px 12px; }
 
-  .panel { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .panel-info { padding: 4px; }
-  .panel-chat { min-height: 0; }
   .steps { grid-template-columns: minmax(0, 1fr); max-width: 440px; margin-inline: auto; gap: 48px; }
   .steps::before { display: none; }
   .footer-grid { grid-template-columns: repeat(3, 1fr); }
@@ -872,11 +868,47 @@ button { cursor: pointer; }
 .apps-label { margin: 0 0 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
 .apps-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 10px; background: none; color: var(--text); text-align: left; text-decoration: none; transition: background-color .2s; }
 .apps-item:hover { background: var(--surface-2); }
-.apps-tile { display: block; flex: none; width: 38px; height: 38px; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px var(--line-2); }
-.apps-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.apps-tile { display: block; flex: none; width: 38px; height: 38px; overflow: hidden; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--line-2); }
+.apps-tile img { display: block; width: 100%; height: 100%; object-fit: cover; scale: .88; }
 .apps-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .apps-text b { font-size: 13.5px; font-weight: 650; }
 .apps-text small { font-size: 11.5px; color: var(--muted); }
 .apps-soon { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); font-size: 10px; font-weight: 600; color: var(--faint); }
 .apps-note { min-height: 0; margin: 2px 8px 4px; font-size: 11.5px; color: var(--faint); }
 .apps-note:empty { display: none; }
+
+/* The sign-in card as a popup over the current page. */
+.auth-pop { width: min(460px, 100% - 24px); max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow-y: auto; border: 0; border-radius: 32px; background: var(--panel); color: var(--text); scrollbar-width: thin; }
+.auth-pop::backdrop { background: rgba(10, 10, 24, .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.auth-pop .auth-card { width: 100%; box-shadow: none; }
+.auth-pop .auth-close { border: 0; color: var(--text); }
+body:has(.auth-pop[open]) { overflow: hidden; }
+
+/* The popup is a compact version of the card: small pill-shaped fields and buttons. */
+.auth-pop { width: min(340px, 100% - 24px); border-radius: 22px; }
+.auth-pop .auth-card { padding: 18px; border: 0; border-radius: 22px; }
+.auth-pop .auth-close { top: 14px; right: 14px; width: 28px; height: 28px; }
+.auth-pop .auth-close .icon { width: 13px; height: 13px; }
+.auth-pop .segmented { width: fit-content; padding: 3px; }
+.auth-pop .segmented button { min-height: 26px; padding: 0 14px; font-size: 12px; }
+.auth-pop .segmented-thumb { top: 3px; bottom: 3px; }
+.auth-pop .auth-card h1 { margin: 14px 0 10px; font-size: 1.15rem; }
+.auth-pop .auth-card form { gap: 8px; }
+.auth-pop .auth-demo { gap: 8px; padding: 6px 6px 6px 14px; border-radius: 999px; }
+.auth-pop .auth-demo p { font-size: 11.5px; line-height: 1.3; }
+.auth-pop .auth-demo button { min-height: 28px; padding: 0 12px; font-size: 11.5px; }
+.auth-pop .field-pair { gap: 8px; }
+.auth-pop .field-box { min-height: 36px; height: 36px; border-radius: 999px; }
+.auth-pop .field-box input, .auth-pop .field-box select { min-width: 0; height: 100%; font-size: 12.5px; }
+.auth-pop .field-box .icon { width: 14px; height: 14px; }
+.auth-pop .field-error { font-size: 11px; }
+.auth-pop .auth-submit { height: 36px; margin-top: 4px; border-radius: 999px; font-size: 12.5px; }
+.auth-pop .auth-or { gap: 10px; margin: 4px 0 0; font-size: 10px; }
+.auth-pop .auth-social { gap: 8px; }
+.auth-pop .auth-social button { height: 34px; border-radius: 999px; }
+.auth-pop .auth-social svg { width: 15px; height: 15px; }
+.auth-pop .auth-terms { margin-top: 12px; font-size: 10.5px; line-height: 1.5; }
+.auth-pop .auth-result h2 { font-size: 1.05rem; }
+.auth-pop .auth-result p { font-size: 12.5px; }
+/* Phones zoom in on fields with smaller text than this. */
+@media (pointer: coarse) { .auth-pop .field-box input, .auth-pop .field-box select { font-size: 16px; } }

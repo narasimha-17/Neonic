@@ -1,5 +1,5 @@
 /*
- * Sample numbers for the Neonic BI preview. Nothing here is real: a seeded generator makes the same series every
+ * Sample numbers for the DataDot preview. Nothing here is real: a seeded generator makes the same series every
  * time, and every figure on the page (totals, shares, tables) is worked out from it so they always agree.
  */
 

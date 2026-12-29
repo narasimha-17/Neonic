@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { highlight, kindOf } from '../lib/highlight.js';
 import { ACTIONS, EXAMPLE, FILE_ORDER, buildPage } from '../data/devProject.js';
@@ -9,9 +9,18 @@ import { templateOf } from '../data/devTemplates.js';
 import { copyOf, loadProjects, makeProject, MAX_PROJECTS, saveProjects, slug } from '../lib/devProjects.js';
 import logo from '../assets/apps/buson-dev.webp';
 import '../dev.css';
+import { LookSwitch, useLook } from './DevLook.jsx';
+import { Connections, Output, Settings, SourceControl, changedFiles, headOf } from './DevPanels.jsx';
+import DevResize from './DevResize.jsx';
+import DevMenu, { SNIPPETS, loadSnippets } from './DevMenu.jsx';
+import { format } from '../lib/devTools.js';
+import DevExtensionPage from './DevExtensionPage.jsx';
+import useVsx from '../lib/useVsx.js';
+import { snippetText } from '../lib/vsix.js';
+import DevExtensions from './DevExtensions.jsx';
+import { EXTENSIONS_KEY, PREFS, gitKey, loadCommits, loadInstalled, loadPrefs, store } from '../lib/devTools.js';
 
 const DEVICES = { phone: { label: 'Phone', w: 390, h: 800 }, tablet: { label: 'Tablet', w: 768, h: 1024 }, desktop: { label: 'Desktop', w: 1024, h: 640 } };
-const LINE = 20;
 /* The page in a reply: what is inside the code block (or a bare HTML document), and the words around it. */
 function pageFrom(text) {
   const fence = text.match(/```(?:html)?[^\n]*\n([\s\S]*?)(```|$)/i);
@@ -74,12 +83,18 @@ function Run({ item, note }) {
   );
 }
 
+/* The installed file icon theme, for every place a file is listed. */
+const IconSet = createContext(null);
+
 function FileIcon({ name }) {
+  const icons = useContext(IconSet);
+  const own = icons?.[name.slice(name.lastIndexOf('.') + 1)];
+  if (own) return <img className="dv-file-img" src={own} alt="" />;
   return <i className="dv-file" data-kind={kindOf(name)} aria-hidden="true" />;
 }
 
 /* The text you edit, over a coloured copy of itself, with line numbers beside it. */
-function Editor({ name, text, onChange, jump }) {
+function Editor({ name, text, onChange, jump, numbers = true, snippets = [] }) {
   const area = useRef(null);
   const paint = useRef(null);
   const gutter = useRef(null);
@@ -100,7 +115,7 @@ function Editor({ name, text, onChange, jump }) {
     const start = rows.slice(0, jump.line - 1).reduce((sum, row) => sum + row.length + 1, 0);
     area.current.focus();
     area.current.setSelectionRange(start, start + rows[jump.line - 1].length);
-    area.current.scrollTop = Math.max(0, (jump.line - 6) * LINE);
+    area.current.scrollTop = Math.max(0, (jump.line - 6) * (parseFloat(getComputedStyle(area.current).lineHeight) || 20));
     sync();
   }, [jump]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -109,12 +124,24 @@ function Editor({ name, text, onChange, jump }) {
     if (event.key !== 'Tab') return;
     event.preventDefault();
     const { selectionStart: from, selectionEnd: to } = area.current;
+    /* A snippet's word just before the cursor becomes the snippet. */
+    const before = text.slice(0, from);
+    const ext = name.slice(name.lastIndexOf('.'));
+    const found = from === to && snippets.filter((item) => item.ext === ext && before.endsWith(item.prefix) && !/[\w-]/.test(before[before.length - item.prefix.length - 1] || ''))
+      .sort((a, b) => b.prefix.length - a.prefix.length)[0];
+    if (found) {
+      const made = snippetText(found.body);
+      const start = from - found.prefix.length;
+      onChange(`${text.slice(0, start)}${made}${text.slice(to)}`);
+      requestAnimationFrame(() => area.current?.setSelectionRange(start + made.length, start + made.length));
+      return;
+    }
     onChange(`${text.slice(0, from)}  ${text.slice(to)}`);
-    requestAnimationFrame(() => area.current.setSelectionRange(from + 2, from + 2));
+    requestAnimationFrame(() => area.current?.setSelectionRange(from + 2, from + 2));
   };
 
   return (
-    <div className="dv-code">
+    <div className={`dv-code${numbers ? '' : ' no-numbers'}`}>
       <div className="dv-gutter" aria-hidden="true"><div ref={gutter}>{Array.from({ length: lines }, (_, i) => <span key={i}>{i + 1}</span>)}</div></div>
       <div className="dv-surface">
         <pre ref={paint} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
@@ -174,6 +201,7 @@ function Preview({ files, device, canvas, reload, title }) {
 
 /* One project open in the editor. `onFiles` is told whenever its files change so the project list can keep them. */
 function DevEditor({ project, onFiles, onRename, onHome }) {
+  const look = useLook();
   const [settings] = useSettings();
   const { initials } = names(settings);
   const [files, setFiles] = useState(project.files);
@@ -182,7 +210,11 @@ function DevEditor({ project, onFiles, onRename, onHome }) {
   const [tabs, setTabs] = useState(['index.html', 'app.js', 'style.css', 'data.json']);
   const [active, setActive] = useState('index.html');
   const [side, setSide] = useState('agent'); /* agent | explorer */
-  const [rail, setRail] = useState('files'); /* files | search */
+  const [rail, setRail] = useState('files'); /* files | search | git | settings | extensions | connections */
+  const [prefs, setPrefs] = useState(loadPrefs);
+  const [installed, setInstalled] = useState(loadInstalled);
+  const [commits, setCommits] = useState(() => loadCommits(project.id));
+  const [frozen, setFrozen] = useState(project.files); /* what the preview shows while live preview is off */
   const [preview, setPreview] = useState(true);
   const [device, setDevice] = useState('phone');
   const [canvas, setCanvas] = useState(true);
@@ -210,6 +242,10 @@ function DevEditor({ project, onFiles, onRename, onHome }) {
   const busy = chat.some((item) => item.role === 'run' && !item.done);
 
   useEffect(() => { onFiles(files); }, [files]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { store(PREFS, prefs); }, [prefs]);
+  useEffect(() => { store(EXTENSIONS_KEY, installed); }, [installed]);
+  useEffect(() => { store(gitKey(project.id), commits); }, [commits, project.id]);
+  useEffect(() => { if (prefs.live) setFrozen(files); }, [prefs.live, files]);
   useEffect(() => { alive.current = true; return () => { alive.current = false; timers.current.forEach(clearTimeout); }; }, []);
   useEffect(() => { try { localStorage.setItem(SKILLS, JSON.stringify(custom)); } catch { /* storage can be full or blocked */ } }, [custom]);
   /* The message box starts at one line and grows with what is typed, up to about eight lines. */
@@ -234,10 +270,13 @@ function DevEditor({ project, onFiles, onRename, onHome }) {
   useEffect(() => { if (!toast) return undefined; const timer = setTimeout(() => setToast(''), 2600); return () => clearTimeout(timer); }, [toast]);
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [chat, side]);
 
+  const [viewing, setViewing] = useState(null); /* the extension whose page is open in the editor */
+  const [extTab, setExtTab] = useState(false); /* whether that page is the one in front */
   const open = useCallback((name, line) => {
     setTabs((all) => (all.includes(name) ? all : [...all, name]));
     setActive(name);
     if (line) setJump({ name, line, at: Date.now() });
+    setExtTab(false);
   }, []);
   const close = (name) => {
     const left = tabs.filter((item) => item !== name);
@@ -349,10 +388,26 @@ function DevEditor({ project, onFiles, onRename, onHome }) {
     ['files', 'doc', 'Files'],
     ['search', 'search', 'Search']
   ];
-  const later = [['branch', 'Source control'], ['layers', 'Components'], ['gear', 'Tools'], ['grid', 'Extensions']];
+  const tools = [['git', 'branch', 'Source control'], ['extensions', 'grid', 'Extensions'], ['connections', 'plug', 'Accounts and connections']];
+  const unsaved = changedFiles(files, headOf(commits, base)).length;
+  const panel = { files, setFiles, open, say: setToast };
+  const vsx = useVsx(setToast);
+  const [mine, setMine] = useState(loadSnippets); /* your own snippets */
+  useEffect(() => { store(SNIPPETS, mine); }, [mine]);
+  const view = (item) => { setViewing(item); setExtTab(true); };
+  const width = (key, value) => setPrefs((all) => ({ ...all, [key]: value }));
+  const dragged = useRef(null); /* the tab being dragged */
+  const moveTab = (onto) => setTabs((all) => {
+    const from = dragged.current;
+    if (!from || from === onto) return all;
+    const rest = all.filter((name) => name !== from);
+    rest.splice(all.indexOf(onto), 0, from);
+    return rest;
+  });
 
   return (
-    <div className="dv">
+    <IconSet.Provider value={vsx.icons}>
+    <div className="dv" data-look={vsx.theme ? (vsx.theme.dark ? 'dark' : 'light') : look} data-vsx={vsx.theme ? '' : undefined} data-density={prefs.density || 'default'} style={{ '--code-size': `${prefs.size}px`, '--code-line': `${Math.round(prefs.size * 1.55)}px`, ...vsx.theme?.vars }}>
       <header className="dv-top">
         <a className="dv-brand" href="app.html" title="Back to the Neonic workspace"><img src={logo} alt="" width="26" height="26" /></a>
         <div className="dv-crumb">
@@ -366,25 +421,58 @@ function DevEditor({ project, onFiles, onRename, onHome }) {
             )}
         </div>
         <span className="dv-grow" />
+        <LookSwitch />
         <button type="button" className="dv-round" aria-label="Download as one HTML file" title="Download as one HTML file" onClick={download}><Icon name="download" /></button>
         <button type="button" className="dv-pill" onClick={() => copy(window.location.href, 'Link to this page copied.')}><Icon name="share" />Share</button>
         <button type="button" className="dv-publish" onClick={() => setToast('Publishing isn’t available in this preview.')}>Publish</button>
       </header>
 
-      <div className={`dv-body${preview ? '' : ' dv-nopreview'}`} data-device={device}>
+      <div className={`dv-body${preview ? '' : ' dv-nopreview'}`} data-device={device} data-side={prefs.sideW ? '' : undefined} data-pre={prefs.preW ? '' : undefined}
+        style={{ '--side-w': prefs.sideW ? `${prefs.sideW}px` : undefined, '--pre-w': prefs.preW ? `${prefs.preW}px` : undefined }}>
         <nav className="dv-rail" aria-label="Tools">
           {rows.map(([id, icon, label]) => (
             <button key={id} type="button" className="dv-tool" aria-label={label} title={label} aria-pressed={rail === id} onClick={() => setRail(id)}><Icon name={icon} /></button>
           ))}
-          {later.map(([icon, label]) => (
-            <button key={label} type="button" className="dv-tool" aria-label={`${label} (not in this preview)`} title={`${label}: not in this preview`} aria-disabled="true"><Icon name={icon} /></button>
+          {tools.map(([id, icon, label]) => (
+            <button key={id} type="button" className="dv-tool" aria-label={label} title={label} aria-pressed={rail === id} onClick={() => setRail(id)}>
+              <Icon name={icon} />{id === 'git' && unsaved > 0 && <i className="dv-badge">{unsaved}</i>}
+            </button>
           ))}
           <span className="dv-grow" />
+          <DevMenu
+            prefs={prefs}
+            setPrefs={setPrefs}
+            installed={installed}
+            setInstalled={setInstalled}
+            vsx={vsx}
+            mine={mine}
+            setMine={setMine}
+            say={setToast}
+            run={{
+              settings: () => setRail('settings'),
+              extensions: () => setRail('extensions'),
+              git: () => setRail('git'),
+              connections: () => setRail('connections'),
+              format: () => { setFiles((all) => Object.fromEntries(Object.entries(all).map(([name, text]) => [name, format(name, text)]))); setToast('Formatted.'); },
+              download,
+              browser: openInBrowser,
+              reset
+            }}
+          />
           <span className="dv-me" title="Demo account">{initials}</span>
         </nav>
 
         <aside className="dv-side">
-          {rail === 'search' ? (
+          <DevResize side="right" label="Resize the side panel" onResize={(value) => width('sideW', value)} onReset={() => width('sideW', 0)} />
+          {rail === 'git' ? (
+            <SourceControl {...panel} base={base} commits={commits} setCommits={setCommits} formatOnCommit={prefs.formatOnCommit} goConnect={() => setRail('connections')} />
+          ) : rail === 'extensions' ? (
+            <DevExtensions {...panel} active={active} installed={installed} setInstalled={setInstalled} Output={Output} vsx={vsx} onView={view} viewing={extTab ? viewing?.id : null} />
+          ) : rail === 'connections' ? (
+            <Connections say={setToast} />
+          ) : rail === 'settings' ? (
+            <Settings prefs={prefs} setPrefs={setPrefs} />
+          ) : rail === 'search' ? (
             <div className="dv-search">
               <input type="search" autoFocus placeholder="Search in files" aria-label="Search in files" value={query} onChange={(event) => setQuery(event.target.value)} />
               <p className="dv-count" role="status">{query.trim() ? `${results.length} result${results.length === 1 ? '' : 's'}` : 'Type to search every file.'}</p>
@@ -546,36 +634,48 @@ function DevEditor({ project, onFiles, onRename, onHome }) {
         <section className="dv-editor" aria-label="Editor">
           <div className="dv-tabs" role="tablist">
             {tabs.map((name) => (
-              <div key={name} className="dv-tab" data-on={active === name}>
-                <button type="button" role="tab" aria-selected={active === name} onClick={() => setActive(name)}><FileIcon name={name} />{name}</button>
+              <div key={name} className="dv-tab" data-on={!extTab && active === name} draggable
+                onDragStart={(event) => { dragged.current = name; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('application/x-buson-tab', name); }}
+                onDragEnter={() => moveTab(name)} onDragOver={(event) => { if (dragged.current) event.preventDefault(); }} onDragEnd={() => { dragged.current = null; }}>
+                <button type="button" role="tab" aria-selected={!extTab && active === name} onClick={() => { setActive(name); setExtTab(false); }}><FileIcon name={name} />{name}</button>
                 <button type="button" className="dv-x" aria-label={`Close ${name}`} onClick={() => close(name)}><Icon name="close" /></button>
               </div>
             ))}
+            {viewing && (
+              <div className="dv-tab" data-on={extTab}>
+                <button type="button" role="tab" aria-selected={extTab} onClick={() => setExtTab(true)}><Icon name="grid" />{viewing.name.slice(0, 24)}</button>
+                <button type="button" className="dv-x" aria-label="Close the extension page" onClick={() => { setViewing(null); setExtTab(false); }}><Icon name="close" /></button>
+              </div>
+            )}
             <span className="dv-grow" />
             {!preview && <button type="button" className="dv-pill" onClick={() => setPreview(true)}>Show preview</button>}
           </div>
-          <Editor key={active} name={active} text={files[active] ?? ''} onChange={edit} jump={jump?.name === active ? jump : null} />
+          {viewing && extTab
+            ? <DevExtensionPage item={viewing} vsx={vsx} />
+            : <Editor key={active} name={active} text={files[active] ?? ''} onChange={edit} jump={jump?.name === active ? jump : null} numbers={prefs.numbers} snippets={[...mine, ...vsx.snippets]} />}
         </section>
 
         {preview && (
           <aside className="dv-preview" aria-label="Preview">
+            <DevResize side="left" label="Resize the preview" onResize={(value) => width('preW', value)} onReset={() => width('preW', 0)} />
             <div className="dv-phead">
+              <button type="button" className="dv-round" aria-label="Close the preview" title="Close preview" onClick={() => setPreview(false)}><Icon name="close" /></button>
               <b>Preview</b>
               <span className="dv-grow" />
               <button type="button" className="dv-round" aria-label="Open the app in a browser tab" title="Open in a browser tab" onClick={openInBrowser}><Icon name="external" /></button>
-              <button type="button" className="dv-round" aria-label="Reload the preview" title="Reload" onClick={() => setReload((n) => n + 1)}><Icon name="refresh" /></button>
+              <button type="button" className="dv-round" aria-label="Reload the preview" title="Reload" onClick={() => { setFrozen(files); setReload((n) => n + 1); }}><Icon name="refresh" /></button>
               <label className="dv-device-pick"><Icon name="phone" /><select aria-label="Device" value={device} onChange={(event) => setDevice(event.target.value)}>{Object.entries(DEVICES).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}</select><Icon name="chevron" /></label>
-              <button type="button" className="dv-x" aria-label="Hide the preview" onClick={() => setPreview(false)}><Icon name="close" /></button>
             </div>
             <div className="dv-pbody">
               <div className="dv-tools"><button type="button" aria-pressed={canvas} onClick={() => setCanvas((on) => !on)}><Icon name="palette" />Canvas</button></div>
-              <Preview files={files} device={device} canvas={canvas} reload={reload} title={project.name} />
+              <Preview files={prefs.live ? files : frozen} device={device} canvas={canvas} reload={reload} title={project.name} />
             </div>
           </aside>
         )}
       </div>
       {toast && <p className="dv-toast" role="status">{toast}</p>}
     </div>
+    </IconSet.Provider>
   );
 }
 

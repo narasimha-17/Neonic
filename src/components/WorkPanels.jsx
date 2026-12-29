@@ -6,6 +6,7 @@ import { Brainstorm } from './TeamPanels.jsx';
 import Workspaces from './WorkspaceHub.jsx';
 import GroupChat from './GroupChat.jsx';
 import VoiceAgents from './VoiceAgents.jsx';
+import ImageStudio from './ImageStudio.jsx';
 import Workflows from './Workflows.jsx';
 import { answer } from '../lib/chat.js';
 import Integrations from './Integrations.jsx';
@@ -177,7 +178,7 @@ function Compare() {
 /* These pages are about your own work, so the demo chat is left out. */
 const OWN_WORK = ['activity', 'insights', 'sessions'];
 
-const PAGES = { integrations: Integrations, activity: Activity, insights: Insights, sessions: Sessions, context: SharedContext, compare: Compare, group: GroupChat, brainstorm: Brainstorm, workspaces: Workspaces, voice: VoiceAgents, workflows: Workflows };
+const PAGES = { integrations: Integrations, activity: Activity, insights: Insights, sessions: Sessions, context: SharedContext, compare: Compare, group: GroupChat, brainstorm: Brainstorm, workspaces: Workspaces, voice: VoiceAgents, workflows: Workflows, studio: ImageStudio };
 
 export default function WorkPanel({ view, ...props }) {
   const Current = PAGES[view];
