@@ -5,12 +5,15 @@
  */
 import { answerFor, named, parseAnswers } from './agent.js';
 import { askText } from './chat.js';
+import { agentTemplates } from '../data/workspace.js';
 
 /* ---------- With the model ---------- */
 
 const brief = (agent, history, said) => [
   `AGENT NAME: ${agent.name || 'the assistant'}`,
   `BUSINESS: ${named('{business}', agent)}`,
+  /* What the call is for, so the agent can lead it and not only answer. */
+  `YOUR JOB: ${agentTemplates.find((item) => item.label === agent.template)?.note || 'Help the caller with what they need'}`,
   `LANGUAGE CODE: ${agent.language || 'en'}`,
   'FACTS (keywords: what to say):',
   named(agent.answers, agent),
@@ -37,7 +40,7 @@ export function readReply(text) {
 }
 
 export async function modelTurn(agent, history, said) {
-  const text = await askText(brief(agent, history, said), '', 'call', '', 12000);
+  const text = await askText(brief(agent, history, said), '', 'call', '', 20000);
   return text ? readReply(text) : null;
 }
 

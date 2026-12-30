@@ -81,7 +81,9 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
     utterance.current = mine;
     setSpeaking(true);
     const started = speak({
-      text: words, language: language.id, voice, voices: spare, gender: LIBRARY.find((item) => item.id === agent.style)?.gender,
+      text: words, language: language.id, voices: spare,
+      /* With the AI voice set up, a browser voice is used only if one was chosen by name. */
+      voice: serverReady() && !agent.voice ? undefined : voice, gender: LIBRARY.find((item) => item.id === agent.style)?.gender,
       pitch: agent.pitch || 1, rate: agent.rate,
       onEnd: () => { if (utterance.current === mine) setSpeaking(false); },
       onNote: setProblem
@@ -350,6 +352,13 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
   const change = (key, value) => setAgents((all) => all.map((item) => (item.id === openId ? { ...item, [key]: value } : item)));
   const field = (key) => ({ value: agent[key], onChange: (event) => change(key, event.target.value) });
 
+  /* An agent set to Telugu while its template had only English lines gets the Telugu ones. Lines you wrote stay. */
+  useEffect(() => {
+    if (agent?.language !== 'te' || !templateOf(agent).englishOnly) return;
+    const english = linesIn(templateOf(agent), 'en');
+    if (LINES.every((key) => agent[key] === english[key])) setAgents((all) => all.map((item) => (item.id === agent.id ? { ...item, ...linesIn(templateOf(agent), 'te', agent.dialect) } : item)));
+  }, [openId]);
+
   if (!agent) {
     return (
       <Page title="Genie" quiet>
@@ -419,7 +428,7 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
               <label className="va-text">Agent name<input type="text" maxLength="40" {...field('name')} /></label>
               <label className="va-text">Business name<input type="text" maxLength="60" placeholder="Your business" {...field('business')} /></label>
             </div>
-            <Pick label="Language" note={indian && (templateOf(agent).englishOnly ? `This template’s example lines are English only, so write yours in ${language.name}.` : `The example lines need checking by someone who speaks ${language.name}.`)} value={language.id} onChange={(value) => speak(value, agent.dialect || 'standard')}>
+            <Pick label="Language" note={indian && (templateOf(agent).englishOnly && language.id !== 'te' ? `This template’s example lines are English only, so write yours in ${language.name}.` : `The example lines need checking by someone who speaks ${language.name}.`)} value={language.id} onChange={(value) => speak(value, agent.dialect || 'standard')}>
               {languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </Pick>
             {styles && (
@@ -448,8 +457,9 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
 
           <section>
             <h2>How it sounds</h2>
-            <Pick label="Voice" value={voice?.name || ''} disabled={!offered.length} onChange={(value) => change('voice', value)}>
-              {!offered.length && <option value="">{indian ? `No ${language.name} voice on this device` : 'No on-device voice'}</option>}
+            <Pick label="Voice" value={serverReady() && !agent.voice ? '' : voice?.name || ''} disabled={!offered.length && !serverReady()} onChange={(value) => change('voice', value)}>
+              {serverReady() && <option value="">AI voice (most natural)</option>}
+              {!offered.length && !serverReady() && <option value="">{indian ? `No ${language.name} voice on this device` : 'No on-device voice'}</option>}
               {/* The maker and the language are already known here, so the name alone is shown. */}
               {offered.map((item) => <option key={item.name} value={item.name}>{item.name.replace(/^(Microsoft|Google) | [-(].*$/g, '')}{indian ? '' : ` · ${item.lang}`}</option>)}
             </Pick>

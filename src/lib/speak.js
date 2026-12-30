@@ -1,7 +1,7 @@
 /*
- * Reading aloud that works across browsers. The browser's own voice is used when it has a natural-sounding one. When it
- * doesn't, the online voice (api/tts.js) is used if the site has one set up; if not, the words are spelled in
- * English letters and read by a voice that is there.
+ * Reading aloud that works across browsers. The online AI voice (api/tts.js) is used if the site has one set up. If not,
+ * it is the browser's own natural voice, then one the browser downloads, and last the words spelled in English
+ * letters and read by a voice that is there.
  */
 import { genderOf, pickVoice, pitchFor } from './voicePick.js';
 import { romanise, scriptOf, toDevanagari } from './romanise.js';
@@ -36,7 +36,8 @@ export function speak(options) {
   const all = indianOnly(voices.length ? voices : window.speechSynthesis?.getVoices() || []);
   /* A voice picked by name is used as long as it can read the script. */
   const picked = voice && (script === 'en' || reads(voice, script));
-  if (!picked && serverReady() && text.length <= 1000 && lacking(all, language, gender)) {
+  /* The AI voice sounds the most like a person, so it speaks whenever the site has it set up. */
+  if (!picked && serverReady() && text.length <= 1000) {
     stopSpeaking();
     const mine = turn;
     playFromServer({ text, language, gender, pitch, rate }, {

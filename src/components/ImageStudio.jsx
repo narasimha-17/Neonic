@@ -65,13 +65,19 @@ export default function ImageStudio({ shots, setShots, brief, onBrief }) {
     if (!words || making) return;
     setMaking(true);
     setProblem('');
-    const reply = await askText(`Generate an image of ${words}.`, '', 'image');
-    const picture = reply ? toBlocks(reply).find((block) => block.type === 'image') : null;
+    let reply = '';
+    let picture = null;
+    /* The model sometimes sends its description and leaves the picture out, so it is asked a second time. */
+    for (let attempt = 0; attempt < 2 && !picture; attempt += 1) {
+      reply = await askText(`Generate an image of ${words}.`, '', 'image');
+      if (!reply) break;
+      picture = toBlocks(reply).find((block) => block.type === 'image');
+    }
     if (picture) {
       setShots((all) => [{ id: Date.now(), prompt: words, src: picture.src }, ...all].slice(0, 40));
       setText('');
     } else {
-      setProblem(reply === null ? 'No image model is connected here.' : reply ? 'Neonic answered without a picture. Try describing it differently.' : 'Neonic couldn’t make the picture just now. Please try again.');
+      setProblem(reply === null ? 'No image model is connected here.' : reply ? 'The image model didn’t send the picture back. Press send to try again.' : 'Neonic couldn’t make the picture just now. Please try again.');
     }
     setMaking(false);
   };
