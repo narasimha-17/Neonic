@@ -1,0 +1,136 @@
+/*
+ * What the voice agent says next. The model is asked first: it reads the business's details and the call so
+ * far, and may note a booking, a message or an order. Where it can't be reached, a smaller set of rules
+ * does the same jobs in English, asking for one missing detail at a time.
+ */
+import { answerFor, named, parseAnswers } from './agent.js';
+import { askText } from './chat.js';
+
+/* ---------- With the model ---------- */
+
+const brief = (agent, history, said) => [
+  `AGENT NAME: ${agent.name || 'the assistant'}`,
+  `BUSINESS: ${named('{business}', agent)}`,
+  `LANGUAGE CODE: ${agent.language || 'en'}`,
+  'FACTS (keywords: what to say):',
+  named(agent.answers, agent),
+  `WHEN YOU DO NOT KNOW, SAY SOMETHING LIKE: ${named(agent.fallback, agent)}`,
+  'CALL SO FAR:',
+  ...history.slice(-14).map((line) => `${line.from === 'agent' ? 'Agent' : 'Caller'}: ${line.text}`),
+  `Caller: ${said}`
+].join('\n').slice(-11800);
+
+/* The reply is asked for as JSON; a plain sentence is still usable. */
+export function readReply(text) {
+  const found = text.match(/\{[\s\S]*\}/);
+  if (found) {
+    try {
+      const data = JSON.parse(found[0]);
+      if (typeof data.say === 'string' && data.say.trim()) {
+        const action = data.action && typeof data.action.type === 'string' ? { type: data.action.type, details: String(data.action.details || '') } : null;
+        return { say: data.say.trim(), action, end: data.end === true };
+      }
+    } catch { /* not JSON after all */ }
+    return null;
+  }
+  return text.trim() ? { say: text.trim().slice(0, 600), action: null, end: false } : null;
+}
+
+export async function modelTurn(agent, history, said) {
+  const text = await askText(brief(agent, history, said), '', 'call', '', 12000);
+  return text ? readReply(text) : null;
+}
+
+/* ---------- Without the model ---------- */
+
+const JOBS = {
+  booking: { label: 'Booking', need: ['name', 'when', 'phone'] },
+  message: { label: 'Message', need: ['name', 'phone', 'message'] },
+  order: { label: 'Order enquiry', need: ['order', 'phone'] }
+};
+const ASK = {
+  name: 'May I have your name?',
+  when: 'Which day and time would suit you?',
+  phone: 'What number can we reach you on?',
+  message: 'What should I tell them?',
+  order: 'What is your order number?'
+};
+const DONE = {
+  booking: (d) => `Thank you, ${d.name}. I have noted a request for ${d.when}. We will call ${d.phone} to confirm it.`,
+  message: (d) => `Thank you, ${d.name}. I have noted your message, and someone will call you on ${d.phone}.`,
+  order: (d) => `Thank you. I have noted order ${d.order}, and we will call ${d.phone} with an update.`
+};
+
+const WANTS = [
+  ['order', /\b(order|parcel|package|delivery status|track|refund|return)\b/i],
+  ['booking', /\b(book|booking|appointment|reserve|reservation|schedule|slot|visit)\b/i],
+  ['message', /\b(message|call(?: me)? back|callback|speak (?:to|with)|talk (?:to|with)|manager|human|a person|complain\w*|cancel|reschedule)\b/i]
+];
+const WHEN = /\b(?:today|tonight|tomorrow|day after tomorrow|next (?:week|month)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|morning|afternoon|evening|noon|\d{1,2}(?::\d{2})?\s?(?:a\.?m\.?|p\.?m\.?|o'?clock)|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)(?=\W|$)/gi;
+const PHONE = /\+?\d(?:[\s-]?\d){6,}/;
+const NAME = /\b(?:my name is|name's|this is|i am|i'm)\s+([\p{L}][\p{L}'.]*(?:\s+[\p{L}][\p{L}'.]*)?)/iu;
+const NOT_NAMES = /^(calling|looking|trying|asking|interested|here|not|just|a|an|the|going|having)\b/i;
+const tidy = (name) => name.split(/\s+(?:and|from|here)\b/i)[0].replace(/[.,]+$/, '').replace(/(^|\s)\p{Ll}/gu, (letter) => letter.toUpperCase());
+
+/* Picks out whatever details a sentence holds. `asked` is what the agent has just asked for. */
+function read(text, job, asked, details) {
+  const found = { ...details };
+  const need = JOBS[job].need;
+  const phone = text.match(PHONE)?.[0];
+  if (need.includes('phone') && phone && asked !== 'order') found.phone = phone.trim();
+  const times = text.match(WHEN);
+  if (need.includes('when') && times) found.when = [...new Set(times.map((time) => time.toLowerCase()))].join(' ');
+  const name = text.match(NAME)?.[1];
+  if (need.includes('name') && name && !NOT_NAMES.test(name)) found.name = tidy(name);
+  if (need.includes('order')) {
+    const order = text.replace(PHONE, asked === 'order' ? '$&' : '').match(/\b[A-Za-z]{0,4}-?\d{3,}\b/)?.[0];
+    if (order && (asked === 'order' || /order/i.test(text))) found.order = order.toUpperCase();
+  }
+  if (asked === 'name' && !found.name && text.split(/\s+/).length <= 4 && !/\d|\?/.test(text)) found.name = tidy(text.replace(/^(it'?s|yes,?)\s+/i, ''));
+  if (asked === 'when' && !found.when && !/\?/.test(text)) found.when = text.replace(/[.!]+$/, '');
+  if (asked === 'message') found.message = text;
+  return found;
+}
+
+const nextAsk = (job, details) => JOBS[job].need.find((slot) => !details[slot]);
+const record = (job, details) => ({ type: JOBS[job].label, details: JOBS[job].need.map((slot) => details[slot]).join(' · ') });
+
+export function ruleTurn(agent, said, state = {}) {
+  const text = said.trim();
+  const reply = (say, next = {}, extra = {}) => ({ say, state: next, action: null, end: false, ...extra });
+  /* The details are understood in English only; other languages keep to the business's answers. */
+  if (agent.language && agent.language !== 'en') return reply(answerFor(agent, text), state);
+  const known = answerFor(agent, text);
+  const matched = parseAnswers(agent.answers).length > 0 && known !== named(agent.fallback, agent);
+
+  if (/\b(never ?mind|forget it|stop that|leave it)\b/i.test(text)) return reply('No problem. Is there anything else I can help with?');
+  if (/\b(bye|goodbye|that'?s all|that is all|nothing else)\b/i.test(text) || (state.after && /^no\b/i.test(text))) return reply('Thank you for calling. Have a good day.', {}, { end: true });
+
+  if (state.job) {
+    const details = read(text, state.job, state.asked, state.details);
+    const gained = Object.keys(details).length > Object.keys(state.details).length;
+    const asked = nextAsk(state.job, details);
+    /* A question in the middle is answered, and then the job goes on. */
+    if (!gained && matched && /\?|^(what|when|where|how|do|are|is|can)\b/i.test(text)) return reply(`${known} ${ASK[state.asked]}`, state);
+    if (!asked) return reply(`${DONE[state.job](details)} Is there anything else?`, { after: true }, { action: record(state.job, details) });
+    return reply(`${gained ? '' : 'Sorry, I didn’t catch that. '}${ASK[asked]}`, { job: state.job, asked, details });
+  }
+
+  if (state.offered && /^(yes|yeah|sure|ok|okay|please)\b/i.test(text)) return reply(`Of course. ${ASK.name}`, { job: 'message', asked: 'name', details: {} });
+  if (state.offered && /^no\b/i.test(text)) return reply('All right. Is there anything else I can help with?', { after: true });
+
+  const job = /\b(cancel|reschedule)\b/i.test(text) && !/order/i.test(text) ? 'message' : WANTS.find(([, words]) => words.test(text))?.[0];
+  /* "Do you deliver?" is a question; "I want to book" is a job. */
+  const asking = /^(what|when|where|how|do|does|are|is)\b/i.test(text);
+  if (job && !(asking && matched)) {
+    const details = read(text, job, '', {});
+    const asked = nextAsk(job, details);
+    if (!asked) return reply(`${DONE[job](details)} Is there anything else?`, { after: true }, { action: record(job, details) });
+    return reply(`Sure, I can help with that. ${ASK[asked]}`, { job, asked, details });
+  }
+
+  if (matched) return reply(known, {});
+  if (/^(hi|hello|hey|namaste|good (morning|afternoon|evening))\b/i.test(text)) return reply('Hello! How can I help you today?');
+  if (/\bthank(s| you)\b/i.test(text)) return reply('You’re welcome. Is there anything else?', { after: true });
+  return reply(`${known} Would you like to leave your name and number?`, { offered: true });
+}

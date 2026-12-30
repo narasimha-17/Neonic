@@ -185,3 +185,17 @@
 
 /* The three dots need more weight at this size. */
 .vl .vl-more .icon { stroke-width: 3; }
+
+/* The language a voice is heard in: plain text with a small arrow, until it is pointed at. */
+.vl-about .vl-lang select { appearance: none; field-sizing: content; max-width: 100%; margin-left: -4px; padding: 2px 20px 2px 4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.vl-about .vl-lang select:hover { background: var(--surface-2); color: var(--text); }
+.vl-about .vl-lang select option { background: var(--panel); color: var(--text); }
+.vl-about .vl-lang select + .icon { width: 13px; height: 13px; margin-left: -22px; pointer-events: none; }
+
+/* The filters: one row of choices each, picked in a single click. */
+.vl-seg { display: flex; align-items: center; gap: 8px; }
+.vl-seg > span { color: var(--faint); font-size: 12.5px; }
+.vl-seg p { display: flex; gap: 2px; margin: 0; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.vl-seg button { padding: 4px 11px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 12.5px; }
+.vl-seg button:hover { color: var(--text); }
+.vl-seg button[aria-pressed='true'] { background: var(--panel); color: var(--text); font-weight: 550; box-shadow: 0 1px 4px -1px var(--shadow); }

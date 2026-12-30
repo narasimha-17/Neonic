@@ -161,7 +161,7 @@ function useRecorder(onClip, onProblem) {
 }
 
 export default function Workspace() {
-  const { messages, send, clear, load } = useConversation();
+  const { messages, send, clear, load, rate } = useConversation();
   const [text, setText] = useState('');
   const [before, setBefore] = useState(null);
   const [settings, updateSettings] = useSettings();
@@ -282,7 +282,7 @@ export default function Workspace() {
     if (item.prompt) { fill(item.prompt); return; }
     if (item.template) { createAgent(agentTemplates.find((template) => template.label === item.template)); return; }
     setBrief(item.brief || '');
-    const home = { voice: 'voice', studio: 'create', videos: 'create', ads: 'create', workflows: 'autonomy', group: 'chat', brainstorm: 'chat', compare: 'work' }[item.view];
+    const home = { voice: 'voice', studio: 'create', videos: 'create', ads: 'create', workflows: 'autonomy', group: 'chat', brainstorm: 'chat', compare: 'work', reviews: 'work' }[item.view];
     const next = sections.find((entry) => entry.id === home);
     if (next) setSection(next);
     setAgentId(null);
@@ -305,7 +305,7 @@ export default function Workspace() {
     const names = attachments.files.map((file) => file.name).join(', ') || undefined;
     const question = prompt || 'Here is a file.';
     if (!chatting && !temporary) setCurrent(Date.now());
-    send(question, answer(question, names, modes, model.id, section.id, thinking.id), names, { modes, thinking: thinking.id });
+    send(question, answer(question, names, modes, model.id, section.id, thinking.id), names, { modes, thinking: thinking.id, model: model.id });
     setText('');
     setBefore(null);
     attachments.clear();
@@ -315,7 +315,7 @@ export default function Workspace() {
   const editMessage = (id, next) => {
     const old = messages.find((message) => message.id === id);
     if (!old) return;
-    send(next, answer(next, old.file, old.modes ?? [], model.id, section.id, old.thinking), old.file, { modes: old.modes, thinking: old.thinking, from: id });
+    send(next, answer(next, old.file, old.modes ?? [], model.id, section.id, old.thinking), old.file, { modes: old.modes, thinking: old.thinking, model: model.id, from: id });
   };
 
   const submit = (event) => {
@@ -387,6 +387,39 @@ export default function Workspace() {
     setProjectId(chat.projectId);
     setDrawer(false);
   };
+
+  /* Every screen is a step in the browser's history, so Back returns to the last one, not to the landing page. */
+  const recorded = useRef(false);
+  useEffect(() => {
+    const screen = { section: section.id, view, agent: agentId, flow: flowId, chat: current };
+    const now = window.history.state?.neonic;
+    if (!recorded.current) window.history.replaceState({ neonic: screen }, '');
+    else if (JSON.stringify(now) !== JSON.stringify(screen)) window.history.pushState({ neonic: screen }, '');
+    recorded.current = true;
+  }, [section.id, view, agentId, flowId, current]);
+
+  const restore = useRef(null);
+  restore.current = ({ state }) => {
+    const screen = state?.neonic;
+    if (!screen) return;
+    if (screen.chat !== current) {
+      const chat = chats.find((item) => item.id === screen.chat);
+      if (chat) openChat(chat);
+      else { clear(); setCurrent(null); setTemporary(false); }
+      /* A chat that has since been deleted is not there to go back to. */
+      if (screen.chat && !chat) window.history.replaceState({ neonic: { ...screen, chat: null } }, '');
+    }
+    setSection(sections.find((item) => item.id === screen.section) || sections[0]);
+    setView(screen.view);
+    setAgentId(screen.agent);
+    setFlowId(screen.flow);
+    setDrawer(false);
+  };
+  useEffect(() => {
+    const back = (event) => restore.current(event);
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
 
   const createProject = (event) => {
     event.preventDefault();
@@ -706,6 +739,8 @@ export default function Workspace() {
             setSavedVoices={saved.setSavedVoices}
             myVoices={saved.myVoices}
             setMyVoices={saved.setMyVoices}
+            reviews={saved.reviews}
+            setReviews={saved.setReviews}
             shots={saved.shots}
             setShots={saved.setShots}
             brief={brief}
@@ -749,7 +784,7 @@ export default function Workspace() {
           >
             <div className="ws-column">
               {chatting ? (
-                <ChatContext.Provider value={{ actions: true, edit: editMessage, enterSends }}>
+                <ChatContext.Provider value={{ actions: true, edit: editMessage, enterSends, rate: temporary ? null : rate }}>
                   {messages.map((message) => <Message key={message.id} {...message} />)}
                 </ChatContext.Provider>
               ) : (

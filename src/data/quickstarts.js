@@ -22,13 +22,15 @@ import concert from '../assets/photos/concert.webp';
 import desk from '../assets/photos/desk.webp';
 import station from '../assets/photos/station.webp';
 import bar from '../assets/photos/bar.webp';
+import cafe from '../assets/photos/cafe.webp';
 
 
 /* "Start from a template" and "Learn". Photos are credited in assets/photos/SOURCES.md. */
 export const PHOTO_TEMPLATES = [
   { title: 'Product shot library', photo: camera, view: 'studio', brief: 'A clean studio product shot of an unbranded vintage camera on warm wood' },
   { title: 'Beverage campaign studio', photo: redcup, view: 'studio', brief: 'A bold campaign picture of an unbranded coffee drink on a deep red background' },
-  { title: 'Compare voices', photo: turntable, view: 'voice' }
+  { title: 'Compare voices', photo: turntable, view: 'voice' },
+  { title: 'Answer café calls', photo: cafe, template: 'Receptionist' }
 ];
 export const LESSON = { title: 'Getting started with Neonic', photo: notebook, tour: true };
 

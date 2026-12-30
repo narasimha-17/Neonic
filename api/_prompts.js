@@ -10,6 +10,7 @@ const read = (url) => readFileSync(url, "utf8").trim();
 
 export const PROMPTS = {
   chat: read(new URL("./_prompts/chat.md", import.meta.url)),
+  call: read(new URL("./_prompts/call.md", import.meta.url)),
   image: read(new URL("./_prompts/image.md", import.meta.url)),
   video: read(new URL("./_prompts/video.md", import.meta.url)),
   code: read(new URL("./_prompts/code.md", import.meta.url)),

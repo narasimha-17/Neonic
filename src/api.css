@@ -30,7 +30,7 @@
 .cta-submit:hover .icon { transform: translateX(3px); }
 .cta-submit .icon { transition: transform .2s var(--ease); }
 .cta-submit:disabled { opacity: .7; cursor: progress; transform: none; }
-.cta-form textarea { width: 100%; padding: 14px 18px; resize: vertical; min-height: 72px; border: 1px solid var(--line-2); border-radius: 20px; outline: 0; background: var(--panel); font-size: 15px; line-height: 1.5; color: var(--text); transition: border-color .2s, box-shadow .2s; }
+.cta-form textarea { width: 100%; padding: 14px 18px; resize: none; min-height: 72px; border: 1px solid var(--line-2); border-radius: 20px; outline: 0; background: var(--panel); font-size: 15px; line-height: 1.5; color: var(--text); transition: border-color .2s, box-shadow .2s; }
 .cta-form textarea::placeholder { color: var(--faint); }
 .cta-form textarea:focus { border-color: rgba(254, 116, 92, .7); box-shadow: 0 0 0 4px rgba(254, 110, 70, .14); }
 .cta-note { align-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: none; font-size: 13.5px; color: var(--muted); transition: color .2s, background-color .2s; }

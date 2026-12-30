@@ -24,21 +24,22 @@ export const SAMPLES = {
   or: 'ନମସ୍କାର, ଫୋନ୍ କରିଥିବାରୁ ଧନ୍ୟବାଦ। ମୁଁ କିପରି ସାହାଯ୍ୟ କରିପାରିବି?'
 };
 
-const voice = (id, name, mood, category, language, pitch, rate, hue) => ({ id, name, mood, category, language, pitch, rate, hue });
+/* The last value is whether the character is a man ('m') or a woman ('f'). */
+const voice = (id, name, mood, category, language, pitch, rate, hue, gender) => ({ id, name, mood, category, language, pitch, rate, hue, gender });
 
 export const LIBRARY = [
-  voice('kiran', 'Kiran', 'Calm and steady', 'Narration', 'hi', 0.8, 0.9, 18),
-  voice('meera', 'Meera', 'Warm and cheerful', 'Educational', 'hi', 1.2, 1, 158),
-  voice('arjun', 'Arjun', 'Confident and clear', 'Advertisement', 'en', 0.9, 1.1, 340),
-  voice('noor', 'Noor', 'Soft and friendly', 'Conversational', 'en', 1.1, 0.9, 130),
-  voice('tara', 'Tara', 'Bright and quick', 'Social media', 'te', 1.3, 1.2, 210),
-  voice('dev', 'Dev', 'Deep and slow', 'Characters', 'ta', 0.6, 0.8, 12),
-  voice('lila', 'Lila', 'Patient teacher', 'Educational', 'kn', 1.1, 0.8, 265),
-  voice('ravi', 'Ravi', 'Easy and natural', 'Conversational', 'te', 0.9, 1, 190),
-  voice('anu', 'Anu', 'Gentle storyteller', 'Narration', 'ml', 1.2, 0.9, 48),
-  voice('sahil', 'Sahil', 'Lively promoter', 'Advertisement', 'mr', 1, 1.3, 30),
-  voice('pixie', 'Pixie', 'Playful cartoon', 'Characters', 'en', 1.7, 1.1, 310),
-  voice('isha', 'Isha', 'Polite front desk', 'Conversational', 'or', 1.1, 1, 95)
+  voice('kiran', 'Kiran', 'Calm and steady', 'Narration', 'hi', 0.8, 0.9, 18, 'm'),
+  voice('meera', 'Meera', 'Warm and cheerful', 'Educational', 'hi', 1.2, 1, 158, 'f'),
+  voice('arjun', 'Arjun', 'Confident and clear', 'Advertisement', 'en', 0.9, 1.1, 340, 'm'),
+  voice('noor', 'Noor', 'Soft and friendly', 'Conversational', 'en', 1, 0.9, 130, 'm'),
+  voice('tara', 'Tara', 'Bright and quick', 'Social media', 'te', 1.3, 1.2, 210, 'f'),
+  voice('dev', 'Dev', 'Deep and slow', 'Characters', 'ta', 0.6, 0.8, 12, 'm'),
+  voice('lila', 'Lila', 'Patient teacher', 'Educational', 'kn', 1.1, 0.8, 265, 'f'),
+  voice('ravi', 'Ravi', 'Easy and natural', 'Conversational', 'te', 0.9, 1, 190, 'm'),
+  voice('anu', 'Anu', 'Gentle storyteller', 'Narration', 'ml', 1.2, 0.9, 48, 'f'),
+  voice('sahil', 'Sahil', 'Lively promoter', 'Advertisement', 'mr', 1, 1.3, 30, 'm'),
+  voice('pixie', 'Pixie', 'Playful cartoon', 'Characters', 'en', 1.7, 1.1, 310, 'f'),
+  voice('isha', 'Isha', 'Polite front desk', 'Conversational', 'or', 1.1, 1, 95, 'f')
 ];
 
 /* Ready-picked sets for the four kinds of agent. */

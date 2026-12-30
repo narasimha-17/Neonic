@@ -912,3 +912,6 @@ body:has(.auth-pop[open]) { overflow: hidden; }
 .auth-pop .auth-result p { font-size: 12.5px; }
 /* Phones zoom in on fields with smaller text than this. */
 @media (pointer: coarse) { .auth-pop .field-box input, .auth-pop .field-box select { font-size: 16px; } }
+
+/* No drag handle on any text box. */
+textarea { resize: none; }

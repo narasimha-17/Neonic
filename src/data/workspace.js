@@ -210,6 +210,7 @@ export const sections = [
       { label: 'Sessions', icon: 'clock', view: 'sessions' },
       { label: 'Shared context', icon: 'share', view: 'context' },
       { label: 'Compare responses', icon: 'columns', view: 'compare' },
+      { label: 'Model reviews', icon: 'star', view: 'reviews' },
       { heading: 'Quick starts' },
       { label: 'Summarise a document', icon: 'doc', action: 'files' },
       { label: 'Think through a decision', icon: 'branch', prompt: example('reasoning') },

@@ -1,0 +1,38 @@
+/* Thumbs under a reply, and the Model reviews page. */
+.msg-ai .msg-actions { flex-wrap: wrap; }
+.fb-thumb[aria-pressed='true'] { background: var(--surface-2); color: var(--accent); }
+.fb-row { flex-basis: 100%; }
+.fb-box { max-width: 440px; margin: 8px 0 0 8px; padding: 12px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel); }
+.fb-box p { margin: 0 0 8px; font-size: 13.5px; font-weight: 550; }
+.fb-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-tags button { padding: 5px 11px; border: 1px solid var(--line-2); border-radius: 999px; background: none; color: var(--muted); font-size: 12.5px; }
+.fb-tags button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.fb-box textarea, .mr-review textarea { width: 100%; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13.5px; resize: none; }
+.fb-done { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.fb-done small { color: var(--faint); font-size: 12px; }
+
+.mr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+.mr-card { padding: 16px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); }
+.mr-card h2 { margin: 0; font-size: 18px; }
+.mr-score { margin: 12px 0 6px; color: var(--muted); font-size: 13.5px; }
+.mr-score b { margin-right: 4px; color: var(--text); font-size: 28px; }
+.mr-bar { height: 6px; overflow: hidden; border-radius: 99px; background: var(--surface-2); }
+.mr-bar i { display: block; height: 100%; background: var(--green); }
+.mr-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.mr-tags li { padding: 3px 9px; border-radius: 999px; background: var(--surface-2); font-size: 12px; color: var(--muted); }
+.mr-review { margin-top: 14px; }
+.mr-stars { display: flex; gap: 2px; }
+.mr-stars button { display: flex; padding: 3px; border: 0; background: none; color: var(--faint); }
+.mr-stars button.on { color: #f0a020; }
+.mr-stars button.on svg { fill: currentColor; }
+.mr-stars .icon { width: 22px; height: 22px; }
+.mr-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 26px; }
+.mr-head h2 { margin: 0; font-size: 18px; }
+.mr-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.mr-list li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 14px; }
+.mr-list li > .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--muted); }
+.mr-list li > div { flex: 1; min-width: 0; }
+.mr-list b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 550; }
+.mr-list small { color: var(--faint); font-size: 12px; }
+.mr-list p { margin: 4px 0 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.mr-list .ws-pill { flex: none; }

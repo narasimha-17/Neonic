@@ -17,7 +17,7 @@
 .dm-window > div { display: grid; gap: 8px; max-height: calc(min(70vh, 560px) - 44px); padding: 12px; overflow-y: auto; }
 .dv .dm-window form { display: grid; gap: 6px; }
 .dv .dm-window :is(input, select, textarea) { width: 100%; min-height: 32px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font-size: 12.5px; }
-.dv .dm-window textarea { resize: vertical; font-family: var(--mono); font-size: 11.5px; }
+.dv .dm-window textarea { resize: none; font-family: var(--mono); font-size: 11.5px; }
 .dv .dm-window .dm-main { min-height: 30px; border: 0; border-radius: 8px; background: #1f6feb; color: #fff; font-weight: 600; }
 .dv .dm-window .dm-main:disabled { opacity: .45; }
 .dv .dm-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--text); }

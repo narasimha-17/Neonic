@@ -1,0 +1,75 @@
+/*
+ * Phones: words and one box to type in, as ChatGPT does it. No photos, illustrations or moving
+ * backgrounds. Logos and anything the reader made or added themselves stay.
+ * Loaded last, so it has the final say.
+ */
+@media (max-width: 700px) {
+  /* ---- Pictures that are only decoration ---- */
+  body .ws-card .ws-photo, body .ws-card .ws-mic, body .hs,
+  body .au-pic, body .ms-art, body .ms-categories, body .sx-list img,
+  body .is-grid img, body .is-ideas img, body .is-tiles img, body .ba, body .cp,
+  body .tts-face, body .tts-voices li span, body .vl-pop-face, body .vl-grid svg.square-face,
+  body .hero canvas, body .v-media, body .v-art, body .bm-root img, body .bm-lines, body .bm-paths,
+  body .step-art, body .why-mark, body .finale-art, body .finale-lockup, body .wk-apps,
+  body .pr-item figure, body .uc-photo, body .uc-scan-section, body .about-intro .about-mark,
+  body .cta-lines, body .cta-glow, body .auth canvas.aurora { display: none !important; }
+  body .vl-rail button, body .hs-banner { background-image: none !important; }
+  body .vl-rail button { min-height: 0; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); text-shadow: none; }
+  body .vl-rail button::before, body .vl-rail button::after { display: none; }
+
+  /* ---- Workspace home: greeting in the middle, message box at the bottom ---- */
+  body .ws-stage.home { padding-bottom: 0; overflow-y: auto; }
+  body .ws-stage.home::before { display: none; }
+  body .ws-stage.home > .ws-scroll { display: flex; flex: 1 0 auto; flex-direction: column; justify-content: center; }
+  body .ws-stage.home > .ws-shelf { order: 1; }
+  body .ws-stage.home > .ws-dock { order: 2; position: sticky; bottom: 0; z-index: 5; background: var(--bg); }
+  body .ws-home h1 { font-size: 24px; }
+  body .ws-home h1 span { font-size: 17px; }
+  body .ws-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 14px; }
+  body .ws-card { display: block; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  body .ws-card::before, body .ws-card::after, body .ws-card > p { display: none; }
+  body .ws-card > button { position: static; display: block; margin: 0; padding: 9px 14px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 13.5px; font-weight: 450; text-align: center; }
+  body .ws-card > button::after { display: none; }
+  body .ws-composer { border-radius: 26px; box-shadow: none; }
+  body .ws-composer:focus-within { border-color: var(--line-2); box-shadow: none; }
+  body .ws-composer textarea { height: 28px; }
+  body .ws-note { font-size: 11px; }
+
+  /* ---- Lists in place of picture cards ---- */
+  body .au-cards, body .is-grid, body .is-ideas, body .is-tiles { grid-template-columns: minmax(0, 1fr); }
+
+  /* ---- Public pages: plain type, plain boxes ---- */
+  body .gradient-text { background: none; color: inherit; -webkit-text-fill-color: currentColor; }
+  body .hero { min-height: calc(100svh - 70px); padding-block: 24px; }
+  body .hero .ask form, body .hero .ask form:focus-within { border: 1px solid var(--line-2); background: var(--panel); box-shadow: none; animation: none; }
+  body .hero .ask form::before, body .hero .ask form::after { display: none; }
+  body .uc-bubbles { display: none !important; }
+  body .btn-primary, body .btn-blue { border-color: transparent; background: var(--text); color: var(--bg); box-shadow: none; }
+  body .section-tint, body .finale { background: none; }
+  body .finale-grid { grid-template-columns: minmax(0, 1fr); }
+  body .auth .auth-card { box-shadow: none; }
+
+  /* ---- Cards that pop up: words only ---- */
+  body .ws-tip-art, body .ws-dots, body .sx-cats, body .is-makers img, body .ae-strip, body .ae-credits, body .ae-ideas img, body .ae-ideas canvas, body .am, body .is-column h2:has(+ .ba), body .ab-cover { display: none !important; }
+  body .pb { min-height: 30px; padding: 4px 34px; border-radius: 0; background: none; border-bottom: 1px solid var(--line); font-size: 12px; }
+  body .pb-dots, body .pb em { display: none; }
+
+  /* ---- Picture tiles become pills ---- */
+  body .is-makers { display: flex; flex-wrap: wrap; gap: 8px; }
+  body .is-makers button { width: auto; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); }
+  body .is-makers span { margin: 0; }
+
+  /* ---- Lists ---- */
+  body .ab-shelf, body .ab-own { padding: 16px; border-radius: 20px; }
+  body .ab-shelf ul { flex-direction: column; gap: 8px; margin: 0; padding: 14px 0; overflow: visible; }
+  body .ab-shelf li { flex: none; margin: 0; padding: 12px 14px; border-radius: 16px; }
+  body .ab-own, body .ab-own textarea, body .ab-voice, body .ab-voice select { min-width: 0; max-width: 100%; }
+  body .ab-voice select { flex: 1; }
+  body .ae-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+  body .ae-ideas button { width: auto; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); }
+  body .ae-ideas span { margin: 0; }
+
+  /* A voice's face is its play button, so only the button is left of it. */
+  body .ws-page .vl-orb { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: var(--panel); }
+  body .ws-page .vl-orb .icon { position: static; padding: 0; width: 12px; height: 12px; background: none; color: var(--text); opacity: 1; }
+}

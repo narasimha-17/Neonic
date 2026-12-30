@@ -1,0 +1,52 @@
+/* Audiobook shelf: each cover stands out above its card. */
+.ab { width: min(1040px, 100%); margin: 0 auto; padding: 0 4px 24px; }
+.ab .icon { flex: none; width: 16px; height: 16px; }
+.ab-shelf, .ab-own { padding: 24px; border-radius: 34px; background: var(--surface-2); }
+.ab-shelf header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.ab-shelf h1 { margin-right: auto; font-size: 30px; font-weight: 550; color: var(--muted); }
+.ab-shelf label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.ab-shelf select { max-width: 190px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); color: var(--text); font-size: 12.5px; }
+.ab-shelf ul { display: flex; gap: 18px; margin: 0 -24px; padding: 18px 24px 22px; overflow-x: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; scroll-snap-type: x mandatory; scroll-padding-inline: 24px; }
+.ab-shelf li { flex: 0 0 250px; margin-top: 76px; padding: 0 22px 18px; border: 1px solid var(--line-2); border-radius: 30px; background: var(--panel); scroll-snap-align: start; }
+.ab-cover { display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 150px; height: 216px; margin: -64px auto 18px; padding: 14px 10px; border-radius: 4px 10px 10px 4px; box-shadow: inset 6px 0 8px -6px rgba(0, 0, 0, .55), 4px 3px 0 rgba(255, 255, 255, .75), 0 18px 28px rgba(20, 20, 40, .28); text-align: center; transition: transform .3s; }
+.ab-shelf li:hover .ab-cover, .ab-shelf li[data-playing] .ab-cover { transform: translateY(-10px) rotate(-2deg); }
+.ab-cover em { font-size: 9.5px; font-style: normal; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.ab-cover svg { width: 112px; height: 112px; }
+.ab-cover strong { font-family: Georgia, 'Times New Roman', serif; font-size: 13px; line-height: 1.15; text-transform: uppercase; }
+.ab-shelf li h2 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 17px; font-weight: 600; }
+.ab-shelf li p { font-size: 14px; color: var(--muted); }
+.ab-controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.ab-controls button { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--text); }
+.ab-controls button:hover { background: var(--surface-2); }
+.ab-controls button .icon { width: 18px; height: 18px; fill: currentColor; }
+.ab-controls i { width: 11px; height: 13px; border-inline: 4px solid currentColor; }
+.ab-bar { flex: 1; height: 6px; overflow: hidden; border-radius: 6px; background: var(--line-2); }
+.ab-bar span { display: block; height: 100%; border-radius: 6px; background: var(--muted); transition: width .4s; }
+.ab-controls small { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.ab-note { font-size: 12px; color: var(--muted); }
+.ab-own { margin-top: 16px; }
+.ab-own header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.ab .ab-own h2, .ab .ab-shelf li h2 { margin: 0; }
+.ab-own h2 { font-size: 18px; }
+.ab-own header p { font-size: 13px; color: var(--muted); }
+.ab-own header label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.ab-own textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 18px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; resize: none; }
+.ab-own ol { display: grid; gap: 8px; margin-top: 12px; list-style: none; }
+.ab-own li { padding: 10px 16px; border: 1px solid var(--line-2); border-radius: 18px; background: var(--panel); }
+.ab-own li .ab-controls { margin-top: 4px; }
+
+/* Recordings */
+.ab-shelf li .ab-cover { border: 0; }
+.ab-open { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; }
+.ab-shelf li .ab-reader { font-size: 12px; margin-top: 4px; }
+.ab-shelf li[data-open] { border-color: var(--text); }
+.ab-detail { margin-top: 16px; padding: 20px 24px; border: 1px solid var(--line-2); border-radius: 30px; background: var(--panel); }
+.ab-detail header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ab-detail ol { max-height: 260px; margin-top: 10px; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.ab-detail li button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font-size: 13.5px; text-align: left; }
+.ab-detail li button:hover, .ab-detail li button[aria-current] { background: var(--surface-2); }
+.ab-detail li button[aria-current] { font-weight: 650; }
+.ab-detail li small { color: var(--muted); }
+.ab-controls input[type='range'] { flex: 1; min-width: 0; accent-color: var(--muted); }
+.ab-voice { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.ab-voice select { max-width: 320px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); color: var(--text); }

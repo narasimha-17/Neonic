@@ -60,14 +60,14 @@ export default function useConversation() {
 
   useEffect(() => () => { run.current += 1; }, []);
 
-  const send = useCallback(async (prompt, blocks, file, { fresh = false, modes, thinking, from } = {}) => {
+  const send = useCallback(async (prompt, blocks, file, { fresh = false, modes, thinking, model, from } = {}) => {
     const id = ++run.current;
     const question = { id: ++nextId.current, role: 'user', text: prompt, file, modes, thinking };
     const answerId = ++nextId.current;
     const stream = !reducedMotion();
 
     if (typeof blocks.then === 'function') {
-      const waiting = { id: answerId, role: 'ai', blocks: [], shown: 0, typing: true, stream, pending: id, making: PICTURE_REQUEST.test(prompt) ? 'image' : undefined };
+      const waiting = { id: answerId, role: 'ai', model, blocks: [], shown: 0, typing: true, stream, pending: id, making: PICTURE_REQUEST.test(prompt) ? 'image' : undefined };
       dispatch({ type: 'ask', question, waiting, fresh, from });
       const reply = await blocks;
       dispatch({ type: 'resolve', run: id, blocks: reply });
@@ -77,7 +77,7 @@ export default function useConversation() {
     dispatch({ type: 'ask', question, fresh, from });
     await wait(350);
     if (id !== run.current) return;
-    dispatch({ type: 'append', message: { id: answerId, role: 'ai', blocks, shown: 0, typing: true, stream } });
+    dispatch({ type: 'append', message: { id: answerId, role: 'ai', model, blocks, shown: 0, typing: true, stream } });
     await wait(750);
     if (id !== run.current) return;
 
@@ -93,6 +93,9 @@ export default function useConversation() {
     dispatch({ type: 'clear' });
   }, []);
 
+  /* Keeps a thumbs up or down with the reply it was given to. */
+  const rate = useCallback((id, feedback) => dispatch({ type: 'patch', id, changes: { feedback } }), []);
+
   /* Brings back an earlier conversation, with any half-played answer shown in full. */
   const load = useCallback((list) => {
     run.current += 1;
@@ -104,5 +107,5 @@ export default function useConversation() {
   /* Something is being said or waited for: an answer is on its way or still playing. */
   const busy = useMemo(() => messages.some((m) => m.role === 'ai' && (m.pending || m.typing || m.shown < m.blocks.length)), [messages]);
 
-  return { messages, send, clear, load, busy };
+  return { messages, send, clear, load, busy, rate };
 }

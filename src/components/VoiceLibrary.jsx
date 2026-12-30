@@ -5,6 +5,7 @@ import { Nothing } from './Page.jsx';
 import { languageOf, languages } from '../data/languages.js';
 import VoiceCreate from './VoiceCreate.jsx';
 import SquareFace from './SquareFace.jsx';
+import { speak, stopSpeaking } from '../lib/speak.js';
 import { ABOUT, LIBRARY, SAMPLES, USE_CASES, VOICE_CATEGORIES } from '../data/voices.js';
 import '../voices.css';
 import frontdesk from '../assets/photos/frontdesk.webp';
@@ -22,42 +23,35 @@ const SORTS = [
 ];
 const PITCHES = { low: (pitch) => pitch < 1, normal: (pitch) => pitch >= 1 && pitch <= 1.15, high: (pitch) => pitch > 1.15 };
 const PACES = { slow: (rate) => rate < 1, normal: (rate) => rate === 1, fast: (rate) => rate > 1 };
-const speaks = (browserVoice, language) => browserVoice.lang.toLowerCase().startsWith(language);
 const orb = (hue) => ({ '--hue': hue });
 
 /* Plays one voice at a time. A device voice is used when there is one, an online one otherwise. */
 export function usePlayer(browserVoices) {
   const [playing, setPlaying] = useState(null);
   const [problem, setProblem] = useState('');
+  const [heard, setHeard] = useState('');
   const current = useRef(null);
-  useEffect(() => () => { current.current = null; window.speechSynthesis?.cancel(); }, []);
+  useEffect(() => () => { current.current = null; stopSpeaking(); }, []);
 
-  const play = (item) => {
-    const speech = window.speechSynthesis;
-    speech?.cancel();
+  const play = (item, language = item.language) => {
+    stopSpeaking();
     setProblem('');
-    if (playing === item.id) { current.current = null; setPlaying(null); return; }
-    const fitting = browserVoices.filter((other) => speaks(other, item.language));
-    const chosen = fitting.find((other) => other.localService) || fitting[0];
-    if (!chosen) {
-      setPlaying(null);
-      setProblem(`This browser has no ${languageOf(item.language).name} voice, so ${item.name} can’t be played here.`);
-      return;
-    }
-    const next = new SpeechSynthesisUtterance(SAMPLES[item.language]);
-    next.voice = chosen;
-    next.lang = chosen.lang;
-    next.pitch = item.pitch;
-    next.rate = item.rate;
-    const done = () => { if (current.current === next) setPlaying(null); };
-    next.onend = done;
-    next.onerror = done;
-    current.current = next;
+    if (playing === item.id && heard === language) { current.current = null; setPlaying(null); return; }
+    const mine = {};
+    current.current = mine;
     setPlaying(item.id);
-    speech.speak(next);
+    setHeard(language);
+    /* The Hindi sample's verb changes with who is speaking. */
+    const text = item.gender === 'm' ? SAMPLES[language].replace('सकती', 'सकता') : SAMPLES[language];
+    const started = speak({
+      text, language, voices: browserVoices, gender: item.gender, pitch: item.pitch, rate: item.rate,
+      onEnd: () => { if (current.current === mine) setPlaying(null); },
+      onNote: (note) => { if (current.current === mine) setProblem(note); }
+    });
+    if (!started) setPlaying(null);
   };
 
-  return { playing, problem, play };
+  return { playing, heard, problem, play };
 }
 
 const PACE = (rate) => (rate < 1 ? 'Slow' : rate > 1 ? 'Fast' : 'Normal');
@@ -66,7 +60,7 @@ const TONE = (pitch) => (pitch < 1 ? 'Low' : pitch > 1.15 ? 'High' : 'Medium');
 const Flag = ({ language }) => (language === 'en' ? <Icon name="globe" /> : <i className="vl-flag" aria-hidden="true" />);
 
 /* What shows when you point at a voice. */
-function About({ item, mine, spoken, onPlay, playing }) {
+function About({ item, mine, onPlay, playing }) {
   const [more, setMore] = useState(false);
   const text = mine ? `${item.mood}. A style you made.` : ABOUT[item.id] || item.mood;
   const cases = USE_CASES.filter((set) => set.ids.includes(item.id)).map((set) => set.id.toLowerCase());
@@ -77,7 +71,7 @@ function About({ item, mine, spoken, onPlay, playing }) {
       <p className={more ? undefined : 'vl-clamp'}>{text}</p>
       {text.length > 120 && <button type="button" className="vl-read" onClick={() => setMore(!more)}>{more ? 'show less' : 'read more'}</button>}
       <ul>
-        <li><Icon name="globe" />{spoken.length ? `Speaks ${spoken.length} language${spoken.length === 1 ? '' : 's'} in this browser` : 'No matching voice in this browser'}</li>
+        {item.gender && <li><Icon name="mic" />{item.gender === 'f' ? 'Female' : 'Male'} voice</li>}
         <li><Icon name="gauge" />{PACE(item.rate)} speed ({item.rate.toFixed(1)}×) · {TONE(item.pitch).toLowerCase()} pitch</li>
         {cases.length > 0 && <li><Icon name="headset" />Picked for {cases.join(', ')}</li>}
       </ul>
@@ -119,9 +113,10 @@ function Floating({ anchor, onClose, children }) {
 }
 
 /* The add, listen and more buttons of one voice. */
-function VoiceCard({ item, added, mine, playing, onPlay, onToggle, onCreate, menuOpen, onMenu, agents, onUse, onDelete, others, spoken }) {
-  const language = languageOf(item.language);
+function VoiceCard({ item, added, mine, playing, onPlay, onToggle, onCreate, menuOpen, onMenu, agents, onUse, onDelete }) {
   const [about, setAbout] = useState(false);
+  /* The language it is heard in: its own until another is picked. */
+  const [chosen, setChosen] = useState(item.language);
   const card = useRef(null);
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -131,21 +126,35 @@ function VoiceCard({ item, added, mine, playing, onPlay, onToggle, onCreate, men
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setAbout(on), on ? 450 : 200);
   };
+  /* With no language it stops what is playing; otherwise it plays the one in the list. */
+  const toggle = () => onPlay(playing ? undefined : chosen);
   return (
     <li ref={card} className={`vl-card${playing ? ' playing' : ''}${menuOpen || about ? ' held' : ''}`} onPointerEnter={(event) => hover(event, true)} onPointerLeave={(event) => hover(event, false)} onKeyDown={(event) => { if (event.key === 'Escape') setAbout(false); }}>
-      {about && !menuOpen && <Floating anchor={card} onClose={() => setAbout(false)}><About item={item} mine={mine} spoken={spoken} onPlay={onPlay} playing={playing} /></Floating>}
-      <button type="button" className="vl-orb" style={orb(item.hue)} aria-label={`${playing ? 'Stop' : 'Play'} ${item.name}`} onClick={onPlay}>
+      {about && !menuOpen && <Floating anchor={card} onClose={() => setAbout(false)}><About item={item} mine={mine} onPlay={toggle} playing={playing} /></Floating>}
+      <button type="button" className="vl-orb" style={orb(item.hue)} aria-label={`${playing ? 'Stop' : 'Play'} ${item.name}`} onClick={toggle}>
         <SquareFace name={item.name} hue={item.hue} />
         <Icon name={playing ? 'stop' : 'play'} />
       </button>
       <div className="vl-about">
         <b title={`${item.name} - ${item.mood}`}>{item.name} - {item.mood}</b>
         <span>{item.category}{mine && <em>Made by you</em>}</span>
-        <span className="vl-lang"><Flag language={item.language} />{language.name}{others > 0 && <em title="Other languages this browser can speak">+{others}</em>}</span>
+        <span className="vl-lang">
+          <Flag language={chosen} />
+          <select
+            aria-label={`Language ${item.name} speaks`}
+            title="Choose the language to hear"
+            value={chosen}
+            onPointerDown={() => { clearTimeout(timer.current); setAbout(false); }}
+            onChange={(event) => { setChosen(event.target.value); onPlay(event.target.value); }}
+          >
+            {languages.map((other) => <option key={other.id} value={other.id}>{other.name}</option>)}
+          </select>
+          <Icon name="chevron" />
+        </span>
       </div>
       <div className="vl-actions">
         <button type="button" className="icon-btn" aria-label="Create a voice" title="Create a voice" onClick={onCreate}><Icon name="plus" /></button>
-        <button type="button" className="icon-btn" aria-label={`${playing ? 'Stop' : 'Listen to'} ${item.name}`} onClick={onPlay}><Icon name={playing ? 'stop' : 'wave'} /></button>
+        <button type="button" className="icon-btn" aria-label={`${playing ? 'Stop' : 'Listen to'} ${item.name}`} onClick={toggle}><Icon name={playing ? 'stop' : 'wave'} /></button>
         <div className="vl-more">
           <button type="button" className="icon-btn" aria-expanded={menuOpen} aria-label={`More for ${item.name}`} onClick={onMenu}><Icon name="more" /></button>
           {menuOpen && (
@@ -173,6 +182,7 @@ export default function VoiceLibrary({ browserVoices, agents, setAgents, savedVo
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pitch, setPitch] = useState('');
   const [pace, setPace] = useState('');
+  const [gender, setGender] = useState('');
   const [sort, setSort] = useState('featured');
   const [menu, setMenu] = useState(null);
   const railRef = useRef(null);
@@ -197,13 +207,14 @@ export default function VoiceLibrary({ browserVoices, agents, setAgents, savedVo
     && (!picked || picked.ids.includes(item.id))
     && (!pitch || PITCHES[pitch](item.pitch))
     && (!pace || PACES[pace](item.rate))
+    && (!gender || item.gender === gender)
   ));
   if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
   if (sort === 'slow') shown.sort((a, b) => a.rate - b.rate);
   if (sort === 'fast') shown.sort((a, b) => b.rate - a.rate);
 
-  const narrowed = Boolean(words || language || category || picked || pitch || pace);
-  const clear = () => { setSearch(''); setLanguage(''); setCategory(''); setUseCase(''); setPitch(''); setPace(''); };
+  const narrowed = Boolean(words || language || category || picked || pitch || pace || gender);
+  const clear = () => { setSearch(''); setLanguage(''); setCategory(''); setUseCase(''); setPitch(''); setPace(''); setGender(''); };
 
   const use = (item, agent) => {
     setAgents((all) => all.map((other) => (other.id === agent.id ? { ...other, style: item.id, pitch: item.pitch, rate: item.rate } : other)));
@@ -217,10 +228,9 @@ export default function VoiceLibrary({ browserVoices, agents, setAgents, savedVo
       item={item}
       mine={myVoices.some((other) => other.id === item.id)}
       added={savedVoices.includes(item.id)}
-      spoken={languages.filter((other) => browserVoices.some((voice) => speaks(voice, other.id)))}
-      others={languages.filter((other) => other.id !== item.language && browserVoices.some((voice) => speaks(voice, other.id))).length}
       playing={player.playing === item.id}
-      onPlay={() => player.play(item)}
+      /* A language means one was just picked from the list; the play buttons give none, and stop what is playing. */
+      onPlay={(language) => player.play(item, typeof language === 'string' ? language : player.playing === item.id ? player.heard : undefined)}
       onCreate={() => { setMenu(null); setCreating(true); }}
       onToggle={() => setSavedVoices((all) => (all.includes(item.id) ? all.filter((id) => id !== item.id) : [...all, item.id]))}
       menuOpen={menu === item.id}
@@ -264,8 +274,20 @@ export default function VoiceLibrary({ browserVoices, agents, setAgents, savedVo
 
       {filtersOpen && (
         <div className="vl-filters">
-          <label>Pitch<select value={pitch} onChange={(event) => setPitch(event.target.value)}><option value="">Any</option><option value="low">Low</option><option value="normal">Medium</option><option value="high">High</option></select></label>
-          <label>Speed<select value={pace} onChange={(event) => setPace(event.target.value)}><option value="">Any</option><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></label>
+          {[
+            ['Voice', gender, setGender, [['f', 'Female'], ['m', 'Male']]],
+            ['Pitch', pitch, setPitch, [['low', 'Low'], ['normal', 'Medium'], ['high', 'High']]],
+            ['Speed', pace, setPace, [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]]
+          ].map(([name, value, set, options]) => (
+            <div key={name} className="vl-seg" role="group" aria-label={name}>
+              <span>{name}</span>
+              <p>
+                {[['', 'Any'], ...options].map(([id, label]) => (
+                  <button key={id} type="button" aria-pressed={value === id} onClick={() => set(id)}>{label}</button>
+                ))}
+              </p>
+            </div>
+          ))}
         </div>
       )}
 
@@ -277,7 +299,7 @@ export default function VoiceLibrary({ browserVoices, agents, setAgents, savedVo
         ))}
       </div>
 
-      {player.problem && <p className="ws-notice" role="alert">{player.problem}</p>}
+      {player.problem && <p className="ws-notice ws-toast" role="alert">{player.problem}</p>}
 
       <div className="vl-head">
         <h2>{picked ? `Voices for ${picked.id.toLowerCase()}` : tab === 'mine' ? 'My Voices' : narrowed ? 'Matching voices' : 'Featured voices'}</h2>

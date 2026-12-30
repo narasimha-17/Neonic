@@ -117,7 +117,9 @@
 .ws-grow { flex: 1; }
 .ws-open { display: none; }
 .ws-stage { display: flex; flex: 1; flex-direction: column; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(var(--ink), .15) transparent; }
-.ws-stage.home { justify-content: safe center; overflow-y: auto; padding-bottom: 4vh; }
+.ws-stage.home { overflow-y: auto; padding-bottom: 4vh; }
+/* The greeting and message box sit in the middle of the screen; the cards follow below. */
+.ws-stage.home::before { content: ''; flex: 0 0 max(0px, calc(50% - 150px)); }
 .ws-stage.home > * { flex: none; }
 .ws-scroll { position: relative; overflow-anchor: none; padding: 8px 16px 20px; scrollbar-width: thin; scrollbar-color: rgba(var(--ink), .15) transparent; }
 .chatting .ws-scroll { flex: 1; min-height: 0; overflow-y: auto; }
@@ -189,7 +191,7 @@
 .ws-bars > li > i { display: block; height: 10px; border-left: 1px solid var(--line-2); }
 .ws-bars i i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--sky); }
 .ws-bars b { font-weight: 550; text-align: right; }
-.ws-area { width: 100%; padding: 14px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); font-size: 15px; line-height: 1.6; resize: vertical; }
+.ws-area { width: 100%; padding: 14px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); font-size: 15px; line-height: 1.6; resize: none; }
 .ws-compare-form { display: flex; gap: 8px; }
 .ws-compare-form input { flex: 1; min-width: 0; min-height: 42px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); font-size: 15px; }
 .ws-compare-form .ws-pill { min-height: 42px; }
@@ -224,7 +226,7 @@
 .ws-fields label.ws-check { flex-direction: row; align-items: center; gap: 10px; font-weight: 400; }
 .ws-fields label.ws-check input { flex: none; }
 .ws-fields input[type='text'], .ws-fields textarea, .ws-fields select { width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 400; line-height: 1.5; }
-.ws-fields textarea { resize: vertical; }
+.ws-fields textarea { resize: none; }
 .ws-fields input[type='range'] { width: 100%; accent-color: var(--sky); }
 .ws-call { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--bg-2); text-align: center; }
 .ws-orb { display: grid; flex: none; place-items: center; width: 74px; height: 74px; margin: 6px 0; border-radius: 50%; background: linear-gradient(135deg, #fda341, #fe442b 40%, #a788d2 70%, #4470da); color: #fff; }
@@ -401,6 +403,8 @@
 .ws-files button { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
 .ws-files button .icon { width: 14px; height: 14px; }
 .ws-notice { display: block; width: fit-content; max-width: 100%; margin: 0 auto 8px; padding: 7px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); font-size: 13px; }
+/* A notice that has to be seen wherever the page is scrolled to. */
+.ws-notice.ws-toast { position: fixed; left: 50%; bottom: 20px; z-index: 60; width: max-content; max-width: calc(100vw - 24px); margin: 0; transform: translateX(-50%); border-radius: 14px; box-shadow: 0 8px 28px rgb(0 0 0 / .18); }
 
 /* ---------- Narrower or shorter windows ---------- */
 @media (max-width: 1149px) {
@@ -572,7 +576,7 @@ img.ws-avatar { object-fit: cover; }
 .st-block { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; }
 .st-block label { font-size: 14.5px; font-weight: 500; }
 .st-block p { font-size: 13px; color: var(--faint); }
-.st-block textarea { width: 100%; padding: 10px 14px; line-height: 1.5; resize: vertical; }
+.st-block textarea { width: 100%; padding: 10px 14px; line-height: 1.5; resize: none; }
 
 @media (max-width: 720px) {
   .st-frame { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
@@ -759,6 +763,11 @@ li[data-state="done"] .va-dot { border-color: transparent; background: var(--gre
 @supports (field-sizing: content) {
   .ws .ws-fields textarea, .ws .ws-desk-field textarea { field-sizing: content; resize: none; min-height: 40px; max-height: 320px; }
 }
+
+/* The card photos are kept short, so they don't crowd the message box. */
+.ws-card .ws-photo { height: 84px; aspect-ratio: auto; object-fit: cover; }
+.ws-card .ws-mic { top: 33px; }
+@media (max-width: 560px) { .ws-card .ws-photo { height: 64px; } .ws-card .ws-mic { top: 24px; width: 36px; height: 36px; margin-left: -18px; } }
 
 /* The greeting sits in the middle, above the message box. */
 .ws-home { text-align: center; }

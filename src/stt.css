@@ -1,0 +1,32 @@
+/* Speech to Text: the language, one large microphone, and the sheet the words land on. */
+.stt { --mic: #e2485c; }
+.stt-languages { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 16px; }
+.stt-languages button { padding: 5px 13px; border: 1px solid var(--line-2); border-radius: 999px; background: none; color: var(--muted); font-size: 13px; }
+.stt-languages button:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
+.stt-languages button[aria-pressed='true'] { border-color: var(--text); background: var(--text); color: var(--panel); }
+.stt-languages button:disabled:not([aria-pressed='true']) { opacity: .45; }
+.stt-mic { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 34px 0 22px; }
+.stt-mic button { position: relative; display: grid; place-items: center; width: 92px; height: 92px; border: 0; border-radius: 50%; background: var(--text); color: var(--panel); box-shadow: 0 20px 40px -20px var(--shadow); transition: transform .2s var(--ease), background-color .2s; }
+.stt-mic button:hover:not(:disabled) { transform: scale(1.05); }
+.stt-mic button:disabled { opacity: .4; }
+.stt .stt-mic .icon { width: 34px; height: 34px; }
+.stt-mic button::before, .stt-mic button::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--mic); border-radius: 50%; opacity: 0; pointer-events: none; }
+.stt.on .stt-mic button { background: var(--mic); color: #fff; }
+.stt.on .stt-mic button::before { animation: stt-ring 1.8s ease-out infinite; }
+.stt.on .stt-mic button::after { animation: stt-ring 1.8s ease-out .9s infinite; }
+@keyframes stt-ring { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.8); } }
+.stt-mic p { margin: 0; color: var(--muted); font-size: 14px; text-align: center; }
+.stt-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 28px; }
+.stt-wave i { width: 3px; height: 4px; border-radius: 3px; background: var(--line-2); }
+.stt.on .stt-wave i { background: var(--mic); animation: stt-wave .7s ease-in-out calc(var(--i) * -80ms) infinite alternate; }
+@keyframes stt-wave { from { height: 4px; } 50% { height: 24px; } to { height: 9px; } }
+.stt-sheet { border: 1px solid var(--line-2); border-radius: 22px; background: var(--panel); box-shadow: 0 24px 50px -36px var(--shadow); transition: border-color .25s; }
+.stt.on .stt-sheet, .stt-sheet:focus-within { border-color: color-mix(in srgb, var(--mic) 55%, transparent); }
+.stt-sheet textarea { display: block; width: 100%; min-height: 170px; padding: 16px 18px; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 18px; line-height: 1.6; resize: none; }
+.stt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 10px 8px 18px; border-top: 1px solid var(--line-2); }
+.stt-bar small { margin-right: auto; color: var(--faint); font-size: 12px; }
+.stt-bar button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 13px; }
+.stt-bar button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.stt-bar button:disabled { opacity: .4; }
+.stt .stt-bar .icon { width: 15px; height: 15px; }
+@media (prefers-reduced-motion: reduce) { .stt * { animation: none !important; } }

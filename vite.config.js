@@ -13,7 +13,7 @@ function localApi() {
       for (const [key, value] of Object.entries(loadEnv(server.config.mode, server.config.root, ''))) {
         if (process.env[key] === undefined) process.env[key] = value;
       }
-      for (const route of ['chat', 'api-request', 'auth']) server.middlewares.use(`/api/${route}`, async (req, res) => {
+      for (const route of ['chat', 'api-request', 'auth', 'tts', 'video']) server.middlewares.use(`/api/${route}`, async (req, res) => {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
         const body = Buffer.concat(chunks).toString();
@@ -26,8 +26,8 @@ function localApi() {
         };
         try {
           const { default: handler } = await server.ssrLoadModule(`/api/${route}.js`);
-          /* Sign-in redirects and sets cookies, so it gets the response itself. */
-          await handler(req, route === 'auth' ? res : reply);
+          /* Sign-in redirects and sets cookies, and speech and video send files, so they get the response itself. */
+          await handler(req, ['auth', 'tts', 'video'].includes(route) ? res : reply);
         } catch (error) {
           console.error(`api/${route} failed:`, error.message);
           reply.status(500).json({ success: false, error: 'The local API failed' });

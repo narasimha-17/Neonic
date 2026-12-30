@@ -1,0 +1,40 @@
+/* A voice agent's settings: three cards, one setting to a line. */
+.va-editor { grid-template-columns: minmax(0, 1fr); }
+.va-edit { display: grid; gap: 14px; }
+.va-edit section { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); }
+.va-edit section h2 { margin: 0; font-size: 15px; }
+.va-edit .icon { width: 14px; height: 14px; flex: none; }
+.va-edit small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.va-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.va-text { display: grid; gap: 5px; font-size: 12.5px; font-weight: 550; color: var(--muted); }
+.va-edit input[type='text'], .va-edit textarea { width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 400; line-height: 1.5; resize: none; field-sizing: content; }
+.va-edit input[type='text']:focus, .va-edit textarea:focus { border-color: var(--line-2); outline: 0; background: var(--panel); box-shadow: 0 0 0 3px var(--surface-2); }
+.va-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 13.5px; }
+.va-line > span:first-child { flex: 1; min-width: 0; }
+.va-select { position: relative; display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 60%; border-radius: 30px; }
+.va-select:hover, .va-select:focus-within { background: var(--surface-2); }
+.va-select select { min-width: 0; max-width: 100%; padding: 6px 30px 6px 12px; border: 0; border-radius: 30px; appearance: none; field-sizing: content; background: transparent; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 550; text-align: right; text-overflow: ellipsis; cursor: pointer; }
+.va-select option { background: var(--panel); text-align: left; }
+.va-select .icon { position: absolute; right: 10px; color: var(--muted); pointer-events: none; }
+.va-edit .va-speed > span:first-child { flex: 1; }
+.va-speed input { width: min(180px, 40%); accent-color: var(--text); }
+.va-speed b { min-width: 34px; text-align: right; font-weight: 550; }
+.va-check { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--muted); }
+.va-answers { display: grid; gap: 8px; }
+.va-answers > p { font-size: 12.5px; font-weight: 550; color: var(--muted); }
+.va-answers ul { display: grid; gap: 8px; list-style: none; }
+.va-answers li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding: 8px; border: 1px solid var(--line-2); border-radius: 16px; }
+.va-answers li input { grid-column: 1; font-weight: 600 !important; font-size: 13px !important; background: transparent !important; padding-block: 3px !important; }
+.va-answers li textarea { grid-column: 1 / -1; }
+.va-answers li .icon-btn { grid-column: 2; grid-row: 1; width: 28px; height: 28px; }
+.va-answers > .ws-pill { display: inline-flex; align-items: center; gap: 6px; width: fit-content; }
+/* What the agent has written down during a call. */
+.va-noted { display: grid; gap: 6px; width: 100%; padding: 12px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel); text-align: left; font-size: 12.5px; }
+.va-noted p { display: grid; }
+.va-noted span { font-weight: 650; color: #7c3aed; }
+/* Text boxes grow with what is typed. */
+.va-edit textarea { min-height: 62px; }
+@media (min-width: 900px) {
+  .va-editor { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .va-editor > .ws-call { position: sticky; top: 8px; }
+}

@@ -56,7 +56,7 @@ export function hit(context, out, { at, length, from = 440, to = from, type = 's
   source.stop(at + length);
 }
 
-const render = (seconds, build) => {
+export const render = (seconds, build) => {
   const context = new (Offline())(2, Math.ceil(RATE * seconds), RATE);
   build(context, context.destination);
   return context.startRendering();
@@ -88,29 +88,6 @@ export const MOODS = {
   Dreamy: [[0, 4, 11], [5, 9, 16], [2, 5, 12], [-1, 2, 9]],
   Tense: [[-3, 0, 4], [-4, 0, 3], [-7, -4, 0], [-8, -4, -1]]
 };
-const note = (semitones) => 261.63 * 2 ** (semitones / 12);
-
-/* Eight bars of chords, bass and drums. A simple pattern player, not a music model. */
-export function music(mood, tempo, drums) {
-  const beat = 60 / tempo;
-  return render(beat * 32 + 1, (c, o) => {
-    for (let bar = 0; bar < 8; bar += 1) {
-      const chord = MOODS[mood][bar % 4];
-      const at = bar * beat * 4;
-      chord.forEach((step) => hit(c, o, { at, length: beat * 4, from: note(step), type: 'triangle', level: 0.11 }));
-      for (let i = 0; i < 8; i += 1) hit(c, o, { at: at + i * beat * 0.5, length: beat * 0.45, from: note(chord[i % 3] + 12), level: 0.07 });
-      [0, 2].forEach((i) => hit(c, o, { at: at + i * beat, length: beat * 1.6, from: note(chord[0] - 24), level: 0.28 }));
-      if (drums) {
-        for (let i = 0; i < 4; i += 1) {
-          if (i % 2 === 0) hit(c, o, { at: at + i * beat, length: 0.22, from: 150, to: 42, level: 0.6 });
-          else hit(c, o, { at: at + i * beat, length: 0.14, noise: true, level: 0.18, cut: ['highpass', 1500] });
-          hit(c, o, { at: at + (i + 0.5) * beat, length: 0.05, noise: true, level: 0.08, cut: ['highpass', 7000] });
-        }
-      }
-    }
-  });
-}
-
 export const VOICES = { Deeper: 0.8, Higher: 1.25, Chipmunk: 1.55, Giant: 0.62, Robot: 1, Telephone: 1, Echo: 1 };
 export function change(buffer, style) {
   const speed = VOICES[style];

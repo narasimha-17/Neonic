@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { Nothing, Page } from './Page.jsx';
-import { answerFor, named, parseAnswers } from '../lib/agent.js';
+import { named, parseAnswers } from '../lib/agent.js';
+import { modelTurn, ruleTurn } from '../lib/brain.js';
 import { agentTemplates } from '../data/workspace.js';
 import { languageOf, languages, linesIn, stylesOf } from '../data/languages.js';
 import { WorkflowRun } from './Workflows.jsx';
 import AgentMascot from './AgentMascot.jsx';
 import VoiceLibrary from './VoiceLibrary.jsx';
 import { LIBRARY } from '../data/voices.js';
+import { pickVoice } from '../lib/voicePick.js';
+import { speak, stopSpeaking } from '../lib/speak.js';
+import { serverReady } from '../lib/serverVoice.js';
+import { indianOnly, isIndian } from '../lib/indian.js';
+import '../voiceagent.css';
 
 /*
  * Genie, the voice agent for a business: set one up, then try it in a test call. The browser does the
@@ -28,7 +34,7 @@ function useVoices() {
   useEffect(() => {
     const speech = window.speechSynthesis;
     if (!speech) return undefined;
-    const load = () => setVoices([...speech.getVoices()]);
+    const load = () => setVoices(indianOnly(speech.getVoices()));
     load();
     speech.addEventListener('voiceschanged', load);
     return () => speech.removeEventListener('voiceschanged', load);
@@ -36,7 +42,7 @@ function useVoices() {
   return voices;
 }
 
-function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
+function TestCall({ agent, voice, spare, workflows, ...runProps }) {
   const [after, setAfter] = useState(null); /* what was asked in the call that just ended */
   const [lines, setLines] = useState(null); /* null until a call starts */
   const [text, setText] = useState('');
@@ -46,6 +52,11 @@ function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
   const recognition = useRef(null);
   const utterance = useRef(null);
   const nextId = useRef(0);
+  const [thinking, setThinking] = useState(false);
+  const [noted, setNoted] = useState([]); /* bookings, messages and orders taken in this call or the last */
+  const [offline, setOffline] = useState(false);
+  /* What the call has said so far and where the rules have got to, read by replies that arrive later. */
+  const call = useRef({ id: 0, history: [], state: {}, model: true });
   const logRef = useRef(null);
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const language = languageOf(agent.language);
@@ -55,35 +66,39 @@ function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
   const hush = () => {
     recognition.current?.abort();
     utterance.current = null;
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     setSpeaking(false);
   };
-  useEffect(() => hush, []);
+  useEffect(() => () => { call.current.id += 1; hush(); }, []);
 
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [lines]);
 
   const say = (words) => {
-    if (!voice) return;
-    window.speechSynthesis.cancel();
-    const next = new SpeechSynthesisUtterance(words);
-    next.voice = voice;
-    next.lang = voice.lang;
-    next.rate = agent.rate;
-    next.pitch = agent.pitch || 1;
+    /* Where the browser has no voice at all, there is nothing to say it with. */
+    if (!voice && !spare.length && !serverReady()) return;
     /* A cancelled sentence reports its end late; only the newest one may change the picture. */
-    const done = () => { if (utterance.current === next) setSpeaking(false); };
-    next.onend = done;
-    next.onerror = done;
-    utterance.current = next;
+    const mine = {};
+    utterance.current = mine;
     setSpeaking(true);
-    window.speechSynthesis.speak(next);
+    const started = speak({
+      text: words, language: language.id, voice, voices: spare, gender: LIBRARY.find((item) => item.id === agent.style)?.gender,
+      pitch: agent.pitch || 1, rate: agent.rate,
+      onEnd: () => { if (utterance.current === mine) setSpeaking(false); },
+      onNote: setProblem
+    });
+    if (!started) setSpeaking(false);
   };
 
   const line = (from, words) => ({ id: ++nextId.current, from, text: words });
 
   const start = () => {
     const greeting = named(agent.greeting, agent);
-    setLines([line('agent', greeting)]);
+    const first = line('agent', greeting);
+    call.current = { id: call.current.id + 1, history: [first], state: {}, model: true };
+    setLines([first]);
+    setNoted([]);
+    setOffline(false);
+    setThinking(false);
     setProblem('');
     setAfter(null);
     say(greeting);
@@ -92,20 +107,45 @@ function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
   /* Ending a call is what starts the workflows that wait for one. */
   const end = () => {
     hush();
+    call.current.id += 1;
+    setThinking(false);
     const questions = lines.filter((item) => item.from === 'caller').map((item) => item.text);
     setLines(null);
     if (questions.length) setAfter({ id: Date.now(), questions, ids: workflows.filter((item) => item.trigger === 'call' && item.steps.length).map((item) => item.id) });
   };
 
-  const hear = (question) => {
-    const reply = answerFor(agent, question);
-    setLines((all) => [...(all || []), line('caller', question), line('agent', reply)]);
-    say(reply);
+  const hear = async (question) => {
+    const now = call.current;
+    const before = [...now.history];
+    const asked = line('caller', question);
+    now.history.push(asked);
+    setLines([...now.history]);
+    hush();
+    setThinking(true);
+    const mine = now.history.length;
+    let turn = null;
+    if (now.model) {
+      turn = await modelTurn(agent, before, question);
+      /* Once it can't be reached, the rest of the call doesn't wait for it. */
+      if (!turn) now.model = false;
+    }
+    /* The call ended, or the caller spoke again while this was being worked out. */
+    if (call.current !== now || now.history.length !== mine) return;
+    if (!turn) {
+      turn = ruleTurn(agent, question, now.state);
+      now.state = turn.state;
+      setOffline(true);
+    }
+    now.history.push(line('agent', turn.say));
+    setLines([...now.history]);
+    setThinking(false);
+    if (turn.action) setNoted((all) => [...all, turn.action]);
+    say(turn.say);
   };
 
   const submit = (event) => {
     event.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || thinking) return;
     hear(text.trim());
     setText('');
   };
@@ -134,7 +174,7 @@ function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
         </>
       ) : (
         <>
-          <p className="ws-call-state" role="status">{listening ? 'Listening…' : speaking ? 'Speaking…' : 'Your turn: ask as a caller would.'}</p>
+          <p className="ws-call-state" role="status">{listening ? 'Listening…' : thinking ? 'Thinking…' : speaking ? 'Speaking…' : 'Your turn: ask as a caller would.'}</p>
           <div className="ws-call-log" role="log" aria-label="Call transcript" tabIndex="0" ref={logRef}>
             {lines.map((item) => (
               <p key={item.id} data-from={item.from} lang={lang}><small>{item.from === 'agent' ? agent.name || 'Agent' : 'Caller'}</small>{item.text}</p>
@@ -142,7 +182,7 @@ function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
           </div>
           <form className="ws-compare-form" onSubmit={submit}>
             <input type="text" lang={lang} aria-label="What the caller says" placeholder={language.ask || 'Type what a caller says'} maxLength="300" value={text} onChange={(event) => setText(event.target.value)} />
-            <button type="submit" className="ws-pill" disabled={!text.trim()}>Send</button>
+            <button type="submit" className="ws-pill" disabled={!text.trim() || thinking}>Send</button>
           </form>
           <div className="ws-call-buttons">
             {Recognition && (
@@ -152,18 +192,24 @@ function TestCall({ agent, voice, canGoOnline, workflows, ...runProps }) {
           </div>
         </>
       )}
+      {noted.length > 0 && (
+        <div className="va-noted" role="status">
+          <b>Noted by the agent</b>
+          {noted.map((item, i) => <p key={i}><span>{item.type}</span>{item.details}</p>)}
+        </div>
+      )}
+      {offline && <p className="ws-call-note">The AI model can’t be reached, so simpler built-in rules are answering.</p>}
       {after?.ids.map((id) => {
         const workflow = workflows.find((item) => item.id === id);
         return workflow && <WorkflowRun key={`${after.id}-${id}`} workflow={workflow} trigger="call" questions={after.questions} {...runProps} />;
       })}
       {problem && <p className="ws-notice" role="alert">{problem}</p>}
       <p className="ws-call-note">
-        {!voice && !indian && 'No on-device voice was found, so replies show as text only. '}
-        {!voice && indian && (canGoOnline
-          ? `To hear ${language.name}, tick “Use an online ${language.name} voice” under Voice. Until then replies show as text only. `
-          : `This browser has no ${language.name} voice, so replies show as text only. Microsoft Edge, connected to the internet, offers online voices for more Indian languages. `)}
+        {!voice && !indian && !serverReady() && 'No on-device voice was found, so the browser’s default is used. '}
+        {!voice && indian && !serverReady() && `This browser has no ${language.name} voice, so another voice reads it approximately. Microsoft Edge, connected to the internet, has proper voices for more Indian languages. `}
         {voice && !voice.localService && 'The online voice sends what the agent says to the browser’s maker. '}
-        {Recognition ? 'Speak uses your browser’s speech recognition, which may send the audio to the browser’s maker. Typing stays on this device.' : 'This browser can’t take speech, so type what the caller says.'}
+        {!voice && serverReady() && 'The voice is made by Microsoft’s speech service, so what the agent says is sent to it. '}
+        {Recognition ? 'Speak uses your browser’s speech recognition, which may send the audio to the browser’s maker. ' : 'This browser can’t take speech, so type what the caller says. '}What the caller says is sent with this agent’s details to Neonic’s model to be answered. Notes are not sent to anyone and are cleared by the next call.
       </p>
     </section>
   );
@@ -259,6 +305,44 @@ function Start({ agents, onTemplate }) {
   );
 }
 
+/* A setting on one line: its name, and a small dropdown at the end. */
+function Pick({ label, note, value, onChange, disabled, children }) {
+  return (
+    <label className="va-line">
+      <span>{label}{note && <small>{note}</small>}</span>
+      <span className="va-select">
+        <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>{children}</select>
+        <Icon name="chevron" />
+      </span>
+    </label>
+  );
+}
+
+/* The answers are kept as text, one "words: reply" a line, and edited here a line at a time. */
+function Answers({ value, lang, onChange }) {
+  const rows = value ? value.split('\n').map((line) => {
+    const colon = line.indexOf(':');
+    return colon < 0 ? [line, ''] : [line.slice(0, colon), line.slice(colon + 1).replace(/^ /, '')];
+  }) : [];
+  const write = (next) => onChange(next.map(([listen, say]) => `${listen}: ${say}`).join('\n').slice(0, 3000));
+  const set = (at, part, text) => write(rows.map((row, i) => (i === at ? row.map((old, j) => (j === part ? text : old)) : row)));
+  return (
+    <div className="va-answers">
+      <p>Answers<small>When a caller says any of these words, it gives the reply. These are examples, so change them to yours.</small></p>
+      <ul>
+        {rows.map(([listen, say], i) => (
+          <li key={i}>
+            <input type="text" lang={lang} aria-label={`Words to listen for, answer ${i + 1}`} placeholder="Words to listen for" value={listen} onChange={(event) => set(i, 0, event.target.value.replace(/:/g, ''))} />
+            <textarea rows="2" lang={lang} aria-label={`Reply, answer ${i + 1}`} placeholder="What to say" value={say} onChange={(event) => set(i, 1, event.target.value.replace(/\n/g, ' '))} />
+            <button type="button" className="icon-btn" aria-label={`Remove answer ${i + 1}`} onClick={() => write(rows.filter((_, other) => other !== i))}><Icon name="close" /></button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="ws-pill" onClick={() => write([...rows, ['', '']])}><Icon name="plus" />Add an answer</button>
+    </div>
+  );
+}
+
 export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgent: setOpenId, onTemplate, workflows, setWorkflows, setGroups, workspaceId, savedVoices, setSavedVoices, myVoices, setMyVoices }) {
   const voices = useVoices();
   const [view, setView] = useState('agents');
@@ -300,12 +384,14 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
   const language = languageOf(agent.language);
   const indian = language.id !== 'en';
   const lang = indian ? language.id : undefined;
-  /* Voices on this device only, unless you allow an online one: those send what the agent says to a server. */
+  /* Indian voices: those on this device first, else the browser's online ones, which send what is said to its maker. */
   const spoken = indian ? voices.filter((item) => item.lang.toLowerCase().startsWith(language.id)) : voices;
   const onDevice = spoken.filter((item) => item.localService);
-  const online = indian && !onDevice.length ? spoken.filter((item) => !item.localService) : [];
-  const offered = onDevice.length ? onDevice : agent.onlineVoice ? online : [];
-  const voice = offered.find((item) => item.name === agent.voice) || offered.find((item) => item.lang.startsWith(navigator.language.slice(0, 2))) || offered[0];
+  const offered = onDevice.some(isIndian) || (!indian && !spoken.some(isIndian)) ? onDevice : spoken;
+  /* Unless a voice was picked by name, the style's man or woman decides, then the reader's own accent. */
+  const gender = LIBRARY.find((item) => item.id === agent.style)?.gender;
+  const local = (item) => item.lang.startsWith(navigator.language.slice(0, 2));
+  const voice = offered.find((item) => item.name === agent.voice) || pickVoice([...offered].sort((a, b) => local(b) - local(a)), gender);
 
   /* Changing language or style brings its example lines, but never over lines you have written. */
   const apply = (changes) => setAgents((all) => all.map((item) => (item.id === openId ? { ...item, ...changes } : item)));
@@ -325,76 +411,68 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
   return (
     <Page title={agent.name || 'Unnamed agent'} note="Changes are saved in this browser as you type.">
       <button type="button" className="ws-pill" onClick={() => setOpenId(null)}>All agents</button>
-      <div className="ws-agent">
-        <div className="ws-fields">
-          <label>Agent name<input type="text" maxLength="40" {...field('name')} /></label>
-          <label>Business name<input type="text" maxLength="60" placeholder="Your business" {...field('business')} /></label>
-          <label>
-            Language
-            <select value={language.id} onChange={(event) => speak(event.target.value, agent.dialect || 'standard')}>
+      <div className="ws-agent va-editor">
+        <div className="va-edit">
+          <section>
+            <h2>Who it is</h2>
+            <div className="va-pair">
+              <label className="va-text">Agent name<input type="text" maxLength="40" {...field('name')} /></label>
+              <label className="va-text">Business name<input type="text" maxLength="60" placeholder="Your business" {...field('business')} /></label>
+            </div>
+            <Pick label="Language" note={indian && (templateOf(agent).englishOnly ? `This template’s example lines are English only, so write yours in ${language.name}.` : `The example lines need checking by someone who speaks ${language.name}.`)} value={language.id} onChange={(value) => speak(value, agent.dialect || 'standard')}>
               {languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-            {indian && <small>{templateOf(agent).englishOnly ? `This template’s example lines are English only, so write yours in ${language.name}.` : `The example lines need checking by someone who speaks ${language.name}.`}</small>}
-          </label>
-          {indian && (
-            <label>
-              Business name in {language.name}
-              <small>Optional. If the voice says your business name wrong or skips it, spell it here in {language.name} letters. Calls in {language.name} use this spelling.</small>
-              <input type="text" lang={lang} maxLength="60" value={agent.businessIn?.[language.id] || ''} onChange={(event) => change('businessIn', { ...agent.businessIn, [language.id]: event.target.value })} />
-            </label>
-          )}
-          {styles && (
-            <label>
-              Speaking style
-              <small>Changes the words the agent uses. The voice itself has no regional accent.</small>
-              <select value={style} onChange={(event) => speak(language.id, event.target.value)}>
+            </Pick>
+            {styles && (
+              <Pick label="Speaking style" note="Changes the words the agent uses. The voice itself has no regional accent." value={style} onChange={(value) => speak(language.id, value)}>
                 {styles.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-              </select>
-            </label>
-          )}
-          {!untouched(agent) && (
-            <button type="button" className="ws-pill ws-sample" onClick={useExamples}>Replace my lines with the {language.name} examples</button>
-          )}
-          <label>Greeting<textarea rows="2" maxLength="300" lang={lang} {...field('greeting')} /></label>
-          <label>
-            Answers
-            <small>One per line: words to listen for, a colon, then what to say. These are examples, so change them to yours.</small>
-            <textarea rows="7" maxLength="3000" lang={lang} {...field('answers')} />
-          </label>
-          <label>When it doesn’t know<textarea rows="2" maxLength="300" lang={lang} {...field('fallback')} /></label>
-          <label>
-            Voice
-            <select value={voice?.name || ''} disabled={!offered.length} onChange={(event) => change('voice', event.target.value)}>
+              </Pick>
+            )}
+            {indian && (
+              <label className="va-text">
+                Business name in {language.name}
+                <input type="text" lang={lang} maxLength="60" value={agent.businessIn?.[language.id] || ''} onChange={(event) => change('businessIn', { ...agent.businessIn, [language.id]: event.target.value })} />
+                <small>Optional. If the voice says your business name wrong or skips it, spell it here in {language.name} letters.</small>
+              </label>
+            )}
+          </section>
+
+          <section>
+            <h2>What it says</h2>
+            {!untouched(agent) && (
+              <button type="button" className="ws-pill ws-sample" onClick={useExamples}>Replace my lines with the {language.name} examples</button>
+            )}
+            <label className="va-text">Greeting<textarea rows="2" maxLength="300" lang={lang} {...field('greeting')} /></label>
+            <Answers value={agent.answers} lang={lang} onChange={(value) => change('answers', value)} />
+            <label className="va-text">When it doesn’t know<textarea rows="2" maxLength="300" lang={lang} {...field('fallback')} /></label>
+          </section>
+
+          <section>
+            <h2>How it sounds</h2>
+            <Pick label="Voice" value={voice?.name || ''} disabled={!offered.length} onChange={(value) => change('voice', value)}>
               {!offered.length && <option value="">{indian ? `No ${language.name} voice on this device` : 'No on-device voice'}</option>}
-              {offered.map((item) => <option key={item.name} value={item.name}>{item.name} ({item.lang})</option>)}
-            </select>
-          </label>
-          {online.length > 0 && (
-            <label className="ws-check">
-              <input type="checkbox" checked={Boolean(agent.onlineVoice)} onChange={(event) => change('onlineVoice', event.target.checked)} />
-              Use an online {language.name} voice. What the agent says is sent to the browser’s maker.
-            </label>
-          )}
-          <label>
-            Voice style
-            <small>A pitch and speed from the Voices tab.</small>
-            <select
+              {/* The maker and the language are already known here, so the name alone is shown. */}
+              {offered.map((item) => <option key={item.name} value={item.name}>{item.name.replace(/^(Microsoft|Google) | [-(].*$/g, '')}{indian ? '' : ` · ${item.lang}`}</option>)}
+            </Pick>
+            <Pick
+              label="Voice style"
+              note="A pitch and speed from the Voices tab."
               value={styleChoices.some((item) => item.id === agent.style) ? agent.style : ''}
-              onChange={(event) => {
-                const picked = styleChoices.find((item) => item.id === event.target.value);
-                apply({ style: picked?.id || '', pitch: picked?.pitch || 1, rate: picked?.rate || 1 });
+              onChange={(value) => {
+                const picked = styleChoices.find((item) => item.id === value);
+                apply({ style: picked?.id || '', pitch: picked?.pitch || 1, rate: picked?.rate || 1, voice: '' });
               }}
             >
               <option value="">Plain voice</option>
-              {styleChoices.map((item) => <option key={item.id} value={item.id}>{item.name} - {item.mood}</option>)}
-            </select>
-          </label>
-          <label>
-            Speaking speed: {agent.rate.toFixed(1)}×
-            <input type="range" min="0.7" max="1.4" step="0.1" value={agent.rate} onChange={(event) => change('rate', Number(event.target.value))} />
-          </label>
+              {styleChoices.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.mood}</option>)}
+            </Pick>
+            <label className="va-line va-speed">
+              <span>Speaking speed</span>
+              <input type="range" min="0.7" max="1.4" step="0.1" value={agent.rate} onChange={(event) => change('rate', Number(event.target.value))} />
+              <b>{agent.rate.toFixed(1)}×</b>
+            </label>
+          </section>
         </div>
-        <TestCall key={agent.id} agent={agent} voice={voice} canGoOnline={online.length > 0} workflows={workflows} setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />
+        <TestCall key={agent.id} agent={agent} voice={voice} spare={voices} workflows={workflows} setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />
       </div>
     </Page>
   );

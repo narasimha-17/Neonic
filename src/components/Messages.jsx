@@ -5,6 +5,7 @@ import CopyButton from './CopyButton.jsx';
 import SampleImage from './SampleImage.jsx';
 import { Mark } from './Brand.jsx';
 import { useChat } from './ChatContext.js';
+import ReplyFeedback from './Feedback.jsx';
 import { toMarkdown } from '../lib/markdown.js';
 import { paintLines } from '../lib/lines.js';
 import { copyPicture, drawingUrl, readPicture } from '../lib/pictures.js';
@@ -285,8 +286,8 @@ function ImageMaking() {
   );
 }
 
-export function AssistantMessage({ blocks, shown = blocks.length, typing = false, stream = false, making }) {
-  const { actions } = useChat();
+export function AssistantMessage({ id, model, feedback, blocks, shown = blocks.length, typing = false, stream = false, making }) {
+  const { actions, rate } = useChat();
   const done = !typing && shown >= blocks.length && blocks.length > 0;
 
   return (
@@ -302,6 +303,7 @@ export function AssistantMessage({ blocks, shown = blocks.length, typing = false
         {actions && done && (
           <div className="msg-actions" role="group" aria-label="Reply actions">
             <CopyButton text={() => toMarkdown(blocks)} className="msg-act" label="Copy reply" />
+            {rate && model && <ReplyFeedback value={feedback} onChange={(next) => rate(id, next)} />}
           </div>
         )}
       </div>

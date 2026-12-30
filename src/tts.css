@@ -1,0 +1,39 @@
+/* Text to Speech: a card to write in, the characters who can say it, and the fine tuning. */
+.tts h2 { margin: 26px 0 10px; font-size: 16px; }
+.tts-stage { margin-top: 14px; border: 1px solid var(--line-2); border-radius: 22px; background: var(--panel); box-shadow: 0 24px 50px -36px var(--shadow); transition: border-color .25s, box-shadow .25s; }
+.tts-stage:focus-within, .tts-stage.playing { border-color: hsl(var(--hue) 60% 55% / .6); box-shadow: 0 26px 56px -34px hsl(var(--hue) 70% 45% / .55); }
+.tts-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 12px 14px 0; }
+.tts-samples span { margin-right: 4px; color: var(--faint); font-size: 12.5px; }
+.tts-samples button { padding: 3px 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 12.5px; }
+.tts-samples button:hover { background: var(--surface-2); color: var(--text); }
+.tts-samples button[aria-pressed='true'] { background: var(--surface-2); color: var(--text); font-weight: 550; }
+.tts-stage textarea { display: block; width: 100%; min-height: 150px; padding: 12px 18px; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 19px; line-height: 1.55; resize: none; }
+.tts-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line-2); }
+.tts-face { flex: none; width: 40px; height: 40px; }
+.tts-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.tts-who b { font-size: 14px; }
+.tts-who b, .tts-who small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tts-who small, .tts-count { color: var(--faint); font-size: 12px; }
+.tts-wave { display: flex; flex: 1; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 30px; overflow: hidden; }
+.tts-wave i { width: 3px; height: 4px; border-radius: 3px; background: var(--line-2); }
+.tts-stage.playing .tts-wave i { background: hsl(var(--hue) 68% 52%); animation: tts-wave .8s ease-in-out calc(var(--i) * -90ms) infinite alternate; }
+@keyframes tts-wave { from { height: 4px; } 50% { height: 26px; } to { height: 10px; } }
+.tts-count { white-space: nowrap; }
+.tts-play { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--text); color: var(--panel); font-size: 14px; font-weight: 600; }
+.tts-play:disabled { opacity: .4; }
+.tts .tts-play .icon { width: 15px; height: 15px; }
+.tts-voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tts-voices button { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; padding: 12px 6px 10px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); color: var(--text); transition: transform .2s var(--ease), border-color .2s, background-color .2s; }
+.tts-voices button:hover { transform: translateY(-2px); background: var(--surface-2); }
+.tts-voices button[aria-pressed='true'] { border-color: hsl(var(--hue) 65% 50%); background: hsl(var(--hue) 70% 55% / .1); }
+.tts-voices span { width: 46px; height: 46px; margin-bottom: 4px; }
+.tts-voices b { font-size: 13px; }
+.tts-voices small { color: var(--faint); font-size: 11.5px; }
+.tts-tune { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px; }
+.tts-tune label { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tts-tune span { color: var(--muted); font-size: 13px; }
+.tts-tune b { color: var(--text); }
+.tts-tune input { width: 100%; height: 4px; accent-color: var(--text); }
+.tts-tune select { width: 100%; min-height: 34px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
+@media (max-width: 560px) { .tts-wave, .tts-count { display: none; } .tts-who { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .tts-stage.playing .tts-wave i { animation: none; height: 14px; } }

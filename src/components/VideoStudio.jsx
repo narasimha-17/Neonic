@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Tiles from './StudioTiles.jsx';
 import Campaigns from './Campaigns.jsx';
 import StudioBar from './StudioBar.jsx';
@@ -38,11 +38,69 @@ const GROUPS = [
     { title: 'Sound cues', text: 'Effects and where they go', photo: turntable, ask: 'List the sound effects for a video, each with its time and why' }
   ]]
 ];
-export default function VideoStudio({ onFill }) {
-  const [text, setText] = useState('');
+const JOB = 'neonic-video-job';
+const remembered = () => { try { return JSON.parse(sessionStorage.getItem(JOB)); } catch { return null; } };
+const remember = (job) => { try { if (job) sessionStorage.setItem(JOB, JSON.stringify(job)); else sessionStorage.removeItem(JOB); } catch { /* storage can be blocked */ } };
+
+/*
+ * Asks the video server for one video and waits for it, which takes minutes. The request is remembered, so
+ * leaving the page and coming back carries on waiting.
+ */
+function useVideo() {
+  const [configured, setConfigured] = useState(false);
+  const [job, setJob] = useState(remembered); /* { id, prompt, status } */
   const [problem, setProblem] = useState('');
-  /* What you typed goes to the chat box, ready to send. */
-  const ask = () => { if (text.trim()) onFill(`Help me make a video: ${text.trim()}. Give a shot list with timings, the voiceover and on-screen text.`); };
+  const [sending, setSending] = useState(false);
+  useEffect(() => { fetch('/api/video').then((reply) => reply.json()).then((data) => setConfigured(Boolean(data.configured))).catch(() => {}); }, []);
+  useEffect(() => { remember(job); }, [job]);
+  const waiting = job && job.status !== 'done';
+
+  useEffect(() => {
+    if (!waiting) return undefined;
+    let timer = 0;
+    let over = false;
+    const look = async () => {
+      try {
+        const reply = await fetch(`/api/video?id=${job.id}`);
+        const data = await reply.json();
+        if (over) return;
+        if (reply.status === 404 || data.status === 'error') { setProblem(data.error); setJob(null); return; }
+        if (reply.ok) setJob((now) => now && { ...now, status: data.status });
+      } catch { /* the connection dropped for a moment: ask again */ }
+      if (!over) timer = setTimeout(look, 5000);
+    };
+    timer = setTimeout(look, 3000);
+    return () => { over = true; clearTimeout(timer); };
+  }, [job?.id, waiting]);
+
+  const make = async (prompt) => {
+    setProblem('');
+    setSending(true);
+    try {
+      const reply = await fetch('/api/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+      const data = await reply.json();
+      if (reply.ok) setJob({ id: data.id, prompt, status: 'queued' });
+      else setProblem(data.error);
+    } catch {
+      setProblem('Couldn’t reach the site. Check your connection and try again.');
+    }
+    setSending(false);
+  };
+
+  return { configured, job, problem, setProblem, busy: sending || Boolean(waiting), make, clear: () => setJob(null) };
+}
+
+export default function VideoStudio({ onFill }) {
+  const video = useVideo();
+  const [text, setText] = useState('');
+  const { problem, setProblem, job } = video;
+  /* With a video server, what you typed becomes a video; without one, a request for a plan in chat. */
+  const ask = () => {
+    const words = text.trim();
+    if (!words) return;
+    if (!video.configured) onFill(`Help me make a video: ${words}. Give a shot list with timings, the voiceover and on-screen text.`);
+    else if (!video.busy) video.make(words.slice(0, 500));
+  };
   /* A card's request, left ready for you to finish with the subject. */
   const open = (item) => onFill(`${item.ask}. The video is about ${text.trim()}`);
 
@@ -53,6 +111,18 @@ export default function VideoStudio({ onFill }) {
           <h1 className="is-title">What video will you make?</h1>
           <StudioBar value={text} onChange={setText} onSubmit={ask} onProblem={setProblem} kind="Video" placeholder="Create a product ad with voiceover..." />
           {problem && <p className="ws-notice" role="alert">{problem}</p>}
+          {job && (
+            <figure className="is-video">
+              {job.status === 'done'
+                ? <video controls playsInline src={`/api/video?id=${job.id}&file=1`} />
+                : <p role="status">{job.status === 'running' ? 'Making your video. This takes a few minutes.' : 'Your video is waiting its turn.'}</p>}
+              <figcaption>
+                <span>{job.prompt}</span>
+                {job.status === 'done' && <a className="ws-pill ws-pill-strong" href={`/api/video?id=${job.id}&file=1`} download="neonic-video.mp4">Download</a>}
+                {job.status === 'done' && <button type="button" className="ws-pill" onClick={video.clear}>Clear</button>}
+              </figcaption>
+            </figure>
+          )}
           <h2>Campaigns</h2>
           <Campaigns onPick={open} />
           {GROUPS.map(([title, items]) => (

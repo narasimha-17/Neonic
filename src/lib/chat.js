@@ -22,13 +22,13 @@ const note = (text) => ({ type: 'p', text });
 const FAILED = [note('Neonic couldn’t answer just now. Please try again.')];
 
 /* The model's reply as text, null where there is no /api/chat to ask, or '' where it couldn't answer. */
-export async function askText(message, model = '', mode = '', thinking = '') {
+export async function askText(message, model = '', mode = '', thinking = '', wait = 185000) {
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, ...(model && { model }), ...(mode && { mode }), ...(thinking && { thinking }) }),
-      signal: AbortSignal.timeout(185000)
+      signal: AbortSignal.timeout(wait)
     });
     if (response.status === 404) return null;
     const data = await response.json().catch(() => null);
