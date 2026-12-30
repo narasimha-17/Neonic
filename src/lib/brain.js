@@ -10,7 +10,7 @@ import { languageOf } from '../data/languages.js';
 /* The model takes no notice of the server's instructions for a call, so they travel with each message too. */
 import rules from '../../api/_prompts/call.md?raw';
 
-const LONGEST = 11800; /* api/chat.js refuses a message over 12000 characters */
+const LONGEST = 11400; /* api/chat.js refuses a message over 12000 characters */
 
 /* ---------- With the model ---------- */
 
@@ -47,9 +47,74 @@ export function readReply(text) {
   return words && words.length <= 300 && !/[*#>|\n]/.test(words) ? { say: words, action: null, end: false } : null;
 }
 
+/* The words of a line, to tell whether it has been said before in all but punctuation or a word or two. */
+const wordsOf = (line) => new Set(line.toLowerCase().replace(/[.,!?;:"'“”‘’।()-]/g, ' ').split(/\s+/).filter(Boolean));
+const alike = (a, b) => {
+  const [first, second] = [wordsOf(a), wordsOf(b)];
+  const shared = [...first].filter((word) => second.has(word)).length;
+  return shared / Math.max(first.size, second.size, 1) >= 0.8;
+};
+
+/* Said in place of asking the same thing a third time. It promises a call back, so one is noted. */
+const CALL_BACK = {
+  en: 'No problem. Someone from {business} will call you back. Thank you for your time.',
+  te: 'పర్వాలేదండి. {business} నుంచి ఒకరు మీకు మళ్లీ ఫోన్ చేస్తారు. మీ సమయానికి ధన్యవాదాలు.',
+  hi: 'कोई बात नहीं। {business} से कोई आपको दोबारा फ़ोन करेगा। आपके समय के लिए धन्यवाद।',
+  ta: 'பரவாயில்லை. {business} இலிருந்து ஒருவர் உங்களை மீண்டும் அழைப்பார். உங்கள் நேரத்திற்கு நன்றி.',
+  kn: 'ಪರವಾಗಿಲ್ಲ. {business} ಕಡೆಯಿಂದ ಒಬ್ಬರು ನಿಮಗೆ ಮತ್ತೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. ನಿಮ್ಮ ಸಮಯಕ್ಕೆ ಧನ್ಯವಾದಗಳು.',
+  ml: 'കുഴപ്പമില്ല. {business} ൽ നിന്ന് ഒരാൾ നിങ്ങളെ വീണ്ടും വിളിക്കും. നിങ്ങളുടെ സമയത്തിന് നന്ദി.',
+  mr: 'काही हरकत नाही. {business} कडून कोणीतरी तुम्हाला पुन्हा फोन करेल. तुमच्या वेळेबद्दल धन्यवाद.',
+  or: 'କିଛି ଅସୁବିଧା ନାହିଁ। {business}ରୁ କେହି ଆପଣଙ୍କୁ ପୁଣି ଫୋନ କରିବେ। ଆପଣଙ୍କ ସମୟ ପାଇଁ ଧନ୍ୟବାଦ।'
+};
+
 export async function modelTurn(agent, history, said) {
-  const text = await askText(`${rules}\n\n---\n${brief(agent, history, said)}`, '', 'call', '', 30000);
-  return text ? readReply(text) : null;
+  const ask = async (extra = '') => {
+    const text = await askText(`${rules}\n\n---\n${brief(agent, history, said)}${extra}`, '', 'call', '', 30000);
+    return text ? readReply(text) : null;
+  };
+  const before = history.filter((line) => line.from === 'agent').map((line) => line.text);
+  const repeats = (turn) => turn && !turn.action && before.some((line) => alike(line, turn.say));
+
+  let turn = await ask();
+  if (!repeats(turn)) return turn;
+  turn = await ask(`\nYou have already said "${turn.say}" and the caller answered "${said}". Do not say it again. Respond to that answer and try something different.`);
+  if (turn && !repeats(turn)) return turn;
+  return {
+    say: named(CALL_BACK[agent.language] || CALL_BACK.en, agent),
+    action: { type: 'Message', details: `Call the caller back · their last words: ${said}` },
+    end: true
+  };
+}
+
+/*
+ * A reply to what the caller has just said, for a call that asks for its details itself: the model talks, and
+ * the next question is added by the call. Null where the model gives nothing fit to be spoken.
+ */
+const SCRIPTS = { en: /[a-z]/i, hi: /\p{Script=Devanagari}/u, mr: /\p{Script=Devanagari}/u, te: /\p{Script=Telugu}/u, ta: /\p{Script=Tamil}/u, kn: /\p{Script=Kannada}/u, ml: /\p{Script=Malayalam}/u, or: /\p{Script=Oriya}/u };
+
+export async function modelReply(agent, history, said) {
+  const language = languageOf(agent.language);
+  const text = await askText([
+    `You are on a telephone call for ${named('{business}', agent)}. Your job: ${agentTemplates.find((item) => item.label === agent.template)?.note || 'help the caller'}.`,
+    `Reply to the caller's last line in one short, warm sentence in ${language.name}, in its own script. Answer what they asked or said.`,
+    'Use only these facts, and never make up amounts, dates or account details. If you do not know, say the team will check and tell them.',
+    named(agent.answers, agent),
+    'Do not ask any question. No lists, headings or formatting. Write only the sentence.',
+    'CALL SO FAR:',
+    ...history.slice(-8).map((line) => `${line.from === 'agent' ? 'Agent' : 'Caller'}: ${line.text}`),
+    `Caller: ${said}`
+  ].join('\n').slice(-LONGEST), '', 'call', '', 20000);
+  if (!text) return null;
+  let words = text.trim();
+  if (words.startsWith('{')) words = readReply(words)?.say || '';
+  /* The call asks the questions, so any the model adds are left out. */
+  words = (words.match(/[^.!?।]+[.!?।]*/g) || []).filter((sentence) => !/\?\s*$/.test(sentence)).join('').replace(/^["“]|["”]$/g, '').trim();
+  const script = SCRIPTS[language.id] || SCRIPTS.en;
+  /* A figure nobody gave is made up, and a caller would take an amount or a date at its word. */
+  const given = [named(agent.answers, agent), ...history.map((line) => line.text), said].join(' ').replace(/[,\s]/g, '');
+  if ((words.replace(/(\d),(?=\d)/g, '$1').match(/\p{Nd}+/gu) || []).some((figure) => !given.includes(figure))) return null;
+  if (/[₹$€£]|\b(lakh|crore|thousand|hundred)\b|వేల|వంద|लाख|हज़ार|हजार|ஆயிரம்|ಸಾವಿರ|ആയിരം|ହଜାର/i.test(words) && !/[₹$€£]|\p{Nd}{3}/u.test(named(agent.answers, agent))) return null;
+  return words && words.length <= 260 && !/[*#|\n{}]/.test(words) && script.test(words) ? words : null;
 }
 
 /* ---------- Without the model ---------- */

@@ -38,3 +38,10 @@
   .va-editor { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
   .va-editor > .ws-call { position: sticky; top: 8px; }
 }
+
+/* What has been kept from calls. */
+.va-saved { align-self: stretch; margin-top: 10px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--panel); text-align: left; font-size: 13px; }
+.va-saved p { display: flex; justify-content: space-between; }
+.va-saved ul { max-height: 180px; overflow-y: auto; list-style: none; }
+.va-saved li { padding: 6px 0; border-top: 1px solid var(--line); }
+.va-saved small { display: block; color: var(--muted); }

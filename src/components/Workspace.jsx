@@ -16,6 +16,7 @@ import Settings from './Settings.jsx';
 import WorkPanel from './WorkPanels.jsx';
 import HomeShowcase from './HomeShowcase.jsx';
 import SidebarGallery from './SidebarGallery.jsx';
+import VoiceInstall from './VoiceInstall.jsx';
 import { HOME_CARDS } from '../data/homeCards.js';
 import PlanBar from './PlanBar.jsx';
 import TipCard, { useTips } from './TipCard.jsx';
@@ -961,6 +962,7 @@ export default function Workspace() {
         <input ref={fileRef} data-kind="file" type="file" accept="image/*,audio/*,.csv,.pdf,.doc,.docx,.txt,.md,.json,.xlsx,.pptx" multiple hidden onChange={pick} />
         <input ref={audioRef} data-kind="audio" type="file" accept="audio/*" hidden onChange={pick} />
       </main>
+      <VoiceInstall />
       {tips.tip && <TipCard key={tips.tip} id={tips.tip} onClose={tips.close} />}
       {prefs && (
         <Settings

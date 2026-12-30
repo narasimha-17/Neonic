@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { Nothing, Page } from './Page.jsx';
 import { named, parseAnswers } from '../lib/agent.js';
-import { modelTurn, ruleTurn } from '../lib/brain.js';
+import { modelReply, modelTurn, ruleTurn } from '../lib/brain.js';
+import { paymentTurn, pendingQuestion } from '../lib/paymentCall.js';
+import { readRecords, removeRecords, saveRecord } from '../lib/callRecords.js';
 import { agentTemplates } from '../data/workspace.js';
 import { languageOf, languages, linesIn, stylesOf } from '../data/languages.js';
 import { WorkflowRun } from './Workflows.jsx';
@@ -55,6 +57,8 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
   const [thinking, setThinking] = useState(false);
   const [noted, setNoted] = useState([]); /* bookings, messages and orders taken in this call or the last */
   const [offline, setOffline] = useState(false);
+  const [records, setRecords] = useState(readRecords); /* saved from every call */
+  const saved = records.filter((item) => item.agent === agent.id);
   /* What the call has said so far and where the rules have got to, read by replies that arrive later. */
   const call = useRef({ id: 0, history: [], state: {}, model: true });
   const logRef = useRef(null);
@@ -83,7 +87,7 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
     const started = speak({
       text: words, language: language.id, voices: spare,
       /* With the AI voice set up, a browser voice is used only if one was chosen by name. */
-      voice: serverReady() && !agent.voice ? undefined : voice, gender: LIBRARY.find((item) => item.id === agent.style)?.gender,
+      voice: agent.voice ? voice : undefined, gender: LIBRARY.find((item) => item.id === agent.style)?.gender,
       pitch: agent.pitch || 1, rate: agent.rate,
       onEnd: () => { if (utterance.current === mine) setSpeaking(false); },
       onNote: setProblem
@@ -109,6 +113,11 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
   /* Ending a call is what starts the workflows that wait for one. */
   const end = () => {
     hush();
+    /* A call cut short still keeps what was said. */
+    const { stage, details } = call.current.state;
+    if (stage && stage !== 'over' && details && Object.values(details).some(Boolean)) {
+      setRecords(saveRecord(agent, { type: 'Unfinished call', details: [details.name, details.phone, details.when].filter(Boolean).join(' · ') }));
+    }
     call.current.id += 1;
     setThinking(false);
     const questions = lines.filter((item) => item.from === 'caller').map((item) => item.text);
@@ -126,7 +135,17 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
     setThinking(true);
     const mine = now.history.length;
     let turn = null;
-    if (now.model) {
+    /* A payment reminder keeps its own track of the call, so nothing is asked twice. */
+    const scripted = agent.template === 'Payment reminders';
+    if (scripted) {
+      turn = paymentTurn(agent, question, now.state);
+      now.state = turn.state;
+      /* The model answers the caller in its own words; the call adds the question it still needs answered. */
+      if (turn.question || (!turn.end && now.state.stage === 'reason')) {
+        const reply = await modelReply(agent, before, question);
+        if (reply) turn = { ...turn, say: `${reply} ${pendingQuestion(agent, now.state)}` };
+      }
+    } else if (now.model) {
       turn = await modelTurn(agent, before, question);
       /* One bad reply is let go; after two in a row the rest of the call doesn't wait for it. */
       now.missed = turn ? 0 : (now.missed || 0) + 1;
@@ -142,7 +161,7 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
     now.history.push(line('agent', turn.say));
     setLines([...now.history]);
     setThinking(false);
-    if (turn.action) setNoted((all) => [...all, turn.action]);
+    if (turn.action) { setNoted((all) => [...all, turn.action]); setRecords(saveRecord(agent, turn.action)); }
     say(turn.say);
   };
 
@@ -201,6 +220,12 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
           {noted.map((item, i) => <p key={i}><span>{item.type}</span>{item.details}</p>)}
         </div>
       )}
+      {saved.length > 0 && (
+        <div className="va-saved">
+          <p><b>Saved from calls</b><button type="button" className="ws-inline" onClick={() => setRecords(removeRecords(agent))}>Clear</button></p>
+          <ul>{saved.slice(0, 8).map((item) => <li key={item.id}><b>{item.type}</b> {item.details}<small>{new Date(item.id).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</small></li>)}</ul>
+        </div>
+      )}
       {offline && <p className="ws-call-note">The AI model can’t be reached, so simpler built-in rules are answering.</p>}
       {after?.ids.map((id) => {
         const workflow = workflows.find((item) => item.id === id);
@@ -212,7 +237,7 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
         {!voice && indian && !serverReady() && `This browser has no ${language.name} voice, so another voice reads it approximately. Microsoft Edge, connected to the internet, has proper voices for more Indian languages. `}
         {voice && !voice.localService && 'The online voice sends what the agent says to the browser’s maker. '}
         {!voice && serverReady() && 'The voice is made by Microsoft’s speech service, so what the agent says is sent to it. '}
-        {Recognition ? 'Speak uses your browser’s speech recognition, which may send the audio to the browser’s maker. ' : 'This browser can’t take speech, so type what the caller says. '}What the caller says is sent with this agent’s details to Neonic’s model to be answered. Notes are not sent to anyone and are cleared by the next call.
+        {Recognition ? 'Speak uses your browser’s speech recognition, which may send the audio to the browser’s maker. ' : 'This browser can’t take speech, so type what the caller says. '}What the caller says is sent with this agent’s details to Neonic’s model to be answered. Saved details stay in this browser until you clear them, and are not sent to anyone.
       </p>
     </section>
   );
@@ -353,11 +378,11 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
   const change = (key, value) => setAgents((all) => all.map((item) => (item.id === openId ? { ...item, [key]: value } : item)));
   const field = (key) => ({ value: agent[key], onChange: (event) => change(key, event.target.value) });
 
-  /* An agent set to Telugu while its template had only English lines gets the Telugu ones. Lines you wrote stay. */
+  /* An agent set to another language while its template had only English lines gets that language's. Lines you wrote stay. */
   useEffect(() => {
-    if (agent?.language !== 'te' || !templateOf(agent).englishOnly) return;
+    if (!agent?.language || agent.language === 'en' || !templateOf(agent).englishOnly) return;
     const english = linesIn(templateOf(agent), 'en');
-    if (LINES.every((key) => agent[key] === english[key])) setAgents((all) => all.map((item) => (item.id === agent.id ? { ...item, ...linesIn(templateOf(agent), 'te', agent.dialect) } : item)));
+    if (LINES.every((key) => agent[key] === english[key])) setAgents((all) => all.map((item) => (item.id === agent.id ? { ...item, ...linesIn(templateOf(agent), agent.language, agent.dialect) } : item)));
   }, [openId]);
 
   if (!agent) {
@@ -429,7 +454,7 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
               <label className="va-text">Agent name<input type="text" maxLength="40" {...field('name')} /></label>
               <label className="va-text">Business name<input type="text" maxLength="60" placeholder="Your business" {...field('business')} /></label>
             </div>
-            <Pick label="Language" note={indian && (templateOf(agent).englishOnly && language.id !== 'te' ? `This template’s example lines are English only, so write yours in ${language.name}.` : `The example lines need checking by someone who speaks ${language.name}.`)} value={language.id} onChange={(value) => speak(value, agent.dialect || 'standard')}>
+            <Pick label="Language" note={indian && `The example lines need checking by someone who speaks ${language.name}.`} value={language.id} onChange={(value) => speak(value, agent.dialect || 'standard')}>
               {languages.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </Pick>
             {styles && (

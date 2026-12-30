@@ -9,6 +9,7 @@
  */
 import { dialects, teluguLines } from './telugu.js';
 import { REGIONAL } from './regional.js';
+import { outreachLines } from './outreach.js';
 
 export const languages = [
   { id: 'en', label: 'English', name: 'English' },
@@ -232,9 +233,10 @@ const SAY = {
 
 /* A template's example lines in a language and style, in the shape an agent keeps them. */
 export function linesIn(template, language, dialect) {
-  if (language === 'en' || (template.englishOnly && language !== 'te')) return { greeting: template.greeting, answers: template.answers, fallback: template.fallback };
+  if (language === 'en') return { greeting: template.greeting, answers: template.answers, fallback: template.fallback };
   if (language === 'te') return teluguLines(template.label, dialects.some((item) => item.id === dialect) ? dialect : 'standard');
   const say = REGIONAL[language]?.find((item) => item.id === dialect) || SAY[language];
+  if (template.englishOnly) return outreachLines(language, template.label, say.fallback);
   const [greeting, ...replies] = say[template.label];
   return { greeting, answers: replies.map((reply, i) => `${HEAR[language][template.label][i]}: ${reply}`).join('\n'), fallback: say.fallback };
 }

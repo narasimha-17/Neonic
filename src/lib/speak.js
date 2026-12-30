@@ -7,7 +7,10 @@ import { genderOf, pickVoice, pitchFor } from './voicePick.js';
 import { romanise, scriptOf, toDevanagari } from './romanise.js';
 import { playFromServer, serverReady, stopServer } from './serverVoice.js';
 import { indianOnly, isIndian } from './indian.js';
-import { hasLocalVoice, playLocal, stopLocal } from './localVoice.js';
+import { hasLocalVoice, isInstalled, playLocal, stopLocal } from './localVoice.js';
+
+/* Sent when a voice could be installed for what is being read (components/VoiceInstall.jsx). */
+export const VOICE_NEEDED = 'neonic-voice-needed';
 
 let turn = 0; /* only the newest request may speak */
 /* Browsers load their voice list late; asking once early starts it. */
@@ -47,16 +50,19 @@ export function speak(options) {
     });
     return true;
   }
-  /* No natural voice and no service: the browser downloads one of its own, where there is one to have. */
-  if (!picked && script === language && hasLocalVoice(language) && lacking(all, language, gender)) {
-    stopSpeaking();
-    const mine = turn;
-    playLocal({ text, language, gender, pitch, rate }, {
-      onEnd,
-      onNote: options.onNote || (() => {}),
-      onFail: () => { if (mine === turn) speakHere({ ...options, language }); }
-    });
-    return true;
+  /* No natural voice and no service: one can be installed, and until then the browser does what it can. */
+  const sameScript = script === language || (language === 'mr' && script === 'hi');
+  if (!picked && sameScript && hasLocalVoice(language) && lacking(all, language, gender)) {
+    if (isInstalled(language, gender)) {
+      stopSpeaking();
+      const mine = turn;
+      playLocal({ text, language, gender, pitch, rate }, {
+        onEnd,
+        onFail: () => { if (mine === turn) speakHere({ ...options, language }); }
+      });
+      return true;
+    }
+    window.dispatchEvent(new CustomEvent(VOICE_NEEDED, { detail: { text, language, gender, pitch, rate } }));
   }
   return speakHere({ ...options, language });
 }
@@ -76,7 +82,6 @@ function speakHere({ text, language, voices = [], voice, gender, pitch = 1, rate
   let chosen = voice || pickVoice(all.filter((item) => speaks(item, language)), gender);
   /* No Indian voice of this language: another Indian one reads it, an English or Hindi one first. */
   if (!chosen && all.some(isIndian)) chosen = pickVoice(['en', 'hi', ''].map((code) => all.filter((item) => speaks(item, code))).find((found) => found.length), gender);
-  if (all.length && !all.some(isIndian)) onNote('This browser has no Indian voice, so another one is used. Microsoft Edge, connected to the internet, has several.');
   let words = text;
   /* A man stays a man and a woman a woman: where the language only has the other, an English voice reads it. */
   const wrong = !voice && gender && chosen && genderOf(chosen) && genderOf(chosen) !== gender;
@@ -89,9 +94,6 @@ function speakHere({ text, language, voices = [], voice, gender, pitch = 1, rate
     const viaHindi = script !== 'hi' && hindi.length > 0;
     chosen = pickVoice(viaHindi ? hindi : indian.length ? indian : english.length ? english : all, gender);
     words = viaHindi ? toDevanagari(text) : romanise(text);
-    onNote(`This browser has no ${gender ? (gender === 'f' ? 'female ' : 'male ') : ''}voice for this language, so ${viaHindi ? 'a Hindi voice reads it' : 'the words are read by another voice'} and it will sound approximate. Microsoft Edge, connected to the internet, has a proper one.`);
-  } else if (chosen && gender && genderOf(chosen) && genderOf(chosen) !== gender) {
-    onNote(`This browser has no ${gender === 'f' ? 'female' : 'male'} voice for this language, so the other one is used, pitch-shifted.`);
   }
 
   const line = new SpeechSynthesisUtterance(words);

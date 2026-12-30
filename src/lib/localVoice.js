@@ -1,79 +1,117 @@
 /*
  * Voices the browser downloads and runs itself, for a language it has no natural voice for. A voice is
- * fetched the first time it is needed and kept by the browser; the text stays on the device.
+ * downloaded when the reader asks to install it, and kept by the browser; the text stays on the device.
  *
- * The voices are Piper's, trained on AI4Bharat and Rasa recordings, CC BY 4.0:
- * https://huggingface.co/rhasspy/piper-voices
+ * The voices are Piper's: https://huggingface.co/rhasspy/piper-voices (each model card gives its licence).
  */
+const one = (path, mb = 63, speaker = 0) => ({ path, mb, speaker });
+/* The "google" files hold many speakers, women first; `speaker` picks one. */
 const VOICES = {
-  te: { m: 'te/te_IN/venkatesh/medium/te_IN-venkatesh-medium', f: 'te/te_IN/padmavathi/medium/te_IN-padmavathi-medium' },
-  or: { m: 'or/or_IN/rasa_male/medium/or_IN-rasa_male-medium', f: 'or/or_IN/rasa_female/medium/or_IN-rasa_female-medium' }
+  hi: { f: one('hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium', 64), m: one('hi/hi_IN/rohan/medium/hi_IN-rohan-medium') },
+  te: { f: one('te/te_IN/padmavathi/medium/te_IN-padmavathi-medium'), m: one('te/te_IN/venkatesh/medium/te_IN-venkatesh-medium') },
+  ta: { f: one('ta/ta_IN/google/medium/ta_IN-google-medium', 77), m: one('ta/ta_IN/google/medium/ta_IN-google-medium', 77, 23) },
+  kn: { f: one('kn/kn_IN/google/medium/kn_IN-google-medium', 77), m: one('kn/kn_IN/google/medium/kn_IN-google-medium', 77, 44) },
+  ml: { f: one('ml/ml_IN/meera/medium/ml_IN-meera-medium'), m: one('ml/ml_IN/arjun/medium/ml_IN-arjun-medium') },
+  /* There is no Marathi man, so the Hindi one, who reads the same script, stands in. */
+  mr: { f: one('mr/mr_IN/google/medium/mr_IN-google-medium', 77), m: one('hi/hi_IN/rohan/medium/hi_IN-rohan-medium') },
+  or: { f: one('or/or_IN/rasa_female/medium/or_IN-rasa_female-medium'), m: one('or/or_IN/rasa_male/medium/or_IN-rasa_male-medium') }
 };
-const SIZE = '63 MB';
+const INSTALLED = 'neonic-voices';
 
+export const voiceFor = (language, gender) => VOICES[language]?.[gender === 'm' ? 'm' : 'f'];
 /* Not where the reader has asked the browser to save data. */
 export const hasLocalVoice = (language) => Boolean(VOICES[language]) && typeof WebAssembly === 'object' && typeof window.AudioContext === 'function' && !navigator.connection?.saveData;
+
+const keyOf = ({ path, speaker }) => `${path}#${speaker}`;
+const installed = () => { try { return JSON.parse(localStorage.getItem(INSTALLED)) || []; } catch { return []; } };
+export const isInstalled = (language, gender) => installed().includes(keyOf(voiceFor(language, gender)));
 
 let context = null;
 let source = null;
 let turn = 0;
 const sessions = new Map();
-const percent = new Map(); /* how far each download has got */
-let tell = () => {}; /* where the newest request wants to hear about it */
+
+/* Call from a click: a browser only lets sound start from one. */
+export function wake() {
+  context ??= new window.AudioContext();
+  context.resume();
+}
 
 export function stopLocal() {
   turn += 1;
   if (source) { source.onended = null; try { source.stop(); } catch { /* already over */ } source = null; }
 }
 
-async function load(path, progress) {
-  const { PATH_MAP, TtsSession, remove } = await import('@mintplex-labs/piper-tts-web');
-  const id = path.split('/').pop();
-  /* The library fetches from another collection of voices; this steps across to the one that has these. */
-  PATH_MAP[id] = `../../../../rhasspy/piper-voices/resolve/main/${path}.onnx`;
-  const create = () => {
-    TtsSession._instance = null; /* otherwise it hands back the voice loaded before */
-    return TtsSession.create({ voiceId: id, progress });
+let speakerNow = 0;
+let hooked = false;
+/* The library always uses a file's first speaker, so the one wanted is put in as the model is run. */
+async function chooseSpeakers() {
+  if (hooked) return;
+  const ort = await import('onnxruntime-web/wasm');
+  const { InferenceSession, Tensor } = ort.default || ort;
+  const create = InferenceSession.create.bind(InferenceSession);
+  InferenceSession.create = async (...args) => {
+    const speaker = speakerNow;
+    const session = await create(...args);
+    const run = session.run.bind(session);
+    session.run = (feeds, ...rest) => run(feeds.sid ? { ...feeds, sid: new Tensor('int64', [BigInt(speaker)]) } : feeds, ...rest);
+    return session;
   };
-  try {
-    return await create();
-  } catch {
-    /* The library keeps whatever came back, an error page included, so clear it before the second try. */
-    await remove(id).catch(() => {});
-    return create();
-  }
+  hooked = true;
 }
 
-const downloading = (path) => (percent.has(path)
-  ? `Downloading this voice (${SIZE}), just the first time… ${percent.get(path)}%. It speaks when this finishes.`
-  : `Getting this voice ready. The first time, ${SIZE} is downloaded, which can take a few minutes.`);
+let queue = Promise.resolve(); /* one voice is loaded at a time, so each gets its own speaker */
+function load(voice, progress) {
+  const next = queue.then(async () => {
+    const { PATH_MAP, TtsSession, remove } = await import('@mintplex-labs/piper-tts-web');
+    await chooseSpeakers();
+    const id = voice.path.split('/').pop();
+    /* The library fetches from another collection of voices; this steps across to the one that has these. */
+    PATH_MAP[id] = `../../../../rhasspy/piper-voices/resolve/main/${voice.path}.onnx`;
+    speakerNow = voice.speaker;
+    const create = () => {
+      TtsSession._instance = null; /* otherwise it hands back the voice loaded before */
+      return TtsSession.create({ voiceId: id, progress });
+    };
+    try {
+      return await create();
+    } catch {
+      /* The library keeps whatever came back, an error page included, so clear it before the second try. */
+      await remove(id).catch(() => {});
+      return create();
+    }
+  });
+  queue = next.catch(() => {});
+  return next;
+}
 
-/* Call from the click itself, so that sound is still allowed after the download. onFail means nothing played. */
-export function playLocal({ text, language, gender, pitch = 1, rate = 1 }, { onEnd, onFail, onNote }) {
+const listeners = new Map(); /* who wants to hear how far each download has got */
+
+/* Downloads a voice if it isn't here yet, and gets it ready. onProgress gets a percentage. */
+export function installVoice(language, gender, onProgress = () => {}) {
+  const voice = voiceFor(language, gender);
+  const key = keyOf(voice);
+  listeners.set(key, onProgress);
+  if (!sessions.has(key)) {
+    const progress = ({ url, loaded, total }) => { if (url?.endsWith('.onnx') && total) listeners.get(key)?.(Math.round((loaded / total) * 100)); };
+    sessions.set(key, load(voice, progress)
+      .then((session) => { try { localStorage.setItem(INSTALLED, JSON.stringify([...new Set([...installed(), key])])); } catch { /* storage can be blocked */ } return session; })
+      .catch((error) => { sessions.delete(key); throw error; }));
+  }
+  return sessions.get(key);
+}
+
+/* Speaks with an installed voice. onFail means nothing played. */
+export function playLocal({ text, language, gender, pitch = 1, rate = 1 }, { onEnd, onFail }) {
   stopLocal();
-  context ??= new window.AudioContext();
-  context.resume();
+  wake();
   const mine = turn;
-  const path = VOICES[language][gender === 'm' ? 'm' : 'f'];
-  tell = (of) => { if (mine === turn && of === path) onNote(downloading(path)); };
-  const progress = ({ url, loaded, total }) => {
-    if (!url?.endsWith('.onnx') || !total) return;
-    percent.set(path, Math.round((loaded / total) * 100));
-    tell(path);
-  };
-  if (!sessions.has(path)) sessions.set(path, { ready: false, promise: null });
-  const entry = sessions.get(path);
-  if (!entry.ready) onNote(downloading(path));
-  entry.promise ??= load(path, progress)
-    .then((session) => { entry.ready = true; return session; })
-    .catch((error) => { sessions.delete(path); percent.delete(path); throw error; });
-  entry.promise
+  installVoice(language, gender)
     .then((session) => (mine === turn ? session.predict(text) : null))
     .then((wav) => wav && wav.arrayBuffer())
     .then((data) => data && context.decodeAudioData(data))
     .then((audio) => {
       if (!audio || mine !== turn) return;
-      onNote('');
       source = context.createBufferSource();
       source.buffer = audio;
       /* One control for both: a character's pitch and speed, kept gentle so it still sounds natural. */
@@ -82,5 +120,5 @@ export function playLocal({ text, language, gender, pitch = 1, rate = 1 }, { onE
       source.onended = () => { source = null; onEnd(); };
       source.start();
     })
-    .catch((error) => { if (mine === turn) { console.warn('Downloaded voice failed:', error); onNote(''); onFail(); } });
+    .catch((error) => { if (mine === turn) { console.warn('Downloaded voice failed:', error); onFail(); } });
 }
