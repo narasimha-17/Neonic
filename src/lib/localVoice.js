@@ -101,24 +101,44 @@ export function installVoice(language, gender, onProgress = () => {}) {
   return sessions.get(key);
 }
 
-/* Speaks with an installed voice. onFail means nothing played. */
+/*
+ * Speaks with an installed voice, a sentence at a time: the first is heard while the rest are still being made.
+ * onFail means nothing played.
+ */
 export function playLocal({ text, language, gender, pitch = 1, rate = 1 }, { onEnd, onFail }) {
   stopLocal();
   wake();
   const mine = turn;
-  installVoice(language, gender)
-    .then((session) => (mine === turn ? session.predict(text) : null))
-    .then((wav) => wav && wav.arrayBuffer())
-    .then((data) => data && context.decodeAudioData(data))
-    .then((audio) => {
-      if (!audio || mine !== turn) return;
-      source = context.createBufferSource();
-      source.buffer = audio;
-      /* One control for both: a character's pitch and speed, kept gentle so it still sounds natural. */
-      source.playbackRate.value = Math.min(1.3, Math.max(0.8, Math.sqrt(rate * pitch)));
-      source.connect(context.destination);
-      source.onended = () => { source = null; onEnd(); };
-      source.start();
-    })
-    .catch((error) => { if (mine === turn) { console.warn('Downloaded voice failed:', error); onFail(); } });
+  const sentences = (text.match(/[^.!?।]+[.!?।]*/g) || [text]).map((line) => line.trim()).filter((line) => /[\p{L}\p{N}]/u.test(line));
+  /* One control for both: a character's pitch and speed, kept gentle so it still sounds natural. */
+  const speed = Math.min(1.3, Math.max(0.8, Math.sqrt(rate * pitch)));
+  let played = Promise.resolve();
+  let any = false;
+
+  const play = (audio) => new Promise((done) => {
+    if (mine !== turn) { done(); return; }
+    any = true;
+    source = context.createBufferSource();
+    source.buffer = audio;
+    source.playbackRate.value = speed;
+    source.connect(context.destination);
+    source.onended = () => { source = null; done(); };
+    source.start();
+  });
+
+  (async () => {
+    const session = await installVoice(language, gender);
+    for (const sentence of sentences) {
+      if (mine !== turn) return;
+      const wav = await session.predict(sentence);
+      const audio = await context.decodeAudioData(await wav.arrayBuffer());
+      played = played.then(() => play(audio));
+    }
+    await played;
+    if (mine === turn) onEnd();
+  })().catch((error) => {
+    if (mine !== turn) return;
+    console.warn('Downloaded voice failed:', error);
+    if (any) onEnd(); else onFail();
+  });
 }

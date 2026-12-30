@@ -69,16 +69,20 @@ const CALL_BACK = {
 
 export async function modelTurn(agent, history, said) {
   const ask = async (extra = '') => {
-    const text = await askText(`${rules}\n\n---\n${brief(agent, history, said)}${extra}`, '', 'call', '', 30000);
+    const text = await askText(`${rules}\n\n---\n${brief(agent, history, said)}${extra}`, '', 'call', '', 10000);
     return text ? readReply(text) : null;
   };
   const before = history.filter((line) => line.from === 'agent').map((line) => line.text);
   const repeats = (turn) => turn && !turn.action && before.some((line) => alike(line, turn.say));
 
+  const started = Date.now();
   let turn = await ask();
   if (!repeats(turn)) return turn;
-  turn = await ask(`\nYou have already said "${turn.say}" and the caller answered "${said}". Do not say it again. Respond to that answer and try something different.`);
-  if (turn && !repeats(turn)) return turn;
+  /* A second try only where there is time for one. */
+  if (Date.now() - started < 4000) {
+    turn = await ask(`\nYou have already said "${turn.say}" and the caller answered "${said}". Do not say it again. Respond to that answer and try something different.`);
+    if (turn && !repeats(turn)) return turn;
+  }
   return {
     say: named(CALL_BACK[agent.language] || CALL_BACK.en, agent),
     action: { type: 'Message', details: `Call the caller back · their last words: ${said}` },
@@ -103,7 +107,7 @@ export async function modelReply(agent, history, said) {
     'CALL SO FAR:',
     ...history.slice(-8).map((line) => `${line.from === 'agent' ? 'Agent' : 'Caller'}: ${line.text}`),
     `Caller: ${said}`
-  ].join('\n').slice(-LONGEST), '', 'call', '', 20000);
+  ].join('\n').slice(-LONGEST), '', 'call', '', 5000);
   if (!text) return null;
   let words = text.trim();
   if (words.startsWith('{')) words = readReply(words)?.say || '';

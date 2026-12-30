@@ -52,8 +52,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ success: false, error: "A valid message is required" });
   }
 
+  /* Someone on a call is waiting: the message carries its own instructions, and only a short answer is wanted. */
+  const call = mode === "call";
   const messages = [
-    { role: "system", content: [promptFor(mode), level.ask].filter(Boolean).join("\n\n") },
+    ...(call ? [] : [{ role: "system", content: [promptFor(mode), level.ask].filter(Boolean).join("\n\n") }]),
     { role: "user", content: message }
   ];
 
@@ -70,7 +72,7 @@ export default async function handler(req, res) {
       signal
     });
 
-    let response = await complete({ max_tokens: level.tokens, ...(level.effort && { reasoning_effort: level.effort }) });
+    let response = await complete({ max_tokens: call ? 600 : level.tokens, ...(level.effort && { reasoning_effort: level.effort }) });
     if ([400, 413, 422].includes(response.status)) response = await complete({ max_tokens: BASIC_TOKENS });
 
     const data = parseResponse(await response.text());
