@@ -6,6 +6,11 @@
 import { answerFor, named, parseAnswers } from './agent.js';
 import { askText } from './chat.js';
 import { agentTemplates } from '../data/workspace.js';
+import { languageOf } from '../data/languages.js';
+/* The model takes no notice of the server's instructions for a call, so they travel with each message too. */
+import rules from '../../api/_prompts/call.md?raw';
+
+const LONGEST = 11800; /* api/chat.js refuses a message over 12000 characters */
 
 /* ---------- With the model ---------- */
 
@@ -14,14 +19,15 @@ const brief = (agent, history, said) => [
   `BUSINESS: ${named('{business}', agent)}`,
   /* What the call is for, so the agent can lead it and not only answer. */
   `YOUR JOB: ${agentTemplates.find((item) => item.label === agent.template)?.note || 'Help the caller with what they need'}`,
-  `LANGUAGE CODE: ${agent.language || 'en'}`,
+  `LANGUAGE: ${languageOf(agent.language).name}. Write "say" in ${languageOf(agent.language).name} only, in its own script, whatever language the caller types in.`,
   'FACTS (keywords: what to say):',
   named(agent.answers, agent),
   `WHEN YOU DO NOT KNOW, SAY SOMETHING LIKE: ${named(agent.fallback, agent)}`,
   'CALL SO FAR:',
   ...history.slice(-14).map((line) => `${line.from === 'agent' ? 'Agent' : 'Caller'}: ${line.text}`),
-  `Caller: ${said}`
-].join('\n').slice(-11800);
+  `Caller: ${said}`,
+  'Reply with the one JSON object only.'
+].join('\n').slice(-(LONGEST - rules.length));
 
 /* The reply is asked for as JSON; a plain sentence is still usable. */
 export function readReply(text) {
@@ -36,11 +42,13 @@ export function readReply(text) {
     } catch { /* not JSON after all */ }
     return null;
   }
-  return text.trim() ? { say: text.trim().slice(0, 600), action: null, end: false } : null;
+  /* A short sentence can be spoken as it is; a written-out document can't. */
+  const words = text.trim();
+  return words && words.length <= 300 && !/[*#>|\n]/.test(words) ? { say: words, action: null, end: false } : null;
 }
 
 export async function modelTurn(agent, history, said) {
-  const text = await askText(brief(agent, history, said), '', 'call', '', 20000);
+  const text = await askText(`${rules}\n\n---\n${brief(agent, history, said)}`, '', 'call', '', 30000);
   return text ? readReply(text) : null;
 }
 

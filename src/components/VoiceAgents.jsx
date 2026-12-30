@@ -128,8 +128,9 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
     let turn = null;
     if (now.model) {
       turn = await modelTurn(agent, before, question);
-      /* Once it can't be reached, the rest of the call doesn't wait for it. */
-      if (!turn) now.model = false;
+      /* One bad reply is let go; after two in a row the rest of the call doesn't wait for it. */
+      now.missed = turn ? 0 : (now.missed || 0) + 1;
+      if (now.missed > 1) now.model = false;
     }
     /* The call ended, or the caller spoke again while this was being worked out. */
     if (call.current !== now || now.history.length !== mine) return;
