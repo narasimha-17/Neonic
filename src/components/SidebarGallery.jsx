@@ -21,7 +21,7 @@ const fromChats = (chats) => chats.flatMap((chat) => (chat.messages || []).flatM
   .filter((block) => block.type === 'image' && block.src)
   .map((block) => ({ id: `${chat.id}-${message.id}-${block.src.slice(-24)}`, src: block.src, name: block.label || chat.title, at: chat.at || chat.id })))).reverse();
 
-function Viewer({ item, onClose }) {
+export function Viewer({ item, onClose }) {
   const ref = useRef(null);
   useEffect(() => { ref.current.showModal(); }, []);
   return (
@@ -36,9 +36,11 @@ function Viewer({ item, onClose }) {
   );
 }
 
-export default function SidebarGallery({ shots, chats, onOpenStudio }) {
+export const ownPictures = (shots, chats) => [...shots.map((shot) => ({ id: `s${shot.id}`, shot: shot.id, src: shot.src, name: shot.prompt })), ...fromChats(chats)];
+
+export default function SidebarGallery({ shots, chats, onOpenStudio, onOpenAll }) {
   const [viewing, setViewing] = useState(null);
-  const own = [...shots.map((shot) => ({ id: `s${shot.id}`, src: shot.src, name: shot.prompt })), ...fromChats(chats)];
+  const own = ownPictures(shots, chats);
   const all = own.length ? own : DEMOS;
   return (
     <>
@@ -52,7 +54,7 @@ export default function SidebarGallery({ shots, chats, onOpenStudio }) {
         ))}
       </ul>
       {!own.length && <p className="ws-empty">Samples. Your pictures replace them.</p>}
-      {all.length > 9 && <button type="button" className="sg-all" onClick={onOpenStudio}>See all {all.length}</button>}
+      {own.length > 0 && <button type="button" className="sg-all" onClick={onOpenAll}>See all {own.length}</button>}
       {viewing && <Viewer item={viewing} onClose={() => setViewing(null)} />}
     </>
   );

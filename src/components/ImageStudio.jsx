@@ -3,6 +3,7 @@ import Icon from './Icon.jsx';
 import { askText } from '../lib/chat.js';
 import { toBlocks } from '../lib/markdown.js';
 import Picture from './Picture.jsx';
+import BackLines from './BackLines.jsx';
 import turntable from '../assets/photos/turntable.webp';
 import canyon from '../assets/photos/canyon.webp';
 import camera from '../assets/photos/camera.webp';
@@ -59,7 +60,8 @@ export default function ImageStudio({ shots, setShots, brief, onBrief }) {
   }, [brief]);
 
   const make = async () => {
-    const words = text.trim();
+    /* "create image of a dog" means "a dog": the request below already says what to do. */
+    const words = text.trim().replace(/^(?:please\s+)?(?:generate|create|make|draw)\s+(?:me\s+)?(?:an?\s+)?(?:image|picture|photo)\s+of\s+/i, '');
     if (!words || making) return;
     setMaking(true);
     setProblem('');
@@ -82,6 +84,25 @@ export default function ImageStudio({ shots, setShots, brief, onBrief }) {
           <StudioBar ref={inputRef} value={text} onChange={setText} onSubmit={make} onProblem={setProblem} kind="Image" placeholder="Describe a picture to make..." busy={making} />
           {problem && <p className="ws-notice" role="alert">{problem}</p>}
 
+          {(making || shots.length > 0) && (
+            <>
+              <h2>Your pictures</h2>
+              <ul className="is-grid">
+                {making && <li className="is-making" role="status"><BackLines className="is-waves" pattern="tile" /><span>Making your picture…</span></li>}
+                {shots.map((shot) => (
+                  <li key={shot.id}>
+                    <Picture src={shot.src} alt={shot.prompt} />
+                    <div>
+                      <p>{shot.prompt}</p>
+                      <button type="button" onClick={() => { setText(shot.prompt); inputRef.current.focus(); }}>Reuse</button>
+                      <button type="button" aria-label={`Delete picture: ${shot.prompt}`} onClick={() => setShots((all) => all.filter((other) => other.id !== shot.id))}><Icon name="trash" /></button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
           <h2>What kind of picture?</h2>
           <ul className="is-makers">
             {MAKERS.map((item) => (
@@ -99,21 +120,6 @@ export default function ImageStudio({ shots, setShots, brief, onBrief }) {
             ))}
           </ul>
 
-          <h2>Your pictures</h2>
-          {!shots.length && !making && <p className="ws-page-note">Pictures you make show up here.</p>}
-          <ul className="is-grid">
-            {making && <li className="is-making" role="status">Making your picture…</li>}
-            {shots.map((shot) => (
-              <li key={shot.id}>
-                <Picture src={shot.src} alt={shot.prompt} />
-                <div>
-                  <p>{shot.prompt}</p>
-                  <button type="button" onClick={() => { setText(shot.prompt); inputRef.current.focus(); }}>Reuse</button>
-                  <button type="button" aria-label={`Delete picture: ${shot.prompt}`} onClick={() => setShots((all) => all.filter((other) => other.id !== shot.id))}><Icon name="trash" /></button>
-                </div>
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
     </div>

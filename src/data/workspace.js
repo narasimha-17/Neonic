@@ -190,6 +190,7 @@ export const sections = [
       { label: 'Image studio', icon: 'image', logo: 'design', view: 'studio' },
       { label: 'Video studio', icon: 'play', view: 'videos' },
       { label: 'Ads Engine', icon: 'target', view: 'ads' },
+      { label: 'All images', icon: 'grid', view: 'gallery' },
     ]
   },
   {

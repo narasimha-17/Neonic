@@ -552,7 +552,7 @@ export default function Workspace() {
       setSection(item);
       /* Genie and Autonomy are pages: choosing one opens it, choosing another section leaves it. */
       if (item.view) { setView(item.view); setAgentId(null); setFlowId(null); }
-      else if (['voice', 'workflows', 'studio', 'videos', 'ads'].includes(view) || view?.startsWith('g-')) setView(null);
+      else if (['voice', 'workflows', 'studio', 'videos', 'ads', 'gallery'].includes(view) || view?.startsWith('g-')) setView(null);
     };
     return (
       <button key={item.id} type="button" aria-pressed={section.id === item.id} aria-label={item.label} title={item.label} onClick={open}>
@@ -677,7 +677,7 @@ export default function Workspace() {
             </div>
           ))}
           {!found.length && <p className="ws-empty">{listed.length ? 'No chats match.' : 'Your chats show up here.'}</p>}
-          {section.id === 'create' && <SidebarGallery shots={saved.shots} chats={chats} onOpenStudio={() => openShowcase({ view: 'studio' })} />}
+          {section.id === 'create' && <SidebarGallery shots={saved.shots} chats={chats} onOpenStudio={() => openShowcase({ view: 'studio' })} onOpenAll={() => openShowcase({ view: 'gallery' })} />}
         </div>
 
         <ProfileMenu onTour={startTour} settings={settings} onSettings={openSettings} />

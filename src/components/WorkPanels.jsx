@@ -7,6 +7,7 @@ import Workspaces from './WorkspaceHub.jsx';
 import GroupChat from './GroupChat.jsx';
 import VoiceAgents from './VoiceAgents.jsx';
 import ImageStudio from './ImageStudio.jsx';
+import AllImages from './AllImages.jsx';
 import VideoStudio from './VideoStudio.jsx';
 import { CreateVoice, Dubbing, VoiceChanger, VoiceIsolator } from './GenieTools.jsx';
 import MusicStudio from './MusicStudio.jsx';
@@ -187,7 +188,7 @@ function Compare() {
 /* These pages are about your own work, so the demo chat is left out. */
 const OWN_WORK = ['activity', 'insights', 'sessions', 'reviews'];
 
-const PAGES = { integrations: Integrations, activity: Activity, insights: Insights, sessions: Sessions, context: SharedContext, compare: Compare, reviews: ModelReviews, group: GroupChat, brainstorm: Brainstorm, workspaces: Workspaces, voice: VoiceAgents, workflows: Workflows, studio: ImageStudio, videos: VideoStudio, ads: AdsEngine, 'g-speech': TextToSpeech, 'g-create': CreateVoice, 'g-effects': SoundEffects, 'g-isolator': VoiceIsolator, 'g-changer': VoiceChanger, 'g-music': MusicStudio, 'g-text': SpeechToText, 'g-dubbing': Dubbing, 'g-books': Audiobooks };
+const PAGES = { integrations: Integrations, activity: Activity, insights: Insights, sessions: Sessions, context: SharedContext, compare: Compare, reviews: ModelReviews, group: GroupChat, brainstorm: Brainstorm, workspaces: Workspaces, voice: VoiceAgents, workflows: Workflows, studio: ImageStudio, gallery: AllImages, videos: VideoStudio, ads: AdsEngine, 'g-speech': TextToSpeech, 'g-create': CreateVoice, 'g-effects': SoundEffects, 'g-isolator': VoiceIsolator, 'g-changer': VoiceChanger, 'g-music': MusicStudio, 'g-text': SpeechToText, 'g-dubbing': Dubbing, 'g-books': Audiobooks };
 
 export default function WorkPanel({ view, ...props }) {
   const Current = PAGES[view];
