@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Icon from './Icon.jsx';
-import SquareFace from './SquareFace.jsx';
+import VoiceFace from './VoiceFace.jsx';
 import { sentences, useReader, useVoices } from './GenieTools.jsx';
 import { languages } from '../data/languages.js';
 import { LIBRARY, SAMPLES } from '../data/voices.js';
@@ -53,7 +53,7 @@ export default function TextToSpeech() {
           <label className="sr-only" htmlFor="tts-text">Text to read</label>
           <textarea id="tts-text" rows="5" maxLength={LONGEST} placeholder="Type or paste your words…" value={text} onChange={(event) => { setText(event.target.value); setSample(''); }} />
           <div className="tts-bar">
-            <span className="tts-face"><SquareFace name={who.name} hue={who.hue} /></span>
+            <span className="tts-face"><VoiceFace name={who.name} hue={who.hue} /></span>
             <span className="tts-who">
               <b>{device ? device.replace(/^Microsoft |^Google | Online \(Natural\)| - .*$/g, '') : who.name}</b>
               <small>{playing ? `Line ${reader.at + 1} of ${lines.length}` : device ? 'A voice from this browser' : who.mood}</small>
@@ -72,7 +72,7 @@ export default function TextToSpeech() {
           {LIBRARY.map((item) => (
             <li key={item.id}>
               <button type="button" aria-pressed={!device && who.id === item.id} style={{ '--hue': item.hue }} onClick={() => choose(item)}>
-                <span><SquareFace name={item.name} hue={item.hue} /></span>
+                <span><VoiceFace name={item.name} hue={item.hue} /></span>
                 <b>{item.name}</b>
                 <small>{item.gender === 'f' ? 'Female' : 'Male'}</small>
               </button>

@@ -39,10 +39,23 @@ export const workflowSteps = {
   record: { label: 'Save the result', icon: 'doc', real: true, result: 'Saved in past runs' },
   notes: { label: 'Save the call notes', icon: 'doc', real: true, result: 'Saved in past runs' },
   team: { label: 'Tell the team in Group chat', icon: 'users', real: true, sends: true, result: 'Posted in “Autonomy updates”' },
-  calendar: { label: 'Add it to Google Calendar', icon: 'clock', sends: true },
-  email: { label: 'Send a confirmation email', icon: 'mail', sends: true },
+  calendar: { label: 'Add it to Google Calendar', icon: 'clock', app: 'googlecalendar', sends: true },
+  email: { label: 'Send a confirmation email', icon: 'mail', app: 'gmail', sends: true },
   sms: { label: 'Send a text message', icon: 'chat', sends: true },
-  sheet: { label: 'Update the customer list', icon: 'chart', sends: true }
+  sheet: { label: 'Update the customer list', icon: 'chart', app: 'googlesheets', sends: true },
+  /* Other apps a step can stand for. None is connected yet, so each is simulated. `app` names its logo. */
+  ...Object.fromEntries([
+    ['slack', 'Post a message in Slack'],
+    ['teams', 'Post a message in Microsoft Teams'],
+    ['whatsapp', 'Send a WhatsApp message'],
+    ['telegram', 'Send a Telegram message'],
+    ['googledrive', 'Save a file to Google Drive'],
+    ['googledocs', 'Write a Google Doc'],
+    ['notion', 'Add a page in Notion'],
+    ['hubspot', 'Add a contact in HubSpot'],
+    ['trello', 'Create a Trello card'],
+    ['zoom', 'Set up a Zoom meeting']
+  ].map(([app, label]) => [app, { label, icon: 'layers', app, sends: true }]))
 };
 
 export const autonomyLevels = [

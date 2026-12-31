@@ -11,6 +11,7 @@ import { WorkflowRun } from './Workflows.jsx';
 import AgentMascot from './AgentMascot.jsx';
 import VoiceLibrary from './VoiceLibrary.jsx';
 import { LIBRARY } from '../data/voices.js';
+import VoiceFace from './VoiceFace.jsx';
 import { pickVoice } from '../lib/voicePick.js';
 import { speak, stopSpeaking } from '../lib/speak.js';
 import { serverReady } from '../lib/serverVoice.js';
@@ -188,7 +189,9 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
 
   return (
     <section className="ws-call" aria-label="Test call">
-      <div className={`ws-orb${speaking ? ' speaking' : ''}${listening ? ' listening' : ''}`} aria-hidden="true"><Icon name={listening ? 'mic' : 'wave'} /></div>
+      <div className="ws-orb" aria-hidden="true">
+        <VoiceFace name={LIBRARY.find((item) => item.id === agent.style)?.name || agent.name} hue={LIBRARY.find((item) => item.id === agent.style)?.hue ?? 265} state={listening ? 'listening' : speaking ? 'speaking' : undefined} />
+      </div>
       {!lines ? (
         <>
           <p className="ws-call-state">Hear how it greets a caller, then ask it something.</p>
@@ -244,13 +247,25 @@ function TestCall({ agent, voice, spare, workflows, ...runProps }) {
 }
 
 /* In this preview nothing writes the agent for you: the words you give only choose the closest template. */
-const STOP = new Set(['a', 'an', 'and', 'the', 'to', 'for', 'of', 'that', 'it', 'my', 'me', 'our', 'i', 'in', 'on', 'with', 'who', 'can', 'will', 'should', 'do', 'is', 'are', 'be', 'when', 'what']);
+/* The words that point to each template. A word counts only whole, or with a plain ending such as "s" or "ing". */
+const TOPICS = {
+  'Receptionist': 'reception receptionist greet front desk hours open opening address direction location',
+  'Appointment booking': 'appointment book booking reservation reserve schedule slot clinic salon doctor',
+  'Customer support': 'support complaint problem issue help refund return warranty broken',
+  'Order enquiries': 'order delivery deliver track shipping shipment parcel food menu restaurant',
+  'Sales discovery': 'sale sell lead prospect interested interest qualify demo offer',
+  'Payment reminders': 'payment pay due overdue invoice bill emi loan collection',
+  'Renewal reminders': 'renewal renew subscription expiry expire membership policy',
+  'Property enquiries': 'property flat apartment house rent estate plot villa',
+  'Cart recovery': 'cart abandoned checkout'
+};
+const ENDINGS = ['', 's', 'es', 'ed', 'd', 'ing'];
 function closestTemplate(brief) {
-  const heard = brief.toLowerCase().match(/[a-z]+/g)?.filter((word) => !STOP.has(word)) || [];
+  const heard = brief.toLowerCase().match(/[a-z]+/g) || [];
   let best = { score: 0, template: agentTemplates[0] };
   agentTemplates.forEach((template) => {
-    const about = `${template.label} ${template.category} ${template.note} ${template.name}`.toLowerCase().match(/[a-z]+/g);
-    const score = heard.filter((word) => about.some((other) => other === word || (word.length > 3 && other.startsWith(word.slice(0, 4))))).length;
+    const words = (TOPICS[template.label] || '').split(' ');
+    const score = heard.filter((said) => words.some((word) => ENDINGS.some((end) => said === word + end))).length;
     if (score > best.score) best = { score, template };
   });
   return best.template;
@@ -278,10 +293,8 @@ function Start({ agents, onTemplate }) {
           <li data-state={made ? 'done' : 'current'}>
             <span className="va-dot" aria-hidden="true">{made && <Icon name="check" />}</span>
             <div className="va-step">
-              <div className="va-head">
-                <div><h2>Build a voice agent</h2><p>Describe what it should do, then pick a language and voice. About 2 minutes.</p></div>
-                <button type="button" className="va-build" onClick={build}>Build your voice agent</button>
-              </div>
+              <h2>Build a voice agent</h2>
+              <p>Describe what it should do, then pick a language and voice. About 2 minutes.</p>
               <form className="va-brief" onSubmit={build}>
                 <textarea
                   ref={boxRef}
@@ -444,8 +457,7 @@ export default function VoiceAgents({ agents, setAgents, agentId: openId, onAgen
   const useExamples = () => apply(linesIn(templateOf(agent), language.id, agent.dialect || 'standard'));
 
   return (
-    <Page title={agent.name || 'Unnamed agent'} note="Changes are saved in this browser as you type.">
-      <button type="button" className="ws-pill" onClick={() => setOpenId(null)}>All agents</button>
+    <Page title={agent.name || 'Unnamed agent'} note="Changes are saved in this browser as you type." back={{ label: 'All agents', onClick: () => setOpenId(null) }}>
       <div className="ws-agent va-editor">
         <div className="va-edit">
           <section>

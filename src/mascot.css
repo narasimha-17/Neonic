@@ -13,9 +13,5 @@
 .va-card { border-radius: 18px; }
 .va-card b { margin-top: 10px; }
 .am-mouth { opacity: 0; transform-box: fill-box; transform-origin: center; }
-/* A voice card: the face ripples when pointed at, and its mouth moves while the voice plays. */
-.vl-card:hover .am-cell { animation: am-ripple .9s ease-in-out calc(var(--i) * 45ms) infinite; }
-.vl-card:hover .am-eyes { animation: am-look 1.6s ease-in-out infinite; }
-.playing .am-mouth { opacity: 1; animation: am-talk .34s ease-in-out infinite alternate; }
-@keyframes am-talk { from { transform: scaleY(.25); } to { transform: scaleY(1.1); } }
 @media (prefers-reduced-motion: reduce) { .am * { animation: none !important; } }
+

@@ -1,0 +1,20 @@
+/* A voice's orb (VoiceFace): flat, round and soft. */
+.vo { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--a); container-type: inline-size; isolation: isolate; }
+.vo-swirl { position: absolute; inset: -25%; background:
+    radial-gradient(ellipse 30% 18% at 34% 36%, var(--d), transparent 100%),
+    radial-gradient(ellipse 22% 34% at 70% 66%, var(--b), transparent 100%),
+    conic-gradient(from var(--turn), var(--a), var(--c), var(--d), var(--b), var(--a), var(--c), var(--a));
+  filter: blur(7cqw); }
+.playing .vo .vo-swirl, .vo.speaking .vo-swirl, .vo.listening .vo-swirl { animation: vo-turn 3.5s linear infinite; }
+.playing .vo, .vo.speaking, .vo.listening { animation: vo-breathe .9s ease-in-out infinite alternate; }
+.vo-portrait { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+@keyframes vo-turn { to { rotate: 1turn; } }
+@keyframes vo-breathe { to { scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { .vo, .vo * { animation: none !important; } }
+
+/* The wave: five thin bars, tallest in the middle, each a moment behind the last. */
+.vo-wave { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4.5cqw; pointer-events: none; }
+.vo-wave i { width: 4.5cqw; height: calc(30cqw - max(var(--i) - 2, 2 - var(--i)) * 8cqw); border-radius: 99px; background: #fff; opacity: .9; scale: 1 .5; animation: vo-wave 1.1s ease-in-out calc(var(--i) * -.18s) infinite alternate; }
+.playing .vo .vo-wave i, .vo.speaking .vo-wave i, .vo.listening .vo-wave i { animation: vo-loud .38s ease-in-out calc(var(--i) * -.11s) infinite alternate; }
+@keyframes vo-wave { from { scale: 1 .35; } to { scale: 1 .8; } }
+@keyframes vo-loud { from { scale: 1 .4; } to { scale: 1 1.6; } }

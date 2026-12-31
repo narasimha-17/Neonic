@@ -199,3 +199,10 @@
 .vl-seg button { padding: 4px 11px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 12.5px; }
 .vl-seg button:hover { color: var(--text); }
 .vl-seg button[aria-pressed='true'] { background: var(--panel); color: var(--text); font-weight: 550; box-shadow: 0 1px 4px -1px var(--shadow); }
+
+/* The voice's picture is the whole button: no tile behind it. */
+.vl-orb { padding: 4px; background: none; border-radius: 50%; }
+.vl-orb .icon { right: 0; bottom: 0; }
+
+/* A small plain orb. */
+.vl-orb { width: 64px; height: 64px; padding: 2px; }

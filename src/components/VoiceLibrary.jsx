@@ -4,7 +4,7 @@ import Icon from './Icon.jsx';
 import { Nothing } from './Page.jsx';
 import { languageOf, languages } from '../data/languages.js';
 import VoiceCreate from './VoiceCreate.jsx';
-import SquareFace from './SquareFace.jsx';
+import VoiceFace from './VoiceFace.jsx';
 import { speak, stopSpeaking } from '../lib/speak.js';
 import { ABOUT, LIBRARY, SAMPLES, USE_CASES, VOICE_CATEGORIES } from '../data/voices.js';
 import '../voices.css';
@@ -60,13 +60,13 @@ const TONE = (pitch) => (pitch < 1 ? 'Low' : pitch > 1.15 ? 'High' : 'Medium');
 const Flag = ({ language }) => (language === 'en' ? <Icon name="globe" /> : <i className="vl-flag" aria-hidden="true" />);
 
 /* What shows when you point at a voice. */
-function About({ item, mine, onPlay, playing }) {
+function About({ item, mine }) {
   const [more, setMore] = useState(false);
   const text = mine ? `${item.mood}. A style you made.` : ABOUT[item.id] || item.mood;
   const cases = USE_CASES.filter((set) => set.ids.includes(item.id)).map((set) => set.id.toLowerCase());
   return (
     <div className="vl-pop" role="group" aria-label={`About ${item.name}`}>
-      <span className="vl-pop-face"><SquareFace name={item.name} hue={item.hue} /></span>
+      <span className="vl-pop-face"><VoiceFace name={item.name} hue={item.hue} /></span>
       <h4>{item.name} – {item.mood}</h4>
       <p className={more ? undefined : 'vl-clamp'}>{text}</p>
       {text.length > 120 && <button type="button" className="vl-read" onClick={() => setMore(!more)}>{more ? 'show less' : 'read more'}</button>}
@@ -75,7 +75,6 @@ function About({ item, mine, onPlay, playing }) {
         <li><Icon name="gauge" />{PACE(item.rate)} speed ({item.rate.toFixed(1)}×) · {TONE(item.pitch).toLowerCase()} pitch</li>
         {cases.length > 0 && <li><Icon name="headset" />Picked for {cases.join(', ')}</li>}
       </ul>
-      <button type="button" className="ws-pill ws-pill-strong" onClick={onPlay}>{playing ? 'Stop' : 'Listen'}</button>
     </div>
   );
 }
@@ -130,9 +129,9 @@ function VoiceCard({ item, added, mine, playing, onPlay, onToggle, onCreate, men
   const toggle = () => onPlay(playing ? undefined : chosen);
   return (
     <li ref={card} className={`vl-card${playing ? ' playing' : ''}${menuOpen || about ? ' held' : ''}`} onPointerEnter={(event) => hover(event, true)} onPointerLeave={(event) => hover(event, false)} onKeyDown={(event) => { if (event.key === 'Escape') setAbout(false); }}>
-      {about && !menuOpen && <Floating anchor={card} onClose={() => setAbout(false)}><About item={item} mine={mine} onPlay={toggle} playing={playing} /></Floating>}
+      {about && !menuOpen && <Floating anchor={card} onClose={() => setAbout(false)}><About item={item} mine={mine} /></Floating>}
       <button type="button" className="vl-orb" style={orb(item.hue)} aria-label={`${playing ? 'Stop' : 'Play'} ${item.name}`} onClick={toggle}>
-        <SquareFace name={item.name} hue={item.hue} />
+        <VoiceFace name={item.name} hue={item.hue} />
         <Icon name={playing ? 'stop' : 'play'} />
       </button>
       <div className="vl-about">
@@ -154,7 +153,6 @@ function VoiceCard({ item, added, mine, playing, onPlay, onToggle, onCreate, men
       </div>
       <div className="vl-actions">
         <button type="button" className="icon-btn" aria-label="Create a voice" title="Create a voice" onClick={onCreate}><Icon name="plus" /></button>
-        <button type="button" className="icon-btn" aria-label={`${playing ? 'Stop' : 'Listen to'} ${item.name}`} onClick={toggle}><Icon name={playing ? 'stop' : 'wave'} /></button>
         <div className="vl-more">
           <button type="button" className="icon-btn" aria-expanded={menuOpen} aria-label={`More for ${item.name}`} onClick={onMenu}><Icon name="more" /></button>
           {menuOpen && (

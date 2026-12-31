@@ -229,11 +229,7 @@
 .ws-fields textarea { resize: none; }
 .ws-fields input[type='range'] { width: 100%; accent-color: var(--sky); }
 .ws-call { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--bg-2); text-align: center; }
-.ws-orb { display: grid; flex: none; place-items: center; width: 74px; height: 74px; margin: 6px 0; border-radius: 50%; background: linear-gradient(135deg, #fda341, #fe442b 40%, #a788d2 70%, #4470da); color: #fff; }
-.ws-orb .icon { width: 30px; height: 30px; }
-.ws-orb.speaking { animation: orb-speak .9s ease-in-out infinite alternate; }
-.ws-orb.listening { animation: orb-speak .6s ease-in-out infinite alternate; background: #e2321c; }
-@keyframes orb-speak { from { box-shadow: 0 0 0 3px rgba(254, 93, 63, .28); } to { box-shadow: 0 0 0 13px rgba(68, 112, 218, .08); scale: 1.05; } }
+.ws-orb { flex: none; width: 92px; margin: 14px 0; }
 .ws-call-state { font-size: 13.5px; color: var(--muted); }
 .ws-call-log { display: flex; flex-direction: column; align-self: stretch; gap: 8px; max-height: 300px; overflow-y: auto; text-align: left; }
 .ws-call-log p { max-width: 90%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -675,7 +671,7 @@ li[data-state="done"] .va-dot { border-color: transparent; background: var(--gre
 .va-brief { position: relative; margin-top: 10px; }
 .va-brief textarea { display: block; width: 100%; min-height: 84px; padding: 11px 50px 11px 14px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); font-size: 14px; line-height: 1.5; resize: none; }
 .va-brief textarea::placeholder { color: var(--faint); }
-.va-brief textarea:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.va-brief textarea:focus-visible { outline: 0; border-color: var(--text); }
 .va-send { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--text); color: var(--bg); }
 .va-send:disabled { background: color-mix(in srgb, var(--text) 45%, var(--bg)); cursor: default; }
 .va-send .icon { width: 16px; height: 16px; }
@@ -775,3 +771,8 @@ li[data-state="done"] .va-dot { border-color: transparent; background: var(--gre
 
 /* The greeting sits in the middle, above the message box. */
 .ws-home { text-align: center; }
+
+/* A title with a back arrow to its left. */
+.ws-titled { display: flex; align-items: center; gap: 6px; margin-left: -8px; }
+.ws-titled .icon-btn { flex: none; width: 34px; height: 34px; }
+.ws-titled .icon { width: 20px; height: 20px; }

@@ -1,25 +1,17 @@
 import { useState } from 'react';
 import Icon from './Icon.jsx';
-import FlowCanvas, { StepIcons, hueOf } from './FlowCanvas.jsx';
+import FlowCanvas, { MiniFlow, StepIcons, hueOf } from './FlowCanvas.jsx';
 import SquareFace from './SquareFace.jsx';
 import { workflowTemplates } from '../data/workspace.js';
 import { autonomyAgents } from '../data/agents.js';
 import { agentTools, frameworks } from '../data/agentTools.js';
-import frontdesk from '../assets/photos/frontdesk.webp';
-import bar from '../assets/photos/bar.webp';
-import van from '../assets/photos/van.webp';
-import typing from '../assets/photos/typing-desk.webp';
-import notebook from '../assets/photos/notebook.webp';
 import '../autonomy.css';
 
 /* The front page of Autonomy: what you have made, then agents, workflows and tools to start from. */
 const HUES = { research: 214, sales: 24, support: 160, analyst: 268, document: 336 };
 const SHAPE_OF = { research: 'round', sales: 'crown', support: 'soft', analyst: 'cog', document: 'round' };
 
-/* A picture for each workflow template, in their order. */
-const PHOTOS = [frontdesk, bar, van, typing, notebook];
-
-export default function AutonomyHome({ workflows, setWorkflows, onFlow, onFlowTemplate, onAgentTemplate }) {
+export default function AutonomyHome({ workflows, setWorkflows, onFlow, onFlowTemplate, onAgentTemplate, onNew, onEditTemplate }) {
   const [shown, setShown] = useState(0);
   const featured = workflowTemplates[shown];
   const runs = workflows.reduce((sum, item) => sum + item.runs.length, 0);
@@ -30,17 +22,20 @@ export default function AutonomyHome({ workflows, setWorkflows, onFlow, onFlowTe
           <h1>Autonomy</h1>
           <p>Hand a job to an agent, or chain steps together. You choose when it asks you first.</p>
         </div>
+        <div className="au-corner">
+        <button type="button" className="au-new" onClick={onNew}>+ New workflow</button>
         <dl>
           <div><dt>Yours</dt><dd>{workflows.length}</dd></div>
           <div><dt>Runs</dt><dd>{runs}</dd></div>
         </dl>
+        </div>
       </header>
 
       <section className="au-board">
         <div className="au-tabs" role="group" aria-label="Preview a workflow">
           {workflowTemplates.map((template, i) => <button key={template.label} type="button" aria-pressed={shown === i} onClick={() => setShown(i)}>{template.label}</button>)}
         </div>
-        <FlowCanvas key={featured.label} trigger={featured.trigger} steps={featured.steps} label={featured.label} />
+        <FlowCanvas key={featured.label} trigger={featured.trigger} steps={featured.steps} label={featured.label} onEdit={(at) => onEditTemplate(featured, at)} />
         <p className="au-sticky"><b>{featured.label}</b>{featured.note}</p>
         <button type="button" className="au-use" onClick={() => onFlowTemplate(featured)}>Use this workflow<Icon name="next" /></button>
       </section>
@@ -82,10 +77,10 @@ export default function AutonomyHome({ workflows, setWorkflows, onFlow, onFlowTe
       <section>
         <h2>Templates</h2>
         <ul className="au-cards">
-          {workflowTemplates.map((template, i) => (
+          {workflowTemplates.map((template) => (
             <li key={template.label}>
               <button type="button" aria-label={`Use workflow: ${template.label}`} onClick={() => onFlowTemplate(template)}>
-                <span className="au-pic"><img src={PHOTOS[i]} alt="" loading="lazy" /><StepIcons steps={template.steps} /></span>
+                <MiniFlow trigger={template.trigger} steps={template.steps} />
                 <b>{template.label}</b>
                 <small>{template.note}</small>
               </button>

@@ -3,10 +3,13 @@
 .au .icon { flex: none; width: 16px; height: 16px; }
 .au h2 { margin: 32px 0 12px; font-size: 1.05rem; }
 .au ul { list-style: none; }
-.au-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; padding: 14px 0 4px; }
+.au-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; padding: 0 0 4px; }
 .au .au-head h1 { font-size: 2.3rem; letter-spacing: -.03em; }
 .au-head p { margin-top: 4px; color: var(--muted); }
 .au-head dl { display: flex; gap: 8px; }
+.au-corner { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-left: auto; }
+.au-corner .au-new { order: 1; }
+.au .au-corner .au-new { min-height: 38px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 600; }
 .au-head dl div { min-width: 92px; padding: 10px 16px; border: 1px solid var(--line-2); border-radius: 16px; }
 .au-head dt { font-size: 12px; color: var(--muted); }
 .au-head dd { margin: 0; font-size: 1.4rem; font-weight: 650; }
@@ -72,10 +75,13 @@
 .au-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .au-cards button { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; padding: 0 0 14px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--panel); transition: translate .25s var(--ease), box-shadow .25s; }
 .au-cards button:hover { translate: 0 -4px; box-shadow: 0 18px 30px -22px rgba(0, 0, 0, .55); }
-.au-pic { position: relative; display: block; margin-bottom: 12px; }
-.au-pic img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-.au-pic .fc-icons { position: absolute; left: 10px; bottom: 10px; }
-.au-pic .fc-icons i { box-shadow: 0 0 0 2px #fff; }
+/* The workflow drawn on a template card: as tall as the longest one, so names line up. */
+.fc-mini { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 236px; margin-bottom: 12px; padding: 14px 12px; border-bottom: 1px solid var(--line-2); background: radial-gradient(var(--line-2) 1.2px, transparent 1.4px) 0 0 / 16px 16px, var(--surface-2); }
+.fc-mini > span { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px 4px 4px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); font-size: 11.5px; font-weight: 600; line-height: 1.25; }
+.fc-mini > span + span { position: relative; margin-top: 10px; }
+.fc-mini > span + span::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 1px); height: 10px; border-left: 2px dashed var(--muted); }
+.fc-mini i { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: hsl(var(--hue) 70% 50%); color: #fff; }
+.au .fc-mini .icon { width: 14px; height: 14px; }
 .au-cards b { padding: 0 14px; font-size: 14.5px; }
 .au-cards small { padding: 3px 14px 0; font-size: 12.5px; color: var(--muted); }
 .au-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
@@ -86,3 +92,108 @@
 .au-tools b { display: block; font-size: 13px; }
 .au-tools small { display: block; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
 @media (max-width: 700px) { .au-sticky { position: static; width: auto; margin-top: 10px; rotate: none; } .au .au-use { position: static; margin-top: 10px; } .au-board .fc { padding-bottom: 26px; } }
+
+/* Edit and New workflow. */
+.fc-wrap { position: relative; }
+.fc-wrap .fc-node > i { cursor: pointer; }
+.ws-page .fc-edit { position: absolute; top: 10px; right: 12px; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--panel); color: var(--text); font-size: 12.5px; font-weight: 600; }
+.ws-page .fc-edit:hover { border-color: var(--text); }
+.ws-page .fc-edit .icon { width: 13px; height: 13px; }
+.fb-open { margin-left: 8px; margin-bottom: 10px; }
+
+/* The node editor. */
+.ws-page .ws-column.fbw { display: flex; flex-direction: column; width: min(1400px, 100%); height: 100%; container-type: inline-size; }
+.fb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fb-bar input { flex: 1; min-width: 160px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; font-weight: 600; }
+.ws-pill.fb-run { display: inline-flex; align-items: center; gap: 6px; border-color: transparent; background: #ff5c46; color: #fff; }
+.ws-pill.fb-run:hover:not(:disabled) { background: #ee4a34; }
+.fb-run .icon { width: 14px; height: 14px; }
+.fb { display: grid; flex: 1; grid-template-columns: 200px minmax(0, 1fr) 224px; grid-template-rows: minmax(0, 1fr); min-height: 340px; margin-top: 12px; overflow: hidden; border: 1px solid var(--line-2); border-radius: 18px; background: var(--panel); }
+.fb ol, .fb ul { list-style: none; }
+.fb button { color: var(--text); }
+.fb .icon { width: 17px; height: 17px; }
+.fb i { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: hsl(var(--hue) 70% 50%); color: #fff; }
+.fb-side { min-height: 0; overflow-y: auto; padding: 12px; scrollbar-width: thin; }
+.fb .fb-side h2 { margin: 14px 0 6px; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.fb-hint { font-size: 12px; line-height: 1.45; color: var(--muted); }
+.fb-palette { border-right: 1px solid var(--line-2); }
+.fb-palette input { width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
+.fb-palette button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 5px 6px; border: 0; border-radius: 10px; background: none; text-align: left; }
+.fb-palette button:hover:not(:disabled) { background: var(--surface-2); }
+.fb-palette button:disabled { opacity: .4; cursor: default; }
+.fb-palette b { font-size: 11.5px; font-weight: 550; line-height: 1.3; }
+.fb-canvas { position: relative; min-width: 0; min-height: 0; overflow: hidden; touch-action: none; user-select: none; cursor: grab; background: radial-gradient(color-mix(in srgb, var(--line-2) 55%, transparent) 1px, transparent 1.3px) 0 0 / 18px 18px, var(--bg-2); }
+.fb-canvas[data-panning] { cursor: grabbing; }
+.fb-world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.fb-wires { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.fb-wires path { fill: none; stroke: var(--muted); stroke-width: 2; }
+.fb-wires polygon { fill: var(--muted); }
+.fb-wires .fb-dashed { stroke-dasharray: 5 5; }
+.fb .fb-node { position: absolute; cursor: move; display: flex; flex-direction: column; align-items: center; width: 100px; padding: 0; border: 0; background: none; text-align: center; }
+.fb .fb-node > i { position: relative; width: 60px; height: 60px; margin-bottom: 8px; border: 1.5px solid var(--line-2); border-radius: 14px; background: var(--panel); color: hsl(var(--hue) 68% 52%); box-shadow: 0 8px 18px -14px rgba(0, 0, 0, .5); }
+.fb .fb-node > i.is-app img { width: 52%; height: 52%; }
+.fb .fb-node > i .icon { width: 25px; height: 25px; }
+.fb .fb-trigger > i { border-radius: 30px 14px 14px 30px; }
+/* Ports, where the connectors join a node: square going in, round coming out. */
+.fb-node > i::before, .fb-node > i::after { content: ''; position: absolute; top: 50%; translate: 0 -50%; border-radius: 50%; }
+.fb-node > i::before { left: -5px; width: 5px; height: 14px; border-radius: 2px; background: var(--muted); }
+.fb-node > i::after { right: -6px; width: 9px; height: 9px; background: var(--muted); }
+.fb-trigger > i::before { display: none; }
+.fb .fb-node:hover > i, .fb .fb-node[aria-pressed='true'] > i { border-color: #ff5c46; }
+.fb .fb-node[aria-pressed='true'] > i { box-shadow: 0 0 0 4px rgba(255, 92, 70, .18); }
+.fb-node b { font-size: 11.5px; font-weight: 600; line-height: 1.3; }
+.fb-node small { font-size: 10px; color: var(--muted); }
+.fb .fb-plus { position: absolute; translate: -50% -50%; cursor: pointer; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1.5px solid var(--muted); border-radius: 7px; background: var(--panel); }
+.fb-plus svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.fb .fb-plus:hover:not(:disabled), .fb .fb-plus[aria-pressed='true'] { border-color: #ff5c46; background: #ff5c46; color: #fff; }
+.fb .fb-plus:disabled { opacity: .35; cursor: default; }
+.fb-canvas > .fb-hint { position: absolute; top: 8px; right: 8px; left: 8px; text-align: center; pointer-events: none; }
+.fb-zoom { position: absolute; bottom: 10px; left: 10px; display: flex; gap: 4px; }
+.fb .fb-zoom button { min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.fb .fb-zoom button:hover { border-color: var(--text); }
+.fb-palette button[draggable='true'] { cursor: grab; }
+.fb-panel { gap: 0; border-left: 1px solid var(--line-2); }
+.fb-tabs { display: flex; gap: 4px; margin-bottom: 12px; padding: 3px; border-radius: 10px; background: var(--surface-2); }
+.fb .fb-tabs button { flex: 1; min-height: 28px; border: 0; border-radius: 8px; background: none; font-size: 12.5px; font-weight: 600; }
+.fb .fb-tabs button[aria-pressed='true'] { background: var(--panel); }
+.fb-tab { display: flex; flex-direction: column; gap: 10px; }
+.fb-tab[hidden] { display: none; }
+.fb .fb-tab h2 { margin: 2px 0 0; }
+.fb-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fb-stats div { padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 12px; }
+.fb-stats dt { font-size: 11px; color: var(--muted); }
+.fb-stats dd { margin: 0; font-size: 1.2rem; font-weight: 650; }
+.fb-runs li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.fb-runs b { display: block; font-size: 12.5px; }
+.fb-runs small { font-size: 11.5px; color: var(--muted); }
+/* The settings and runs panel is kept compact. */
+.fb .fb-panel { padding: 10px; }
+.fb .fb-tabs { margin-bottom: 8px; }
+.fb .fb-tabs button { min-height: 24px; font-size: 11.5px; }
+.fb .fb-tab { gap: 8px; }
+.fb .fb-panel label { gap: 3px; font-size: 11.5px; }
+.fb .fb-panel select, .fb .fb-panel input[type='text'], .fb .fb-panel textarea { min-height: 30px; padding: 4px 8px; border-radius: 8px; font-size: 11.5px; }
+.fb .fb-panel .ws-pill { min-height: 26px; padding: 0 10px; font-size: 11.5px; }
+.fb .fb-panel .fb-hint { font-size: 11px; }
+/* Narrow screens: canvas first, then the node list and the panel below it. */
+@container (max-width: 860px) {
+  .fb { display: flex; flex: none; flex-direction: column; overflow: visible; }
+  .fb-canvas { order: -1; min-height: 300px; }
+  .fb-palette { max-height: 280px; border-right: 0; border-top: 1px solid var(--line-2); }
+  .fb-panel { overflow: visible; border-left: 0; border-top: 1px solid var(--line-2); }
+}
+
+/* App logos sit on white, in either theme. */
+.ws-page .is-app.is-app { background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.is-app img { width: 62%; height: 62%; object-fit: contain; }
+.ws-step-mark i { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: hsl(var(--hue) 70% 50%); color: #fff; }
+.ws-step-mark .icon { width: 17px; height: 17px; }
+/* The browser would otherwise drag a logo away as a picture, instead of moving its node. */
+.fb-world img { -webkit-user-drag: none; pointer-events: none; }
+
+/* Autonomy, its node editor and a voice agent's page start at the top: no offers strip, and only the sidebar button stays in the top bar. */
+.ws-main:has(.fbw, .au, .va-editor) .pb, .ws-main:has(.fbw, .au, .va-editor) .ws-top > :not(.ws-open) { display: none; }
+.ws-main:has(.fbw, .au, .va-editor) .ws-top { min-height: 0; }
+.ws-main:has(.fbw) .ws-page { padding: 10px 12px 12px; }
+.ws-main:has(.au, .va-editor) .ws-page { padding-top: 14px; }

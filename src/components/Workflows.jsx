@@ -6,7 +6,8 @@ import { autonomyLevels, workflowSteps } from '../data/workspace.js';
 import { autonomyAgents } from '../data/agents.js';
 import { frameworkOf, frameworks } from '../data/agentTools.js';
 import AutonomyHome from './AutonomyHome.jsx';
-import FlowCanvas from './FlowCanvas.jsx';
+import FlowCanvas, { StepMark } from './FlowCanvas.jsx';
+import FlowBuilder from './FlowBuilder.jsx';
 import { RUNNERS } from '../lib/agents.js';
 import { runTool } from '../lib/agentTools.js';
 
@@ -198,7 +199,7 @@ function AgentFields({ agent, inputs, onChange }) {
 }
 
 /* One workflow: its settings, its steps and its runs. Keyed by workflow, so a run never carries over. */
-function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
+function Editor({ workflow, onBack, editing, onEdit, setWorkflows, setGroups, workspaceId }) {
   const [running, setRunning] = useState(0); /* counts runs, so each Run now starts afresh */
   const change = (changes) => setWorkflows((all) => all.map((item) => (item.id === workflow.id ? { ...item, ...changes } : item)));
   const { steps } = workflow;
@@ -206,16 +207,41 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
   const agents = agentsIn(steps);
   const missing = agents.flatMap((agent) => lacking(agent, inputsFor(agent, workflow, [])));
   const fill = (values) => change({ inputs: { ...workflow.inputs, ...values } });
+  /* Opening or closing the node editor clears the run on screen, so it can't start over by itself. */
+  const toEditor = (at) => { setRunning(0); onEdit(at); };
+  const unfilled = missing.length > 0 ? `Fill in ${missing.map((field) => `“${field.label.split(',')[0]}”`).join(' and ')}, or use the sample.` : '';
+  const run = running > 0 && (
+    <WorkflowRun key={`${workflow.id}-${running}`} workflow={workflow} trigger="manual" setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />
+  );
   const move = (i, by) => {
     const next = [...steps];
     [next[i], next[i + by]] = [next[i + by], next[i]];
     change({ steps: next });
   };
 
+  const task = (
+    <label>
+      The task
+      <small>The text your tools work on. After a test call, what the caller said is used instead.</small>
+      <textarea rows="5" maxLength="4000" value={workflow.inputs?.task || ''} onChange={(event) => fill({ task: event.target.value })} />
+    </label>
+  );
+
+  if (editing !== null) {
+    /* What the picked step needs filled in before it can run. */
+    const settings = (id) => {
+      const step = workflowSteps[id];
+      if (step.agent) return <AgentFields agent={agentOf(step.agent)} inputs={workflow.inputs || {}} onChange={fill} />;
+      return step.tool ? task : null;
+    };
+    return <FlowBuilder workflow={workflow} change={change} settings={settings} start={editing} run={run} blocked={unfilled} onRun={() => setRunning((n) => n + 1)} onDone={() => toEditor(null)} onBack={onBack} />;
+  }
+
   return (
     <Page title={workflow.name || (own ? 'Unnamed agent' : 'Unnamed workflow')} note="Changes are saved in this browser as you type.">
       <button type="button" className="ws-pill" onClick={onBack}>{own ? 'All agents' : 'All workflows'}</button>
-      <FlowCanvas trigger={workflow.trigger} steps={steps} label="This workflow" onRemove={(i) => change({ steps: steps.filter((_, other) => other !== i) })} />
+      <button type="button" className="ws-pill fb-open" onClick={() => toEditor('trigger')}>Edit steps</button>
+      <FlowCanvas trigger={workflow.trigger} steps={steps} label="This workflow" onEdit={toEditor} onRemove={(i) => change({ steps: steps.filter((_, other) => other !== i) })} />
       <div className="ws-agent">
         <div className="ws-fields">
           <label>{own ? 'Agent name' : 'Workflow name'}<input type="text" maxLength="60" value={workflow.name} onChange={(event) => change({ name: event.target.value })} /></label>
@@ -243,20 +269,14 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
 
           {agents.map((agent) => <AgentFields key={agent.id} agent={agent} inputs={workflow.inputs || {}} onChange={fill} />)}
 
-          {usesTools(steps) && (
-            <label>
-              The task
-              <small>The text your tools work on. After a test call, what the caller said is used instead.</small>
-              <textarea rows="5" maxLength="4000" value={workflow.inputs?.task || ''} onChange={(event) => fill({ task: event.target.value })} />
-            </label>
-          )}
+          {usesTools(steps) && task}
 
           <h2>Steps</h2>
           {!steps.length && <Nothing>Add a step for Genie to do.</Nothing>}
           <ol className="ws-steps">
             {steps.map((id, i) => (
               <li key={`${id}-${i}`}>
-                <span className="ws-tile-icon"><Icon name={workflowSteps[id].icon} /></span>
+                <span className="ws-step-mark"><StepMark id={id} /></span>
                 <p>{workflowSteps[id].label}<small>{workflowSteps[id].real ? 'Works in this preview' : 'Simulated'}</small></p>
                 <button type="button" className="icon-btn ws-step-up" aria-label={`Move up: ${workflowSteps[id].label}`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="up" /></button>
                 <button type="button" className="icon-btn ws-step-down" aria-label={`Move down: ${workflowSteps[id].label}`} disabled={i === steps.length - 1} onClick={() => move(i, 1)}><Icon name="up" /></button>
@@ -268,7 +288,7 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
             Add a step
             <select value="" disabled={steps.length >= 8} onChange={(event) => change({ steps: [...steps, event.target.value] })}>
               <option value="" disabled>Choose a step…</option>
-              {[['Tools', (item) => item.tool], ['Agents', (item) => item.agent], ['Actions', (item) => !item.tool && !item.agent]].map(([group, fits]) => (
+              {[['Apps', (item) => item.app], ['Tools', (item) => item.tool], ['Agents', (item) => item.agent], ['Actions', (item) => !item.tool && !item.agent && !item.app]].map(([group, fits]) => (
                 <optgroup key={group} label={group}>
                   {Object.entries(workflowSteps).filter(([, item]) => fits(item)).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
                 </optgroup>
@@ -279,10 +299,8 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
 
         <section className="ws-call" aria-label="Runs">
           <button type="button" className="ws-pill ws-pill-strong" disabled={!steps.length || missing.length > 0} onClick={() => setRunning((n) => n + 1)}>Run now</button>
-          {missing.length > 0 && <p className="ws-call-state">Fill in {missing.map((field) => `“${field.label.split(',')[0]}”`).join(' and ')}, or use the sample.</p>}
-          {running > 0 && (
-            <WorkflowRun key={`${workflow.id}-${running}`} workflow={workflow} trigger="manual" setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />
-          )}
+          {unfilled && <p className="ws-call-state">{unfilled}</p>}
+          {run}
           <h2>Past runs</h2>
           {!workflow.runs.length && <p className="ws-call-state">None yet.</p>}
           <ul className="ws-history">
@@ -310,8 +328,24 @@ function Editor({ workflow, onBack, setWorkflows, setGroups, workspaceId }) {
 
 export default function Workflows({ workflows, setWorkflows, setGroups, workspaceId, flowId, onFlow, onFlowTemplate, onAgentTemplate }) {
   const workflow = workflows.find((item) => item.id === flowId);
+  const [editing, setEditing] = useState(null); /* where the step editor is open, if it is */
 
-  if (!workflow) return <AutonomyHome workflows={workflows} setWorkflows={setWorkflows} onFlow={onFlow} onFlowTemplate={onFlowTemplate} onAgentTemplate={onAgentTemplate} />;
+  /* Opens a workflow on its usual page (at = null) or in the step editor, at the trigger or a step. */
+  const open = (at, go) => { setEditing(at); go(); };
 
-  return <Editor key={workflow.id} workflow={workflow} onBack={() => onFlow(null)} setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />;
+  if (!workflow) {
+    return (
+      <AutonomyHome
+        workflows={workflows}
+        setWorkflows={setWorkflows}
+        onFlow={(id) => open(null, () => onFlow(id))}
+        onFlowTemplate={(template) => open(null, () => onFlowTemplate(template))}
+        onAgentTemplate={(agent) => open(null, () => onAgentTemplate(agent))}
+        onNew={() => open('trigger', () => onFlowTemplate({ name: 'New workflow', trigger: 'manual', steps: [] }))}
+        onEditTemplate={(template, at) => open(at, () => onFlowTemplate(template))}
+      />
+    );
+  }
+
+  return <Editor key={workflow.id} workflow={workflow} onBack={() => onFlow(null)} editing={editing} onEdit={setEditing} setWorkflows={setWorkflows} setGroups={setGroups} workspaceId={workspaceId} />;
 }
