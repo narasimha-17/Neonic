@@ -10,16 +10,25 @@ const MAX_BYTES = 10 * 1024 * 1024;
 const IDEAS = ['Calm receptionist', 'Deep movie trailer', 'Tiny cartoon mouse', 'Patient teacher', 'Excited sales promo', 'Gentle storyteller', 'Gruff old pirate'];
 const TITLES = { match: 'Match a recording', design: 'Voice Design', settings: 'Your new voice' };
 
-/* The dotted arc fills as more of the best length is recorded. */
-function Arc({ share = 0 }) {
-  return (
-    <svg className="vc-arc" viewBox="0 0 200 110" aria-hidden="true">
-      {Array.from({ length: 31 }, (_, i) => {
-        const angle = Math.PI * (1 - i / 30);
-        return <circle key={i} className={share > 0 && i / 30 <= share ? 'on' : undefined} cx={100 + 92 * Math.cos(angle)} cy={100 - 92 * Math.sin(angle)} r="1.8" />;
-      })}
-    </svg>
-  );
+/*
+ * The pictures on the three cards, one for what each does: a ring of sound for matching a recording, a voice
+ * with its copy behind it for cloning, and sliders for designing one. They move while their example plays.
+ */
+const bars = (count) => Array.from({ length: count }, (_, i) => i);
+/* A wave's bar heights, out of 100. */
+const WAVE = [22, 38, 64, 46, 82, 100, 70, 52, 88, 60, 34, 48, 26];
+function Art({ kind }) {
+  if (kind === 'ring') {
+    return <span className="va-art va-ring" aria-hidden="true">{bars(48).map((i) => <i key={i} style={{ '--i': i, '--len': `${(11 + 5 * Math.sin((i / 48) * Math.PI * 12)).toFixed(1)}px` }} />)}</span>;
+  }
+  if (kind === 'copy') {
+    return (
+      <span className="va-art va-copy" aria-hidden="true">
+        {['ghost', 'voice'].map((layer) => <span key={layer} className={layer}>{WAVE.map((tall, i) => <i key={i} style={{ '--i': i, height: `${tall}%` }} />)}</span>)}
+      </span>
+    );
+  }
+  return <span className="va-art va-mixer" aria-hidden="true">{[62, 30, 78, 46, 68].map((at, i) => <i key={i} style={{ '--i': i, '--at': `${at}%` }} />)}</span>;
 }
 
 /* Name it, hear it, adjust it, save it: the last step of both ways in. */
@@ -266,10 +275,14 @@ export default function VoiceCreate({ made, player, onCreate, onBack }) {
   const [start, setStart] = useState(BLANK);
   const finish = (settings) => { setStart(settings); setStep('settings'); };
 
-  const orbButton = (id, hue, pitch, rate, extra = '') => (
-    <button type="button" className={`vc-orb ${extra}`} style={{ '--hue': hue }} aria-label={player.playing === id ? 'Stop the example' : 'Play an example'} onClick={() => player.play({ id, name: 'the example', language: 'en', pitch, rate })}>
-      <span><Icon name={player.playing === id ? 'stop' : 'play'} /></span>
-    </button>
+  /* A card's picture and the button that plays its example. */
+  const example = (id, kind, pitch, rate, label = 'Hear an example') => (
+    <div className={`vc-stage${player.playing === id ? ' playing' : ''}`}>
+      <Art kind={kind} />
+      <button type="button" className="vc-play" onClick={() => player.play({ id, name: 'the example', language: 'en', pitch, rate })}>
+        <Icon name={player.playing === id ? 'stop' : 'play'} />{player.playing === id ? 'Stop' : label}
+      </button>
+    </div>
   );
 
   return (
@@ -286,22 +299,22 @@ export default function VoiceCreate({ made, player, onCreate, onBack }) {
           <li>
             <h3>Match a Recording</h3>
             <p>Upload or record a few seconds of speech, and get a voice style at a matching pitch. This doesn’t clone the voice.</p>
-            <div className="vc-meter"><Arc />{orbButton('ex-match', 205, 1, 1)}<small>Min<br />10 sec</small><small>Best<br />3 min</small></div>
+            {example('ex-match', 'ring', 1, 1)}
+            <small className="vc-length">10 seconds is enough; 3 minutes is best</small>
             <button type="button" className="vc-go strong" onClick={() => setStep('match')}>Create new</button>
           </li>
           <li>
             <h3>Professional Voice Clone</h3>
             <p>A true copy of a voice needs a cloning model trained on long samples. Neonic doesn’t have one yet.</p>
-            <div className="vc-meter"><Arc />{orbButton('ex-pro', 222, 0.8, 0.9, 'dark')}</div>
+            {example('ex-pro', 'copy', 0.8, 0.9)}
+            <small className="vc-length">Coming when Neonic has a cloning model</small>
             <button type="button" className="vc-go" disabled><Icon name="shield" />Not available yet</button>
           </li>
           <li>
             <h3>Voice Design</h3>
             <p>Describe a person or character in a few words, then adjust the pitch and speed as you like.</p>
-            <div className="vc-meter vc-cloud">
-              <span aria-hidden="true">{[...IDEAS, ...IDEAS].map((idea, i) => <i key={i}>{idea}</i>)}</span>
-              {orbButton('ex-design', 325, 1.4, 1.1, 'mixed')}
-            </div>
+            {example('ex-design', 'mixer', 1.4, 1.1)}
+            <small className="vc-length">Try “{IDEAS[0]}” or “{IDEAS[6]}”</small>
             <button type="button" className="vc-go" onClick={() => setStep('design')}>Create new</button>
           </li>
         </ul>
